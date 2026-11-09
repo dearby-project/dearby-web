@@ -283,7 +283,7 @@ function ProjectForm({
               invalid={!body.name || !body.from || backwards}
               onRevert={onRevert}
               remove={{
-                label: '프로젝트 삭제',
+                label: '프로젝트 지우기',
                 onClick: () => setDeleting(true),
               }}
             />

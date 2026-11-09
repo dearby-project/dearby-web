@@ -128,7 +128,7 @@ export function LinkSheet({
                 setEntry(saved);
               }}
               remove={{
-                label: '링크 삭제',
+                label: '링크 지우기',
                 onClick: () => {
                   remove.reset();
                   setConfirming(true);

@@ -57,7 +57,8 @@ export function PublicRow({
             {/* 안에 누를 것이 없어 열리면 이 상자(role dialog)에 초점이 가므로 이름을 준다 */}
             <PopoverContent aria-label="공개 여부 안내" className="w-64">
               <Text variant="body">
-                자물쇠로 잠근 항목은 명함을 주지 않은 사람에게는 보이지 않아요
+                공개를 끄면(자물쇠를 잠그면) 명함을 주지 않은 사람에게는 보이지
+                않아요
               </Text>
             </PopoverContent>
           </Popover>

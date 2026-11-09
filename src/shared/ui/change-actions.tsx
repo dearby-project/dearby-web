@@ -21,7 +21,7 @@ export function ChangeActions({
   pending: boolean;
   invalid?: boolean;
   onRevert: () => void;
-  /** 휴지통. label은 화면 읽기 이름("LinkedIn 삭제") */
+  /** 휴지통. label은 화면 읽기 이름("LinkedIn 지우기", 확인 시트 제목과 같은 말) */
   remove?: { label: string; onClick: () => void };
 }) {
   const trashRef = useRef<HTMLButtonElement>(null);

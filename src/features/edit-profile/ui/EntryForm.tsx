@@ -122,7 +122,7 @@ export function EntryForm({
               setEntry(saved);
             }}
             remove={{
-              label: `${label} 삭제`,
+              label: `${label} 지우기`,
               onClick: () => {
                 remove.reset();
                 setConfirming(true);
