@@ -1,1 +1,1 @@
-export { AuthCallbackPage } from './ui/AuthCallbackPage';
+export { DiscordCallbackPage } from './ui/DiscordCallbackPage';

@@ -3,16 +3,16 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button, Text } from '@dearby/design-system';
-import { completeRedirectSignIn, DeletedAccountNotice, type RedirectProvider, type RedirectResult } from '@/features/auth';
+import { completeDiscordSignIn, DeletedAccountNotice, type RedirectResult } from '@/features/auth';
 
-/** 디스코드·애플 화면에서 돌아오는 페이지. 로그인을 마치면 떠났던 화면으로 돌아가고, 실패하면 안내와 돌아가기 버튼을 보인다. */
-export function AuthCallbackPage({ provider }: { provider: RedirectProvider }) {
+/** 디스코드 화면에서 돌아오는 페이지. 로그인을 마치면 떠났던 화면(또는 가려던 화면)으로 가고, 실패하면 안내와 돌아가기 버튼을 보인다. */
+export function DiscordCallbackPage() {
   const router = useRouter();
   const [result, setResult] = useState<RedirectResult | null>(null);
 
   useEffect(() => {
     let active = true;
-    void completeRedirectSignIn(provider).then((done) => {
+    void completeDiscordSignIn().then((done) => {
       if (!active) return;
       if (done.ok && !done.deleted) {
         router.replace(done.returnTo);
@@ -24,7 +24,7 @@ export function AuthCallbackPage({ provider }: { provider: RedirectProvider }) {
     return () => {
       active = false;
     };
-  }, [provider, router]);
+  }, [router]);
 
   const back = () => router.replace(result?.returnTo ?? '/');
 

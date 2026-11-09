@@ -1,8 +1,8 @@
 import { ApiError, apiPost } from '@/shared/api';
-import { clearSession, setSession, useSession, type Session } from '../model/store';
+import { clearSession, isDeletedAccount, setSession, useSession, type Session } from '../model/store';
 
 /** 로그인 교환을 받는 BFF 경로의 제공자 이름(서버 /v1/auth/{provider}) */
-export type SignInProvider = 'google' | 'apple-web' | 'discord';
+export type SignInProvider = 'google' | 'apple' | 'discord';
 
 // 세션을 바꾸는 요청(refresh·로그인·로그아웃)은 같은 브라우저의 모든 탭에서 하나씩 돈다.
 // refresh token은 쓸 때마다 바뀌어서, 두 요청이 같은 쿠키로 동시에 가면 늦은 쪽이 401을 받고 쿠키를 지운다.
@@ -22,6 +22,22 @@ export function refreshSession() {
       if (error instanceof ApiError && error.status === 401) clearSession();
       else if (useSession.getState().status === 'loading') useSession.setState({ status: 'signedOut' });
     }
+  });
+}
+
+/**
+ * 로그인했는지(탈퇴 계정은 아니다). 첫 refresh가 끝나기 전이면 끝날 때까지 기다린다.
+ * 로그인해야 하는 화면으로 가기 전에 이것 하나로 판단한다.
+ */
+export function isSignedIn(): Promise<boolean> {
+  const known = (state: ReturnType<typeof useSession.getState>) => state.status === 'signedIn' && !isDeletedAccount(state.user);
+  if (useSession.getState().status !== 'loading') return Promise.resolve(known(useSession.getState()));
+  return new Promise((resolve) => {
+    const unsubscribe = useSession.subscribe((state) => {
+      if (state.status === 'loading') return;
+      unsubscribe();
+      resolve(known(state));
+    });
   });
 }
 

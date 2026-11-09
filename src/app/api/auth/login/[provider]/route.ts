@@ -2,7 +2,7 @@ import type { NextRequest } from 'next/server';
 import { callApi, isSameOrigin, passThrough, problem, sessionResponse, unreachable } from '../../bff';
 
 // 제공자 증표를 서버 로그인(POST /v1/auth/{provider})으로 넘긴다. 본문 모양은 서버가 확인한다(docs/api/auth.md)
-const PROVIDERS = new Set(['google', 'apple-web', 'discord']);
+const PROVIDERS = new Set(['google', 'apple', 'discord']);
 
 export async function POST(request: NextRequest, { params }: RouteContext<'/api/auth/login/[provider]'>) {
   const { provider } = await params;
