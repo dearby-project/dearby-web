@@ -16,10 +16,10 @@ import {
 import { errorMessage } from '@/shared/api';
 
 /**
- * 프로필 만들기: 처음 로그인해서 프로필이 없을 때(GET /v1/profiles/me 404) 내 프로필 자리에 보인다.
- * 핸들(입력하며 사용 가능 확인)과 이름만 받고 나머지는 프로필 수정에서 넣는다. 만들면 그 자리가 내 프로필로 바뀐다.
+ * 프로필 만들기 폼: 처음 로그인 모달(CreateProfileModal) 안에 있다.
+ * 핸들(입력하며 사용 가능 확인)과 이름만 받고 나머지는 프로필 수정에서 넣는다. 만들면 내 프로필 캐시가 채워지고 onCreated를 부른다.
  */
-export function CreateProfileForm() {
+export function CreateProfileForm({ onCreated }: { onCreated: () => void }) {
   const [handle, setHandle] = useState('');
   const [name, setName] = useState('');
   const check = useHandleCheck(handle);
@@ -28,11 +28,11 @@ export function CreateProfileForm() {
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    create.mutate({ handle, name: name.trim() });
+    create.mutate({ handle, name: name.trim() }, { onSuccess: onCreated });
   };
 
   return (
-    <form onSubmit={submit} className="flex max-w-[440px] flex-col gap-5 pt-2">
+    <form onSubmit={submit} className="flex flex-col gap-5 pt-2">
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="create-handle" className="px-1">
           핸들

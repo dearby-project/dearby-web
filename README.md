@@ -147,7 +147,7 @@ src/
 
 | 주소 | 화면 | API |
 | --- | --- | --- |
-| `/profile` | 내 프로필(㉗-a): 프로필 머리 아래 프로젝트 목록, 우상단 수정. 프로필이 없으면(404 `PROFILE_NOT_FOUND`) 그 자리에서 핸들 · 이름으로 만든다 | `GET /v1/profiles/me`, `GET /v1/projects/me`, `POST /v1/profiles`, `GET /v1/profiles/handle/{handle}` |
+| `/profile` | 내 프로필(㉗-a): 프로필 머리 아래 프로젝트 목록, 우상단 수정. 프로필이 없으면(404 `PROFILE_NOT_FOUND`) 처음 로그인 모달이 뜨고, 닫으면 다시 여는 버튼 | `GET /v1/profiles/me`, `GET /v1/projects/me`, `POST /v1/profiles`, `GET /v1/profiles/handle/{handle}` |
 | `/profile/edit` | 프로필 수정(㉗-b): 핸들(누르면 바꾸기 시트 ㉗-c2) · 이름 · 직업 · 소개 · 연락처 · 소셜 링크 · 링크, 이름 · 핸들 밖의 항목마다 공개 스위치. 우상단 완료로 저장. GitHub 줄(연결 · 공개 · 끊기)과 디스코드 줄(연결 · 공개)은 따로 바로 저장 | `PATCH /v1/profiles/me`, `PATCH · DELETE /v1/social-links/github`, `PATCH /v1/contacts/discord` |
 | `/auth/github/callback` | GitHub 인가 뒤 돌아오는 주소. 연결을 마치면 프로필 수정으로 돌아가고, 실패하면 안내와 돌아가기 | `POST /v1/social-links/github` |
 | `/auth/discord/callback` | 디스코드 로그인과 연락처의 디스코드 연결이 함께 돌아오는 주소(아래 "외부 계정 연결") | `POST /v1/auth/discord`(로그인), `POST /v1/identities/discord`(연결) |
@@ -158,6 +158,7 @@ src/
 - 소셜 링크는 서버가 사용자 이름만 주고 주소는 웹이 붙입니다(`entities/profile/lib/link.ts`). 수정 화면은 입력 칸 앞에 주소 앞부분(`linkedin.com/in/`)을 보이고 사용자 이름만 받습니다. Notion만 페이지 주소를 받습니다. GitHub는 사용자 이름을 입력받지 않고 아래 "GitHub 연결"로 넣습니다.
 - 고치기는 소셜 링크 · 링크 · 연락처를 통째로 바꾸므로 바꾸지 않은 항목도 지금 공개 여부와 함께 보냅니다. GitHub(소셜 링크)와 디스코드(연락처)는 연결해서 넣는 것이라 고치기에 넣지 않고 따로 부릅니다. 수정 화면의 소셜 링크 · 연락처 입력 줄은 `EntryRow` 하나로 그립니다. 링크 주소에 스킴이 없으면 `https://`를 붙여 보냅니다. 글자 수 · 줄 수는 서버가 보고 400의 안내 문장(detail)을 그대로 보입니다.
 - 불러오는 동안은 항목 스켈레톤을 모아 그립니다: 내 프로필은 `ProfileSummarySkeleton`(디자인 시스템 `ProfileHeaderSkeleton` · `SocialLinksSkeleton`과 `ContactListSkeleton`)과 `ProjectRowSkeleton` 세 줄, 프로필 수정은 `EditProfileFormSkeleton`. 로그인 상태를 되찾는 동안에도 로그인 게이트가 내용을 그려 같은 스켈레톤이 보입니다. 영역마다 `shared/ui`의 `LoadingRegion`이 aria-busy와 화면에 안 보이는 role="status" 글자 하나로 "불러오는 중"을 알립니다(디자인 시스템 README "컴포넌트". status는 비운 채로 그린 뒤 채운다). `/users/{핸들}`은 서버에서 그려 넣지 않습니다.
+- 처음 로그인 모달(`features/create-profile`의 `CreateProfileModal`, 앱 공급자에 하나): 프로필이 없으면 핸들 · 이름을 반응형 시트(좁으면 바텀시트, 넓으면 대화상자)로 받습니다. 로그인 직후(어느 로그인 수단이든 세션이 `signedOut` → `signedIn`)에는 로그인 시트가 닫힌 뒤(300ms, 시트 닫힘 150ms보다 길게) 열고, 프로필이 필요한 화면(내 프로필 · 프로필 수정 · 명함)에는 올 때마다 엽니다. 새로 고침으로 로그인 상태를 되찾은 것(`loading` → `signedIn`)은 로그인 직후가 아니라 이 화면들에서만 뜹니다. "나중에"나 닫기로 닫고, 만들면 닫고 있던 화면 그대로입니다. 로그아웃하거나 탈퇴 계정이면 닫습니다(탈퇴 안내는 로그인 시트). 프로필이 있는지는 로그인 직후와 그 화면들에서만 확인합니다.
 - 핸들은 웹이 형식(영문 소문자 · 숫자 · 밑줄 · 마침표 3~20자)을 먼저 보고, 맞을 때만 입력이 0.3초 멈추면 사용 가능 확인을 부릅니다. 입력은 소문자로 바꿔 둡니다.
 - `/users/{핸들}`은 서버 컴포넌트가 불러 링크 미리 보기용 제목(이름 (@핸들)) · 설명(공개된 직업 · 소개)을 넣습니다. 핸들 형식이 아니면 부르지 않고 404입니다. 핸들은 소문자로 저장되므로 대문자가 섞인 주소(`/users/Doyun`)는 소문자 주소로 영구 리다이렉트(308)합니다(소문자로 바꿔 핸들 형식일 때만). 없는 핸들도 상태 404로 나가게 `loading.tsx`를 두지 않습니다(스트리밍이 먼저 시작되면 200이 된다). 페이지에서 `notFound()`를 던지면 Next 16.4는 404 화면을 서버 HTML에 넣지 않고 하이드레이션 뒤 그립니다(상태 404 · `noindex`는 그대로).
 - `/users/{핸들}`은 검색 엔진 수집에서 뺍니다(`<meta name="robots" content="noindex, nofollow">`). 공개로 켠 연락처가 검색에 남지 않게 하려는 것이고, 링크 미리 보기용 제목 · 설명 · og는 그대로 싣습니다(robots 메타는 검색 크롤러에 적용된다고 Google이 밝히고, Meta · 카카오 스크랩 문서는 robots 메타를 다루지 않는다). 링크는 거의 사용자가 넣은 주소라 nofollow도 붙입니다. 없는 핸들 · 오류 화면은 Next가 `noindex`를 넣습니다. robots.txt로 `/users`를 막으면 크롤러가 noindex를 읽지 못하므로 막지 않습니다.
