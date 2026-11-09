@@ -70,18 +70,15 @@ const CONTACT_LINKS: Partial<
   discord: { icon: 'discord', label: '디스코드' },
 };
 
-// 링크 아이콘 줄의 순서: 연결한 계정(GitHub · 디스코드) 먼저, 사용자 이름을 입력하는 종류(Instagram은 그 끝), 페이지 주소를 받는 Notion.
-// 프로필 수정의 소셜 링크 묶음과 같은 순서다(#57)
+// 링크 아이콘 줄의 순서: 연결한 계정(GitHub · 디스코드) 먼저, 사용자 이름을 입력하는 종류(서버 순서, Instagram은 그 끝), 페이지 주소를 받는 Notion.
+// 입력 종류 목록(ENTERED_SOCIAL_LINKS)에서 만들어 소셜 링크 종류가 늘어도 아이콘 줄에서 빠지지 않는다. 프로필 수정의 소셜 링크 묶음과 같은 순서다(#57)
 const ICON_ORDER = [
   'github',
   'discord',
-  'linkedin',
-  'behance',
-  'pinterest',
-  'threads',
+  ...ENTERED_SOCIAL_LINKS.filter((type) => type !== 'notion'),
   'instagram',
   'notion',
-] as const;
+];
 
 /** 링크 아이콘 줄의 칸들: 소셜 링크와 프로필로 잇는 연락처(Instagram · 디스코드)를 위 순서로. 주소가 없는 디스코드(사용자 id 없음)는 뺀다 */
 export function profileLinkItems(
