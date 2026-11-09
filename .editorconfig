@@ -1,6 +1,6 @@
 # 편집기 공통 모양. IntelliJ는 ij_* 속성으로 자동 정렬을 맞춘다.
-# 모양은 기존 웹과 같다: 2칸 들여쓰기, 큰따옴표, 세미콜론, 여러 줄일 때 끝 쉼표.
-# eslint-config-next에는 모양 규칙이 없어서 ESLint와 부딪히지 않는다.
+# 모양: 2칸 들여쓰기, 작은따옴표(JSX 속성은 큰따옴표), 세미콜론, 여러 줄일 때 끝 쉼표. 따옴표는 디자인 시스템과 같다.
+# ESLint의 모양 규칙은 따옴표(@stylistic)뿐이고 여기와 같은 쪽이라 부딪히지 않는다.
 root = true
 
 [*]
@@ -15,7 +15,7 @@ indent_size = 2
 trim_trailing_whitespace = false
 
 [*.{ts,tsx,mts,cts}]
-ij_typescript_use_double_quotes = true
+ij_typescript_use_double_quotes = false
 ij_typescript_force_quote_style = true
 ij_typescript_use_semicolon_after_statement = true
 ij_typescript_force_semicolon_style = true
@@ -25,7 +25,7 @@ ij_typescript_spaces_within_object_type_braces = true
 ij_typescript_enforce_trailing_comma = whenmultiline
 
 [*.{js,jsx,mjs,cjs}]
-ij_javascript_use_double_quotes = true
+ij_javascript_use_double_quotes = false
 ij_javascript_force_quote_style = true
 ij_javascript_use_semicolon_after_statement = true
 ij_javascript_force_semicolon_style = true

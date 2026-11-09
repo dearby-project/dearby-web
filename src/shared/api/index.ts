@@ -5,7 +5,7 @@ export class ApiError extends Error {
     readonly detail?: string,
   ) {
     super(detail ?? `API ${status}`);
-    this.name = "ApiError";
+    this.name = 'ApiError';
   }
 }
 
@@ -18,7 +18,7 @@ export async function apiFetch<T>(path: `/v1/${string}`, init?: RequestInit): Pr
   if (!response.ok) {
     const body: unknown = await response.json().catch(() => undefined);
     const detail = (body as { detail?: unknown } | undefined)?.detail;
-    throw new ApiError(response.status, typeof detail === "string" ? detail : undefined);
+    throw new ApiError(response.status, typeof detail === 'string' ? detail : undefined);
   }
   return response.status === 204 ? (undefined as T) : ((await response.json()) as T);
 }

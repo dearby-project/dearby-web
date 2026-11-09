@@ -1,10 +1,10 @@
-"use client";
+'use client';
 
-import { Segmented } from "@dearby/design-system";
-import { useThemeMode, type ThemeMode } from "../model/store";
+import { Segmented } from '@dearby/design-system';
+import { useThemeMode, type ThemeMode } from '../model/store';
 
-const MODES: readonly ThemeMode[] = ["system", "light", "dark"];
-const LABELS: Record<ThemeMode, string> = { system: "시스템", light: "라이트", dark: "다크" };
+const MODES: readonly ThemeMode[] = ['system', 'light', 'dark'];
+const LABELS: Record<ThemeMode, string> = { system: '시스템', light: '라이트', dark: '다크' };
 
 /** 화면 모드 고르기(디자인 시스템 Segmented). */
 export function ThemeModeToggle() {

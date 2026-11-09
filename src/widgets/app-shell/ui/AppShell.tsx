@@ -1,8 +1,8 @@
-"use client";
+'use client';
 
-import type { ReactNode } from "react";
-import { Sidebar, TopBar, WebShell, type NavKey } from "@dearby/design-system";
-import { ThemeModeToggle } from "@/features/theme-mode";
+import type { ReactNode } from 'react';
+import { Sidebar, TopBar, WebShell, type NavKey } from '@dearby/design-system';
+import { ThemeModeToggle } from '@/features/theme-mode';
 
 /** 웹 셸: 왼쪽 사이드바와 오른쪽 화면 머리(화면 모드 고르기) 아래 내용. 디자인 시스템 WebShell은 1280 폭 시안 기준이다. */
 export function AppShell({ active, title, children }: { active: NavKey; title: string; children: ReactNode }) {

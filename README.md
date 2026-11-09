@@ -16,11 +16,12 @@ npm run dev                   # http://localhost:3000
 | --- | --- |
 | `npm run dev` | 개발 서버 |
 | `npm run build` · `npm start` | 운영 빌드와 실행 |
-| `npm run lint` | ESLint(eslint-config-next와 FSD 계층 방향) |
+| `npm run lint` | ESLint(eslint-config-next, FSD 계층 방향, 따옴표) |
 | `npm run typecheck` | Next 경로 타입을 만든 뒤 tsc 검사 |
 
 - `npm ci`(또는 `npm install`)를 하면 `prepare`가 커밋 전 검사 훅(`.githooks/pre-commit`)을 켭니다. 커밋할 때 전체 lint와 typecheck를 돌리고, 하나라도 실패하면 커밋이 막힙니다.
-- 코드 모양은 `.editorconfig`를 따릅니다(2칸 들여쓰기, 큰따옴표, 세미콜론). IntelliJ도 이 파일의 `ij_*` 속성으로 정렬합니다.
+- 코드 모양은 `.editorconfig`를 따릅니다(2칸 들여쓰기, 작은따옴표, 세미콜론). IntelliJ도 이 파일의 `ij_*` 속성으로 정렬합니다.
+- 따옴표는 디자인 시스템과 같고 ESLint가 검사합니다: 문자열은 작은따옴표(안에 작은따옴표가 있어 이스케이프를 피할 때만 큰따옴표), JSX 속성은 큰따옴표입니다. `npm run lint -- --fix`로 고칠 수 있습니다.
 - CI(`.github/workflows/ci.yml`)는 PR과 main 푸시에서 이 레포 전용 자체 호스트 러너로 npm ci, lint, typecheck, build를 돌립니다.
 
 ## 환경 변수
@@ -49,7 +50,7 @@ src/
 - 계층은 아래로만 참조합니다: shared < entities < features < widgets < views < app. 위 계층을 `@/`로 부르면 ESLint가 막습니다.
 - 조각마다 `index.ts`로 바깥에 쓸 것만 내보냅니다.
 - 부품 · 토큰 · 글꼴 · 다크 모드는 디자인 시스템 것을 그대로 씁니다. 웹에는 shadcn 부품(components.json)을 따로 두지 않습니다.
-- 디자인 시스템 컴포넌트는 서버 컴포넌트에서도 그릴 수 있지만, `WebShell.Sidebar`처럼 점으로 꺼내는 부품은 `"use client"` 파일에서 조립합니다.
+- 디자인 시스템 컴포넌트는 서버 컴포넌트에서도 그릴 수 있지만, `WebShell.Sidebar`처럼 점으로 꺼내는 부품은 `'use client'` 파일에서 조립합니다.
 
 ## 상태와 데이터
 
