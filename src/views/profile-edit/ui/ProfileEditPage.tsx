@@ -49,11 +49,14 @@ export function ProfileEditPage() {
     const timer = setTimeout(() => setBar(false), BAR_OUT);
     return () => clearTimeout(timer);
   }, [unsaved]);
-  // 손으로 원래 값으로 돌려도 앞 실패 안내를 지우고(저장 중이면 결과를 기다린다), 다시 바꾸기 시작하면 저장 토스트를 내린다
-  const { reset, isPending } = update;
+  // 다시 바꾸기 시작하면 저장 토스트를 내린다. 저장이 끝나는 렌더(아직 unsaved)에서 내리지 않게 unsaved만 본다
   useEffect(() => {
     if (unsaved) toast.dismiss(SAVED_TOAST);
-    else if (!isPending) reset();
+  }, [unsaved]);
+  // 손으로 원래 값으로 돌려도 앞 실패 안내를 지운다(저장 중이면 결과를 기다린다)
+  const { reset, isPending } = update;
+  useEffect(() => {
+    if (!unsaved && !isPending) reset();
   }, [unsaved, isPending, reset]);
 
   useEffect(() => {
@@ -81,6 +84,8 @@ export function ProfileEditPage() {
               disabled={update.isPending}
               onClick={() => {
                 focusScreenTitle();
+                // 새 폼이 앞 실패 안내를 들고 그려지지 않게 먼저 지운다
+                update.reset();
                 setRevision((current) => current + 1);
               }}
             >

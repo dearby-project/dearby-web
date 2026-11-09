@@ -257,7 +257,7 @@ function ProjectForm({
         </FieldSet>
 
         <div className="flex flex-col gap-2">
-          {save.error && (
+          {save.error && (!project || unsaved) && (
             <Text variant="caption" tone="destructive" role="alert">
               {errorMessage(
                 save.error,
