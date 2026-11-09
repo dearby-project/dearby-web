@@ -31,7 +31,8 @@ export function LinkSheet({
   index: number | null;
   profile: MyProfile;
 }) {
-  const saved = index === null ? undefined : profile.links[index];
+  // 연 때의 링크(제목 · 되돌리기 · 지우기 기준). 앞 저장으로 순서가 밀릴 수 있어 보내는 순간에는 주소로 다시 찾는다
+  const [saved] = useState(index === null ? undefined : profile.links[index]);
   const [entry, setEntry] = useState<LinkEntry>(
     saved ?? { url: '', title: null, public: false },
   );
@@ -42,13 +43,19 @@ export function LinkSheet({
       entry.public !== saved.public);
   const [confirming, setConfirming] = useState(false);
   const save = useUpdateProfile();
+  const remove = useUpdateProfile();
   const close = () => onOpenChange(false);
+
+  // 링크 배열 본문. 고치기 · 지우기에서 그 링크가 이미 없으면(다른 저장으로 지워짐) 보내지 않는다
+  const body = (next: LinkEntry | null) => (latest: MyProfile) => {
+    if (!saved) return withLink(latest, null, next);
+    const at = latest.links.findIndex((link) => link.url === saved.url);
+    return at < 0 ? null : withLink(latest, at, next);
+  };
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    save.mutate((latest) => withLink(latest, index, entry), {
-      onSuccess: close,
-    });
+    save.mutate(body(entry), { onSuccess: close });
   };
 
   return (
@@ -133,7 +140,10 @@ export function LinkSheet({
               variant="destructive"
               block
               className="mt-5"
-              onClick={() => setConfirming(true)}
+              onClick={() => {
+                remove.reset();
+                setConfirming(true);
+              }}
             >
               링크 지우기
             </Button>
@@ -144,9 +154,17 @@ export function LinkSheet({
               message="프로필에서 빠져요. 다시 넣을 수 있어요"
               action="지우기"
               variant="destructive"
-              pending={save.isPending}
+              pending={remove.isPending}
+              error={
+                remove.error
+                  ? errorMessage(
+                      remove.error,
+                      '지우지 못했어요. 다시 시도해 주세요',
+                    )
+                  : undefined
+              }
               onConfirm={() =>
-                save.mutate((latest) => withLink(latest, index, null), {
+                remove.mutate(body(null), {
                   onSuccess: () => {
                     setConfirming(false);
                     close();

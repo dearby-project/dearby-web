@@ -179,6 +179,7 @@ function EntryForm({
   const changed = entry.value !== saved.value || entry.public !== saved.public;
   const [confirming, setConfirming] = useState(false);
   const save = useUpdateProfile();
+  const remove = useUpdateProfile();
   const label = socialKindLabel(kind);
   const prefix = socialKindPrefix(kind);
 
@@ -257,7 +258,10 @@ function EntryForm({
             variant="destructive"
             block
             className="mt-5"
-            onClick={() => setConfirming(true)}
+            onClick={() => {
+              remove.reset();
+              setConfirming(true);
+            }}
           >
             {label} 지우기
           </Button>
@@ -268,9 +272,17 @@ function EntryForm({
             message="프로필에서 빠져요. 다시 넣을 수 있어요"
             action="지우기"
             variant="destructive"
-            pending={save.isPending}
+            pending={remove.isPending}
+            error={
+              remove.error
+                ? errorMessage(
+                    remove.error,
+                    '지우지 못했어요. 다시 시도해 주세요',
+                  )
+                : undefined
+            }
             onConfirm={() =>
-              save.mutate(body(null), {
+              remove.mutate(body(null), {
                 onSuccess: () => {
                   setConfirming(false);
                   onDone();
