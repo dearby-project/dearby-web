@@ -2,7 +2,15 @@
 
 /** 소셜 링크 종류. 응답에는 이 순서로 온다. github는 연결해서 넣고 나머지는 사용자가 입력한다 */
 export type SocialLinkType =
-  'github' | 'linkedin' | 'behance' | 'pinterest' | 'threads' | 'notion';
+  | 'github'
+  | 'linkedin'
+  | 'behance'
+  | 'pinterest'
+  | 'threads'
+  | 'tiktok'
+  | 'facebook'
+  | 'x'
+  | 'notion';
 
 /** 사용자 이름만 오고 주소는 웹이 붙인다. Notion만 username 대신 페이지 주소(url)가 온다 */
 export type SocialLink = {

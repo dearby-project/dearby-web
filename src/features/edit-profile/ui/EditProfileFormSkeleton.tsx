@@ -12,7 +12,7 @@ import {
 
 /**
  * 불러오는 동안의 프로필 수정(EditProfileForm과 같은 묶음): 핸들 한 줄(스위치 없음), 기본 세 줄(이름은 스위치 없음),
- * 연락처 네 줄. 화면 아래 묶음은 첫 화면 밖이라 뺀다
+ * 연락처 두 줄(이메일 · 전화). 화면 아래 묶음은 첫 화면 밖이라 뺀다
  */
 export function EditProfileFormSkeleton() {
   return (
@@ -22,7 +22,7 @@ export function EditProfileFormSkeleton() {
         <TextSkeleton variant="bodyLarge" className="w-12" />
         <TextSkeleton variant="body" className="w-28" />
       </FieldGroup>
-      {[3, 4].map((rows, group) => (
+      {[3, 2].map((rows, group) => (
         <div key={group} className="flex flex-col gap-1.5">
           <TextSkeleton variant="caption" className="w-14 px-4" />
           <FieldGroup>
