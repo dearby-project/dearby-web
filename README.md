@@ -154,7 +154,7 @@ src/
 | 주소 | 화면 | API |
 | --- | --- | --- |
 | `/profile` | 내 프로필(㉗-a): 프로필 머리 아래 프로젝트 목록(누르면 상세), 우상단 수정(360보다 좁으면 제목이 꺾이지 않게 연필 아이콘만, 화면 읽기 이름은 "수정"). 프로필이 없으면(404 `PROFILE_NOT_FOUND`) 처음 로그인 모달이 뜨고, 닫으면 다시 여는 버튼 | `GET /v1/profiles/me`, `GET /v1/projects/me`, `POST /v1/profiles`, `GET /v1/profiles/handle/{handle}` |
-| `/profile/edit` | 프로필 수정(㉗-b): 핸들(누르면 바꾸기 시트 ㉗-c2) · 이름 · 직업 · 소개 · 연락처 · 소셜 링크 · 링크, 이름 · 핸들 밖의 항목마다 공개 스위치. 탭 막대 위에 떠 있는 완료(디자인 시스템 `Button` glass · lg 캡슐)로 저장. GitHub 줄(연결 · 공개 · 끊기)과 디스코드 줄(연결 · 공개)은 따로 바로 저장. 아래 프로젝트 묶음(㉙-u)은 시트로 만들고 고치며 따로 바로 저장(아래 "프로젝트") | `PATCH /v1/profiles/me`, `PATCH · DELETE /v1/social-links/github`, `PATCH /v1/contacts/discord`, 프로젝트 API |
+| `/profile/edit` | 프로필 수정(㉗-b): 핸들(누르면 바꾸기 시트 ㉗-c2) · 이름 · 직업 · 소개 · 연락처 · 소셜 링크 · 링크, 이름 · 핸들 밖의 항목마다 공개 스위치. 탭 막대 위에 떠 있는 완료(디자인 시스템 `Button` mint · lg 캡슐)로 저장. GitHub 줄(연결 · 공개 · 끊기)과 디스코드 줄(연결 · 공개)은 따로 바로 저장. 아래 프로젝트 묶음(㉙-u)은 시트로 만들고 고치며 따로 바로 저장(아래 "프로젝트") | `PATCH /v1/profiles/me`, `PATCH · DELETE /v1/social-links/github`, `PATCH /v1/contacts/discord`, 프로젝트 API |
 | `/projects/{id}` | 프로젝트 상세(㉙-u7): 이름 · 기간 → 관련 앱 → GitHub 저장소, 우상단 수정(고치기 시트, 360보다 좁으면 내 프로필처럼 연필 아이콘만). 지금은 주인만 보고 403 · 404는 안내와 내 프로필로 | `GET · PUT · DELETE /v1/projects/{id}`, `GET /v1/related-apps/preview` |
 | `/auth/github/callback` | GitHub 인가 뒤 돌아오는 주소. 연결을 마치면 프로필 수정으로 돌아가고, 실패하면 안내와 돌아가기 | `POST /v1/social-links/github` |
 | `/auth/discord/callback` | 디스코드 로그인과 연락처의 디스코드 연결이 함께 돌아오는 주소(아래 "외부 계정 연결") | `POST /v1/auth/discord`(로그인), `POST /v1/identities/discord`(연결) |
