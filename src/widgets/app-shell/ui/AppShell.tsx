@@ -21,6 +21,8 @@ const PATHS: Record<NavKey, string | null> = {
 /**
  * 웹 셸: 모든 폭에서 화면 머리와 내용을 가운데 한 열(최대 680, 안쪽 좌우 24)로 두고, 탭 막대는 아래 가운데에 떠 있다.
  * 막대는 시안 .tabs(아래 24, 좌우 18, 높이 64)를 따르고 넓은 화면에서는 440까지만 넓힌다(디자인 시스템 FloatingBar 폭).
+ * 스크롤은 페이지(문서) 전체가 하고 화면 머리는 위에 붙는다. 내용이 그 아래로 지나갈 때 보이게 시안 상단 바(.mtop)의 흐림 배경을 늘 깔아 둔다
+ * (맨 위에서는 바탕과 같아 보이지 않는다).
  * 막대 아래 위치(--bar-bottom)는 24와 iOS 아래 안전 영역 중 큰 값이다. 내용은 막대 뒤로 지나가며, 마지막 줄이 가리지 않게
  * 막대 위로 32를 더 띄운다(안전 영역이 없으면 시안 .home의 아래 여백 120).
  * 명함·내 프로필은 로그인하지 않았으면 이동하지 않고 로그인 시트를 연다.
@@ -44,8 +46,8 @@ export function AppShell({
     if (path) void navigate(path);
   };
   return (
-    <div className="flex h-dvh flex-col bg-background text-foreground [--bar-bottom:max(24px,env(safe-area-inset-bottom))]">
-      <div className="mx-auto w-full max-w-[680px]">
+    <div className="flex min-h-dvh flex-col [--bar-bottom:max(24px,env(safe-area-inset-bottom))]">
+      <div className="sticky top-0 z-20 mx-auto w-full max-w-[680px] bg-background/82 backdrop-blur-[16px]">
         <TopBar
           title={title}
           right={
@@ -62,11 +64,8 @@ export function AppShell({
           }
         />
       </div>
-      {/* 자리를 차지하는 스크롤바(Windows 등)에서도 내용 열이 화면 머리와 같은 가운데에 서게 양쪽에 같은 홈을 남긴다 */}
-      <main className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable_both-edges]">
-        <div className="mx-auto flex min-h-full max-w-[680px] flex-col px-6 pb-[calc(var(--bar-bottom)+96px)]">
-          <SignInGate>{children}</SignInGate>
-        </div>
+      <main className="mx-auto flex w-full max-w-[680px] flex-1 flex-col px-6 pb-[calc(var(--bar-bottom)+96px)]">
+        <SignInGate>{children}</SignInGate>
       </main>
       <nav
         aria-label="탐색"

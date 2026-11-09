@@ -4,3 +4,8 @@
 
 /* Tailwind는 node_modules를 스스로 읽지 않으니 디자인 시스템 컴포넌트의 클래스 이름을 여기서 찾게 한다 */
 @source "../../node_modules/@dearby/design-system/dist";
+
+/* 화면 머리(AppShell의 TopBar, 높이 76)가 위에 붙어 있으니 초점 이동 · scrollIntoView로 올라온 요소가 그 아래에 숨지 않게 한다 */
+html {
+  scroll-padding-top: 76px;
+}
