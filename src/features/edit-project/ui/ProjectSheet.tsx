@@ -9,8 +9,10 @@ import {
   FieldLabel,
   FieldLegend,
   FieldSet,
+  Icon,
   Input,
   ItemGroup,
+  ListRow,
   Sheet,
   Text,
 } from '@dearby/design-system';
@@ -25,7 +27,6 @@ import {
 import { errorMessage } from '@/shared/api';
 import { AdaptiveSheetContent, ConfirmSheet } from '@/shared/ui';
 import { AppAddSheet } from './AppAddSheet';
-import { ButtonRow } from './ButtonRow';
 import { RepositoryAddSheet } from './RepositoryAddSheet';
 import {
   formatYearMonth,
@@ -206,7 +207,13 @@ function ProjectForm({
               />
             ))}
             {apps.length < MAX_ITEMS && (
-              <ButtonRow add title="앱 추가" onClick={() => setAdding('app')} />
+              <ListRow
+                add
+                icon="addCircle"
+                title="앱 추가"
+                trailing={<Icon name="chevronRight" className="size-4" />}
+                onClick={() => setAdding('app')}
+              />
             )}
           </ItemGroup>
         </FieldSet>
@@ -231,9 +238,11 @@ function ProjectForm({
               />
             ))}
             {repositories.length < MAX_ITEMS && (
-              <ButtonRow
+              <ListRow
                 add
+                icon="addCircle"
                 title="저장소 추가"
+                trailing={<Icon name="chevronRight" className="size-4" />}
                 onClick={() => setAdding('repository')}
               />
             )}

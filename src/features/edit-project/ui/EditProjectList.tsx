@@ -3,7 +3,9 @@
 import { useState } from 'react';
 import {
   Badge,
+  Icon,
   ItemGroup,
+  ListRow,
   Skeleton,
   TextSkeleton,
 } from '@dearby/design-system';
@@ -14,7 +16,6 @@ import {
   type Project,
 } from '@/entities/project';
 import { LoadError, LoadingRegion } from '@/shared/ui';
-import { ButtonRow } from './ButtonRow';
 import { ProjectSheet } from './ProjectSheet';
 
 /**
@@ -51,7 +52,13 @@ export function EditProjectList() {
                   />
                 ))
               : [0, 1].map((i) => <ProjectEditRowSkeleton key={i} />)}
-            <ButtonRow add title="프로젝트 추가" onClick={() => openSheet()} />
+            <ListRow
+              add
+              icon="addCircle"
+              title="프로젝트 추가"
+              trailing={<Icon name="chevronRight" className="size-4" />}
+              onClick={() => openSheet()}
+            />
           </ItemGroup>
         )}
       </LoadingRegion>
@@ -76,7 +83,7 @@ function ProjectEditRow({
   ];
   const released = project.relatedApps.some((app) => app.released);
   return (
-    <ButtonRow
+    <ListRow
       media={
         <AppIcon
           app={{
@@ -102,6 +109,7 @@ function ProjectEditRow({
           </span>
         )
       }
+      trailing={<Icon name="chevronRight" className="size-4" />}
       onClick={onClick}
     />
   );
