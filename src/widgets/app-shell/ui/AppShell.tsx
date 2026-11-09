@@ -23,6 +23,7 @@ const PATHS: Record<NavKey, string | null> = {
  * 막대는 시안 .tabs(아래 24, 좌우 18, 높이 64)를 따르고 넓은 화면에서는 440까지만 넓힌다(디자인 시스템 FloatingBar 폭).
  * 내용은 막대 뒤로 지나가며, 마지막 줄이 가리지 않게 아래 여백 120(시안 .home)을 둔다. 둘 다 iOS 아래 안전 영역만큼 더 띄운다.
  * 명함·내 프로필은 로그인하지 않았으면 이동하지 않고 로그인 시트를 연다.
+ * title은 화면 제목이고 홈만 글자 로고(Wordmark)를 넘긴다.
  * actions는 화면 머리 오른쪽의 화면 액션(수정·완료)이고 구분선 왼쪽에 둔다(시안 ㉗-a). active가 없으면(다른 사람 프로필) 고른 메뉴가 없다.
  */
 export function AppShell({
@@ -32,7 +33,7 @@ export function AppShell({
   children,
 }: {
   active?: NavKey;
-  title: string;
+  title: ReactNode;
   actions?: ReactNode;
   children: ReactNode;
 }) {
