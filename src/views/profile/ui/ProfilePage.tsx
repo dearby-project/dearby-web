@@ -64,7 +64,7 @@ export function ProfilePage() {
   );
 }
 
-/** 내 프로젝트(만든 순서). 프로젝트 추가·상세는 아직 없다 */
+/** 내 프로젝트(만든 순서). 행을 누르면 상세로 가고, 추가는 프로필 수정에서 한다 */
 function MyProjects() {
   const { data: projects, error, refetch } = useMyProjects();
   return (
