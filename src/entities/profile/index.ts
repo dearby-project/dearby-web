@@ -16,6 +16,7 @@ export {
 export { isHandleFormat } from './lib/handle';
 export {
   ENTERED_SOCIAL_LINKS,
+  linkLabel,
   SOCIAL_KINDS,
   socialKindIcon,
   socialKindLabel,

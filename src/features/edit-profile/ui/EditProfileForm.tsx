@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
-  Button,
   Field,
   FieldGroup,
   FieldLabel,
@@ -21,12 +20,11 @@ import {
   type ProfilePatch,
 } from '@/entities/profile';
 import { errorMessage } from '@/shared/api';
-import { withContacts, withScheme, type Entry } from '../model/patch';
+import { withContacts, type Entry } from '../model/patch';
 import { HandleSheet } from './HandleSheet';
 import { EntryRow, PublicSwitch, publicHead, Row } from './rows';
+import { LinkGroup } from './LinkGroup';
 import { SocialLinkGroup } from './SocialLinkGroup';
-
-type LinkEntry = MyProfile['links'][number];
 
 // 연락처 묶음은 이메일 · 전화(Instagram · 디스코드는 소셜 링크 묶음, #57). 휴대전화 키보드와 자동 완성을 종류에 맞춘다
 const CONTACT_INPUTS = {
@@ -35,13 +33,10 @@ const CONTACT_INPUTS = {
 } as const;
 type ContactRow = keyof typeof CONTACT_INPUTS;
 
-/** 링크는 5개까지(서버 규칙) */
-const MAX_LINKS = 5;
-
 /**
  * 프로필 수정(시안 ㉗-b 중 서버에 있는 항목): 핸들(누르면 바꾸기 시트) · 이름·직업·소개 · 연락처(이메일·전화) · 소셜 링크 · 링크.
  * 이름·핸들 밖의 항목은 공개를 켜고 끈다(새로 넣은 항목은 꺼진 채 시작한다). 사진 바꾸기는 업로드가 생긴 뒤 붙인다.
- * 소셜 링크 묶음(Instagram · 디스코드 포함)은 시트와 줄 스위치로 바로 저장된다(#61). 나머지는 탭 막대 위에 떠 있는 완료
+ * 소셜 링크 묶음(Instagram · 디스코드 포함) · 링크 묶음은 시트와 줄 스위치로 바로 저장된다(#61). 나머지는 탭 막대 위에 떠 있는 완료
  * (form 속성으로 이 폼을 보낸다)가 저장한다. 연락처는 배열 통째라 완료는 보내는 순간의 캐시에 있는 Instagram을 함께 보낸다.
  */
 export function EditProfileForm({
@@ -76,7 +71,6 @@ export function EditProfileForm({
         }),
       ) as Record<ContactRow, Entry>,
   );
-  const [links, setLinks] = useState(profile.links);
   const [handleOpen, setHandleOpen] = useState(false);
   const topRef = useRef<HTMLDivElement>(null);
 
@@ -85,11 +79,6 @@ export function EditProfileForm({
     if (error) topRef.current?.scrollIntoView({ block: 'nearest' });
   }, [error]);
 
-  const setLink = (index: number, change: Partial<LinkEntry>) =>
-    setLinks((current) =>
-      current.map((link, i) => (i === index ? { ...link, ...change } : link)),
-    );
-
   // 완료가 맡는 칸. 처음과 다르면 저장하지 않은 입력이 있는 것이다(GitHub·디스코드 연결로 떠나기 전에 확인한다)
   const fields: ProfilePatch = {
     name: name.trim(),
@@ -97,13 +86,6 @@ export function EditProfileForm({
     jobPublic: job.public,
     bio: bio.value,
     bioPublic: bio.public,
-    links: links
-      .filter((link) => link.url.trim() || link.title?.trim())
-      .map((link) => ({
-        url: withScheme(link.url.trim()),
-        title: link.title?.trim() || null,
-        public: link.public,
-      })),
   };
   const [initial] = useState(() => JSON.stringify([fields, contacts]));
   const unsaved = JSON.stringify([fields, contacts]) !== initial;
@@ -224,80 +206,10 @@ export function EditProfileForm({
           </FieldGroup>
         </FieldSet>
       </form>
-      {/* 소셜 링크는 시트로 바로 저장한다. 시트의 폼 제출이 React 트리를 따라 위 폼까지 올라오지 않게 폼 밖에 둔다 */}
+      {/* 소셜 링크 · 링크는 시트로 바로 저장한다. 시트의 폼 제출이 React 트리를 따라 위 폼까지 올라오지 않게 폼 밖에 둔다 */}
       <div className="mt-6 flex flex-col gap-6">
         <SocialLinkGroup profile={profile} unsaved={unsaved} />
-        <FieldSet className="min-w-0">
-          <FieldLegend className="flex w-full justify-between">
-            링크{links.length > 0 && publicHead()}
-          </FieldLegend>
-          {links.length > 0 && (
-            <FieldGroup>
-              {links.map((link, index) => (
-                <Row
-                  key={index}
-                  end={
-                    <>
-                      {/* 스위치는 줄 맨 오른쪽(묶음 제목의 "공개" 아래, #58)이라 지우기는 그 왼쪽 */}
-                      <Button
-                        type="button"
-                        variant="plain"
-                        size="icon-sm"
-                        icon="close"
-                        aria-label={`링크 ${index + 1} 지우기`}
-                        onClick={() =>
-                          setLinks(links.filter((_, i) => i !== index))
-                        }
-                      />
-                      <PublicSwitch
-                        label={`링크 ${index + 1}`}
-                        checked={link.public}
-                        onChange={(checked) =>
-                          setLink(index, { public: checked })
-                        }
-                      />
-                    </>
-                  }
-                >
-                  <Input
-                    value={link.url}
-                    onChange={(event) =>
-                      setLink(index, { url: event.target.value })
-                    }
-                    placeholder="주소"
-                    aria-label={`링크 ${index + 1} 주소`}
-                    inputMode="url"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                  />
-                  <Input
-                    value={link.title ?? ''}
-                    onChange={(event) =>
-                      setLink(index, { title: event.target.value })
-                    }
-                    maxLength={30}
-                    placeholder="이름(선택)"
-                    aria-label={`링크 ${index + 1} 이름`}
-                    className="text-body text-muted-foreground"
-                  />
-                </Row>
-              ))}
-            </FieldGroup>
-          )}
-          {links.length < MAX_LINKS && (
-            <Button
-              type="button"
-              variant="ghost"
-              icon="add"
-              className="self-start"
-              onClick={() =>
-                setLinks([...links, { url: '', title: null, public: false }])
-              }
-            >
-              링크 추가
-            </Button>
-          )}
-        </FieldSet>
+        <LinkGroup profile={profile} />
       </div>
       {/* 시트의 폼 제출이 React 트리를 따라 이 폼까지 올라오지 않게 폼 밖에 둔다 */}
       <HandleSheet
