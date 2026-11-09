@@ -102,6 +102,11 @@ export async function signOut() {
   clearSession();
 }
 
+/** 탈퇴(DELETE /v1/users/me). 30일 안에 같은 계정으로 다시 로그인하면 복구할 수 있다. 서버가 refresh token을 모두 지우니 이어서 로그아웃한다 */
+export function deleteAccount() {
+  return authorizedFetch<void>('/v1/users/me', { method: 'DELETE' });
+}
+
 /**
  * 탈퇴 계정 복구(PATCH /v1/users/me). 토큰의 역할은 그대로라 이어서 refresh로 원래 역할의 토큰을 받는다.
  * refresh가 서버에 닿지 못해 아직 탈퇴 계정이면 던진다(다시 누르면 복구부터 다시 한다. 이미 복구했으면 서버가 그대로 200이다).
