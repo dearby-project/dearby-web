@@ -24,7 +24,10 @@ const redirectUri = () => location.origin + CALLBACK_PATH;
 export const canConnectGitHub = () =>
   GITHUB_CLIENT_ID !== '' && sessionStorage.getItem(DISABLED_KEY) === null;
 
-/** GitHub 인가 화면으로 보낸다(흐름 1·2단계). scope는 넣지 않는다: 공개 정보(login·id)만 읽는다 */
+/**
+ * GitHub 인가 화면으로 보낸다(흐름 1·2단계). scope는 넣지 않는다: 공개 정보(login·id)만 읽는다.
+ * GitHub에 로그인돼 있어도 계정 선택 화면을 띄워 연결할 계정을 고르게 한다(prompt=select_account, #19)
+ */
 export async function startGitHubConnect() {
   const verifier = randomToken();
   const state = randomToken(16);
@@ -34,6 +37,7 @@ export async function startGitHubConnect() {
     state,
     code_challenge: await sha256Base64Url(verifier),
     code_challenge_method: 'S256',
+    prompt: 'select_account',
   });
   sessionStorage.setItem(PENDING_KEY, JSON.stringify({ verifier, state }));
   location.assign(`https://github.com/login/oauth/authorize?${query}`);
