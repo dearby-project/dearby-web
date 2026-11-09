@@ -33,8 +33,7 @@ export function ProfileSummary({
   };
   const items = [
     ...socialLinks.map((link) => ({
-      icon:
-        link.type === 'github' ? ('githubMark' as const) : ('link' as const),
+      icon: link.type === 'github' ? ('github' as const) : ('link' as const),
       href: socialLinkHref(link),
       label: socialLinkLabel(link.type),
     })),
