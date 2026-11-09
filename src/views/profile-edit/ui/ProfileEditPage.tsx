@@ -21,6 +21,9 @@ const FORM_ID = 'edit-profile';
 /** 막대가 내려가는 시간(ms). 이 동안은 막대를 그대로 두었다가 뺀다 */
 const BAR_OUT = 200;
 
+/** "저장했어요" 토스트 id. 토스트 자리가 막대 높이라 막대가 다시 올라오면 내린다 */
+const SAVED_TOAST = 'profile-saved';
+
 /**
  * 프로필 수정(시안 ㉗-b, 로그인해야 열린다). 프로필이 없으면 내 프로필(만들기)로 보낸다.
  * 이름 · 직업 · 소개 · 이메일 · 전화(와 그 공개 스위치)를 바꾸면 디스코드처럼 탭 막대 위로 "변경 되돌리기" · "적용하기" 막대가 올라오고,
@@ -46,6 +49,12 @@ export function ProfileEditPage() {
     const timer = setTimeout(() => setBar(false), BAR_OUT);
     return () => clearTimeout(timer);
   }, [unsaved]);
+  // 손으로 원래 값으로 돌려도 앞 실패 안내를 지우고(저장 중이면 결과를 기다린다), 다시 바꾸기 시작하면 저장 토스트를 내린다
+  const { reset, isPending } = update;
+  useEffect(() => {
+    if (unsaved) toast.dismiss(SAVED_TOAST);
+    else if (!isPending) reset();
+  }, [unsaved, isPending, reset]);
 
   useEffect(() => {
     if (missing) router.replace('/profile');
@@ -72,7 +81,6 @@ export function ProfileEditPage() {
               disabled={update.isPending}
               onClick={() => {
                 focusScreenTitle();
-                update.reset();
                 setRevision((current) => current + 1);
               }}
             >
@@ -108,7 +116,7 @@ export function ProfileEditPage() {
                 update.mutate(patch, {
                   onSuccess: () => {
                     onSaved();
-                    toast('저장했어요');
+                    toast('저장했어요', { id: SAVED_TOAST });
                   },
                 })
               }

@@ -48,7 +48,8 @@ export function focusScreenTitle() {
   const title = document.querySelector<HTMLElement>('[data-screen-header] h1');
   if (!title) return;
   title.tabIndex = -1;
-  title.focus();
+  // 붙어 있는 머리 안이라 늘 보이지만 scroll-padding-top 76 안이라 그냥 옮기면 문서가 위로 튄다
+  title.focus({ preventScroll: true });
 }
 
 /**
