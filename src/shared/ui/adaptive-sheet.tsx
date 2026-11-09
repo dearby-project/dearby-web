@@ -1,6 +1,6 @@
 'use client';
 
-import type { ComponentProps, ReactNode } from 'react';
+import { useState, type ComponentProps, type ReactNode } from 'react';
 import {
   cn,
   DialogContent,
@@ -14,6 +14,7 @@ import { useMediaQuery } from '../lib';
  * 넓은 화면은 가운데 대화상자(DialogContent)다. Sheet와 Dialog는 같은 Radix Dialog 뿌리라 내용만 바꿔 끼우고,
  * 두 모양 모두 머리(왼쪽 제목·오른쪽 닫기)와 내용이 같다.
  * size="large"는 긴 폼(프로젝트 만들기)용이다: 대화상자 폭을 480으로 넓히고, 내용이 화면보다 길면 머리 아래만 스크롤한다.
+ * 닫히면 초점을 연 요소(연필 · 추가 줄 등)로 돌린다. Trigger 없이 열어 Radix가 돌아갈 곳을 모르기 때문이다. 연 요소가 사라졌으면(지움) 그대로 둔다
  */
 export function AdaptiveSheetContent({
   title,
@@ -28,6 +29,15 @@ export function AdaptiveSheetContent({
 }) {
   const wide = useMediaQuery('(min-width: 768px)');
   const large = size === 'large';
+  // 열리는 첫 그림에서는 초점이 아직 연 요소에 있다
+  const [opener] = useState(() =>
+    typeof document === 'undefined' ? null : document.activeElement,
+  );
+  const restoreFocus = (event: Event) => {
+    if (!(opener instanceof HTMLElement) || !opener.isConnected) return;
+    event.preventDefault();
+    opener.focus();
+  };
   const content = (
     <>
       <SheetHeader title={title} />
@@ -50,7 +60,7 @@ export function AdaptiveSheetContent({
     <DialogContent
       showClose={false}
       aria-describedby={undefined}
-      onCloseAutoFocus={onCloseAutoFocus}
+      onCloseAutoFocus={onCloseAutoFocus ?? restoreFocus}
       className={cn(
         'max-w-[calc(100vw-32px)] rounded-[24px] px-6 pb-6 pt-3',
         large ? 'w-[480px]' : 'w-[400px]',
@@ -61,7 +71,7 @@ export function AdaptiveSheetContent({
   ) : (
     <SheetContent
       aria-describedby={undefined}
-      onCloseAutoFocus={onCloseAutoFocus}
+      onCloseAutoFocus={onCloseAutoFocus ?? restoreFocus}
     >
       {content}
     </SheetContent>
