@@ -34,5 +34,8 @@
   },
   "allowScripts": {
     "github:fixabley/dearby-design-system": true
-  }
+  },
+  "sideEffects": [
+    "*.css"
+  ]
 }
