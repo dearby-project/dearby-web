@@ -6,6 +6,7 @@ export {
   useUpdateProfile,
 } from './api/my-profile';
 export { getPublicProfile } from './api/public-profile';
+export { isHandleFormat } from './lib/handle';
 export {
   ENTERED_SOCIAL_LINKS,
   socialLinkLabel,
