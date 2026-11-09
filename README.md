@@ -55,11 +55,12 @@ src/
   views/      화면. FSD의 pages 계층이며 Next의 pages와 겹치지 않게 views라 부른다
   widgets/    여러 화면이 쓰는 큰 덩어리(app-shell: 화면 머리·가운데 한 열·떠 있는 탭 막대)
   features/   사용자 행동(theme-mode: 화면 모드 고르기, auth: 로그인 시트와 제공자 흐름,
-              create-profile: 프로필 만들기, edit-profile: 프로필 수정과 핸들 바꾸기 · GitHub 연결)
+              create-profile: 프로필 만들기, edit-profile: 프로필 수정과 핸들 바꾸기 · GitHub 연결,
+              edit-project: 프로젝트 만들기 · 고치기 · 지우기 시트와 프로필 수정의 프로젝트 묶음)
   entities/   업무 개체(session: 로그인 상태와 refresh·로그인·로그아웃·토큰 붙인 API 호출,
-              profile: 프로필 API·핸들 규칙·링크 주소·프로필 머리, project: 내 프로젝트와 행)
+              profile: 프로필 API·핸들 규칙·링크 주소·프로필 머리, project: 프로젝트 API·행·상세)
   shared/     공용(api: fetch 감싼 함수·API 주소·오류 문장, lib: 미디어 쿼리·PKCE 값,
-              ui: 제공자 로고·반응형 시트·불러오기 오류)
+              ui: 제공자 로고·반응형 시트·확인 시트·불러오기 오류)
 ```
 
 - 계층은 아래로만 참조합니다: shared < entities < features < widgets < views < app. 위 계층을 `@/`로 부르면 ESLint가 막습니다. 같은 계층은 막지 않으며, 지금은 `entities/profile` · `entities/project`가 토큰 붙인 호출을 위해 `entities/session`을 부릅니다.
@@ -84,7 +85,7 @@ src/
 애플 · 구글 · 디스코드 세 가지입니다(서버 [로그인 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/auth.md)). 로그인 시트는 화면에 하나(`LoginModal`)이고, 좁은 화면(768 미만)은 아래에서 올라오는 바텀시트, 넓은 화면은 가운데 대화상자입니다(디자인 시스템 `Sheet` · `Dialog`, 핸들 바꾸기 시트와 함께 `shared/ui`의 `AdaptiveSheetContent`). 버튼 순서 · 문구 · 크기는 `features/auth/ui/LoginOptions.tsx` 한곳에서 정합니다.
 
 - 화면 머리의 `로그인` 버튼이 시트를 엽니다.
-- 로그인해야 하는 화면(명함 · 내 프로필 · 프로필 수정, `features/auth/config.ts`의 `SIGNED_IN_ONLY`. 주소가 글자 그대로 같아야 막으니 새 화면은 여기에 더한다): 로그인하지 않았으면 탭 막대에서 눌러도 이동하지 않고 시트를 엽니다. 로그인하면 그 화면으로 이어 가고, 닫으면 지금 화면에 남습니다. 주소로 바로 열면 내용 대신 로그인 버튼만 두고 그 위에 시트를 띄웁니다. 로그인했는지는 `entities/session`의 상태 하나로 판단합니다.
+- 로그인해야 하는 화면(명함 · 내 프로필 · 프로필 수정, `features/auth/config.ts`의 `SIGNED_IN_ONLY`. 주소가 글자 그대로 같아야 막으니 새 화면은 여기에 더한다. 프로젝트 상세처럼 `/projects/` 아래 주소는 모두 막는다): 로그인하지 않았으면 탭 막대에서 눌러도 이동하지 않고 시트를 엽니다. 로그인하면 그 화면으로 이어 가고, 닫으면 지금 화면에 남습니다. 주소로 바로 열면 내용 대신 로그인 버튼만 두고 그 위에 시트를 띄웁니다. 로그인했는지는 `entities/session`의 상태 하나로 판단합니다.
 - 시트를 닫으면 연 버튼으로, 그 버튼이 없어졌으면(로그인하면 로그아웃 버튼으로 바뀐다) 화면 머리 버튼으로 포커스를 돌립니다.
 
 | 제공자 | 흐름 | 웹 주소 |
@@ -147,8 +148,9 @@ src/
 
 | 주소 | 화면 | API |
 | --- | --- | --- |
-| `/profile` | 내 프로필(㉗-a): 프로필 머리 아래 프로젝트 목록, 우상단 수정. 프로필이 없으면(404 `PROFILE_NOT_FOUND`) 처음 로그인 모달이 뜨고, 닫으면 다시 여는 버튼 | `GET /v1/profiles/me`, `GET /v1/projects/me`, `POST /v1/profiles`, `GET /v1/profiles/handle/{handle}` |
-| `/profile/edit` | 프로필 수정(㉗-b): 핸들(누르면 바꾸기 시트 ㉗-c2) · 이름 · 직업 · 소개 · 연락처 · 소셜 링크 · 링크, 이름 · 핸들 밖의 항목마다 공개 스위치. 우상단 완료로 저장. GitHub 줄(연결 · 공개 · 끊기)과 디스코드 줄(연결 · 공개)은 따로 바로 저장 | `PATCH /v1/profiles/me`, `PATCH · DELETE /v1/social-links/github`, `PATCH /v1/contacts/discord` |
+| `/profile` | 내 프로필(㉗-a): 프로필 머리 아래 프로젝트 목록(누르면 상세), 우상단 수정. 프로필이 없으면(404 `PROFILE_NOT_FOUND`) 처음 로그인 모달이 뜨고, 닫으면 다시 여는 버튼 | `GET /v1/profiles/me`, `GET /v1/projects/me`, `POST /v1/profiles`, `GET /v1/profiles/handle/{handle}` |
+| `/profile/edit` | 프로필 수정(㉗-b): 핸들(누르면 바꾸기 시트 ㉗-c2) · 이름 · 직업 · 소개 · 연락처 · 소셜 링크 · 링크, 이름 · 핸들 밖의 항목마다 공개 스위치. 우상단 완료로 저장. GitHub 줄(연결 · 공개 · 끊기)과 디스코드 줄(연결 · 공개)은 따로 바로 저장. 아래 프로젝트 묶음(㉙-u)은 시트로 만들고 고치며 따로 바로 저장(아래 "프로젝트") | `PATCH /v1/profiles/me`, `PATCH · DELETE /v1/social-links/github`, `PATCH /v1/contacts/discord`, 프로젝트 API |
+| `/projects/{id}` | 프로젝트 상세(㉙-u7): 이름 · 기간 → 관련 앱 → GitHub 저장소, 우상단 수정(고치기 시트). 지금은 주인만 보고 403 · 404는 안내와 내 프로필로 | `GET · PUT · DELETE /v1/projects/{id}`, `GET /v1/related-apps/preview` |
 | `/auth/github/callback` | GitHub 인가 뒤 돌아오는 주소. 연결을 마치면 프로필 수정으로 돌아가고, 실패하면 안내와 돌아가기 | `POST /v1/social-links/github` |
 | `/auth/discord/callback` | 디스코드 로그인과 연락처의 디스코드 연결이 함께 돌아오는 주소(아래 "외부 계정 연결") | `POST /v1/auth/discord`(로그인), `POST /v1/identities/discord`(연결) |
 | `/users/{핸들}` | 다른 사람 프로필(㉗-i 교환 전): 주인이 공개로 켠 항목만. 비로그인도 본다 | `GET /v1/profiles/{handle}`(토큰 없이) |
@@ -162,6 +164,21 @@ src/
 - 핸들은 웹이 형식(영문 소문자 · 숫자 · 밑줄 · 마침표 3~20자)을 먼저 보고, 맞을 때만 입력이 0.3초 멈추면 사용 가능 확인을 부릅니다. 입력은 소문자로 바꿔 둡니다.
 - `/users/{핸들}`은 서버 컴포넌트가 불러 링크 미리 보기용 제목(이름 (@핸들)) · 설명(공개된 직업 · 소개)을 넣습니다. 핸들 형식이 아니면 부르지 않고 404입니다. 핸들은 소문자로 저장되므로 대문자가 섞인 주소(`/users/Doyun`)는 소문자 주소로 영구 리다이렉트(308)합니다(소문자로 바꿔 핸들 형식일 때만). 없는 핸들도 상태 404로 나가게 `loading.tsx`를 두지 않습니다(스트리밍이 먼저 시작되면 200이 된다). 페이지에서 `notFound()`를 던지면 Next 16.4는 404 화면을 서버 HTML에 넣지 않고 하이드레이션 뒤 그립니다(상태 404 · `noindex`는 그대로).
 - `/users/{핸들}`은 검색 엔진 수집에서 뺍니다(`<meta name="robots" content="noindex, nofollow">`). 공개로 켠 연락처가 검색에 남지 않게 하려는 것이고, 링크 미리 보기용 제목 · 설명 · og는 그대로 싣습니다(robots 메타는 검색 크롤러에 적용된다고 Google이 밝히고, Meta · 카카오 스크랩 문서는 robots 메타를 다루지 않는다). 링크는 거의 사용자가 넣은 주소라 nofollow도 붙입니다. 없는 핸들 · 오류 화면은 Next가 `noindex`를 넣습니다. robots.txt로 `/users`를 막으면 크롤러가 noindex를 읽지 못하므로 막지 않습니다.
+
+### 프로젝트
+
+서버 [프로젝트 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/project.md) 1단계(내 프로젝트)만 그립니다. 앱 콘솔(App Store Connect · Play Console) 확인, 저장소 확인 표시, 남에게 보이기는 서버 2단계 뒤에 붙입니다(#38).
+
+- 만들기 · 고치기는 화면이 아니라 시트입니다(`features/edit-project`의 `ProjectSheet`, 좁으면 바텀시트, 넓으면 폭 480의 대화상자이고 머리 아래만 스크롤). 시안 ㉙-u2가 프로필 수정 위 시트로 그리고 이 웹은 시안의 화면 · 시트 구분을 따릅니다. 프로필 수정에서 열어도 프로필 수정의 저장하지 않은 입력이 시트 아래 그대로 남습니다. 프로필 수정의 프로젝트 줄 · 프로젝트 추가와 상세의 수정이 같은 시트를 엽니다.
+- 시트 안: 이름 · 작업 기간(시작 필수, 끝을 비우면 진행 중) · 관련 앱 · GitHub 저장소. 저장은 폼 통째(만들기 POST, 고치기 PUT)이고 저장하면 닫힙니다. 관련 앱 · 저장소 추가는 그 위 시트(시안 ㉙-u8)이고, 하위 시트의 폼 제출이 바깥 폼으로 올라가지 않게 폼 밖에 둡니다.
+- 연 · 월은 네이티브 select 두 개(연도는 2000년부터 올해까지, 저장된 값이 범위 밖이면 더함)입니다. `type="month"`는 Safari(macOS) · Firefox가 글자 입력으로 떨어져 쓰지 않습니다. select는 iOS · Android에서 시스템 고르기로 열리고 다크에서는 `color-scheme`을 따릅니다. 끝이 시작보다 앞이면 보내지 않고 알립니다.
+- 관련 앱은 링크를 넣고 입력이 0.4초 멈추면 미리 보기를 부릅니다. App Store에서 찾으면 이름 · 아이콘 · 개발자와 출시, 찾지 못한 앱 · Google Play · 웹은 이름을 받습니다. 같은 앱은 서버가 바꾼 주소(미리 보기의 `url`)로 견줘 막습니다. 틀린 주소(400)는 서버 안내, App Store 조회 실패(502) · 연결 실패는 다시 시도입니다.
+- 저장소는 서버와 같은 `소유자/저장소` 규칙과 대소문자를 무시한 중복을 먼저 보고, 내 역할(소유자 · 기여자)을 고릅니다. 관련 앱 · 저장소는 10개까지입니다.
+- 캡슐은 출시(App Store에서 찾음, 민트)와 직접 입력(링크로 넣은 앱 모두, 흰 바탕 테두리)만입니다. 미출시 · 확인됨은 2단계 확인이 생긴 뒤 붙입니다. 관련 앱 · 저장소 줄은 그 링크(스토어 · 서비스 · GitHub 저장소)를 새 탭으로 엽니다. GitHub 로고는 저장소로 잇는 곳에만 씁니다(디자인 시스템 "서비스 로고").
+- 저장하지 않은 입력이 있으면 닫기 · Esc · 바깥 누르기 모두 앱 시트(`shared/ui`의 `ConfirmSheet`)로 묻습니다. 지우기도 고치기 시트 맨 아래에서 앱 시트로 한 번 묻고, 상세에서 지웠으면 내 프로필로 갑니다. 브라우저 `confirm`은 쓰지 않습니다. 새로 고침 · 브라우저 뒤로 가기는 프로필 수정처럼 막지 않습니다.
+- 불러오는 동안 상세는 `ProjectDetailSkeleton`, 프로필 수정의 프로젝트 묶음은 줄 스켈레톤 두 개, 앱 미리 보기는 카드 스켈레톤을 `LoadingRegion`과 함께 그립니다.
+- 내 프로필의 프로젝트 행(㉙-u0)은 관련 앱 아이콘을 3개까지 보이고 상세로 갑니다. 상세의 403(남의 프로젝트)은 "볼 수 없는 프로젝트예요", 404 · 400(id 모양이 아님)은 "찾을 수 없어요"입니다.
+- 디자인 시스템 `ListRow`는 `onClick`을 주면 button에 `role="listitem"`이 덮여 버튼으로 읽히지 않아, 이 시트와 프로젝트 묶음의 누르는 줄은 줄 안에 button을 둔 `ButtonRow`로 그립니다.
 
 ### 외부 계정 연결(GitHub · 디스코드)
 
