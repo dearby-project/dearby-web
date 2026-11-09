@@ -22,9 +22,24 @@ const drop = (ready: Ready) => {
   if (useGoogle.getState().ready === ready) useGoogle.setState({ ready: null });
 };
 
+export type GoogleCredential = { idToken: string; nonce: string };
+
+// 받은 증표를 로그인 대신 넘길 곳. 설정의 연결 버튼(GoogleButton의 onCredential)이 그려져 있는 동안만 있다(그때는 로그인한 상태라 One Tap이 뜨지 않는다)
+let receiver: ((credential: GoogleCredential) => void) | null = null;
+
+/** 받은 증표를 로그인하지 않고 handler로 넘긴다(연결). 되돌리는 함수를 준다 */
+export function receiveGoogleCredential(
+  handler: (credential: GoogleCredential) => void,
+) {
+  receiver = handler;
+  return () => {
+    if (receiver === handler) receiver = null;
+  };
+}
+
 let preparing: Promise<void> | null = null;
 
-/** 서버에서 nonce를 받아 GIS를 initialize한다. 하는 중이면 그것을 기다린다. 받은 증표는 버튼과 같은 길로 로그인한다. */
+/** 서버에서 nonce를 받아 GIS를 initialize한다. 하는 중이면 그것을 기다린다. 받은 증표는 버튼·One Tap 모두 같은 길로 로그인(연결 중이면 연결)한다. */
 function prepare(): Promise<void> {
   preparing ??= Promise.all([
     loadGoogleId(),
@@ -41,7 +56,9 @@ function prepare(): Promise<void> {
         itp_support: true,
         // 로그인 중(busy)을 먼저 세운 뒤 nonce를 버려야 그 사이에 새 nonce를 받지 않는다
         callback: ({ credential }) => {
-          void signInWithCredential('google', { idToken: credential, nonce });
+          const received = { idToken: credential, nonce };
+          if (receiver) receiver(received);
+          else void signInWithCredential('google', received);
           drop(ready);
         },
       });
@@ -55,18 +72,17 @@ function prepare(): Promise<void> {
 }
 
 /**
- * 지금 쓸 수 있는 GIS 설정. wanted이고 비어 있으면 새로 받는다(로그인 중·로그인한 상태에서는 받지 않는다).
- * 받지 못하면 onError를 부른다.
+ * 지금 쓸 수 있는 GIS 설정. wanted이고 비어 있으면 새로 받는다(로그인 중에는 받지 않는다).
+ * 로그인 상태 조건은 부르는 쪽이 wanted로 정한다(로그인 버튼·One Tap은 로그인하지 않았을 때, 연결 버튼은 로그인한 뒤). 받지 못하면 onError를 부른다.
  */
 export function useGoogleReady(
   wanted: boolean,
   onError?: (error: unknown) => void,
 ): Ready | null {
   const ready = useGoogle((state) => state.ready);
-  const signedOut = useSession((state) => state.status === 'signedOut');
   const busy = useLoginModal((state) => state.busy);
   const failed = useEffectEvent((error: unknown) => onError?.(error));
-  const needed = wanted && signedOut && !busy && !ready;
+  const needed = wanted && !busy && !ready;
 
   useEffect(() => {
     if (!needed) return;
@@ -87,13 +103,13 @@ export function useGoogleReady(
  * nonce를 새로 받으면 다시 띄운다. 닫으면 다시 띄울지는 Google(Chrome은 FedCM으로 브라우저)의 쿨다운이 정한다.
  */
 export function useGoogleOneTap(wanted: boolean) {
-  const shown = wanted && Boolean(GOOGLE_CLIENT_ID);
   const signedOut = useSession((state) => state.status === 'signedOut');
+  const shown = wanted && signedOut && Boolean(GOOGLE_CLIENT_ID);
   const ready = useGoogleReady(shown);
 
   useEffect(() => {
-    if (!shown || !signedOut || !ready) return;
+    if (!shown || !ready) return;
     ready.id.prompt();
     return () => ready.id.cancel();
-  }, [shown, signedOut, ready]);
+  }, [shown, ready]);
 }
