@@ -66,7 +66,7 @@ function LicenseRow({
             {packages.map(({ name, version }) => (
               <Text key={`${name}@${version}`} as="li" variant="caption">
                 {name}
-                <Text as="span" tone="muted" tabular>
+                <Text as="span" variant="caption" tone="muted" tabular>
                   {' '}
                   {version}
                 </Text>
