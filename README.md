@@ -149,7 +149,8 @@ src/
 
 서버 [GitHub 연결](https://github.com/fixabley/dearby-server/blob/main/docs/api/profile.md#github-연결)(PKCE, scope 없음)을 디스코드 로그인과 같은 짜임으로 합니다(`features/edit-profile/model/github.ts`).
 
-- 프로필 수정의 연결 버튼: verifier · state를 만들어 `sessionStorage`(그 탭에만 남는다)에 두고 GitHub 인가 화면으로 보냅니다. 돌아오면 콜백 페이지가 state를 확인하고, 로그인 상태가 되찾아지기를 기다린 뒤 `{code, codeVerifier, redirectUri}`를 보냅니다. 떠나기 전에 고친 내용은 저장되지 않으니 먼저 완료로 저장합니다.
+- 프로필 수정의 연결 버튼: verifier · state를 만들어 `sessionStorage`(그 탭에만 남는다)에 두고 GitHub 인가 화면으로 보냅니다. GitHub에 로그인돼 있어도 연결할 계정을 고르도록 `prompt=select_account`를 붙입니다. 돌아오면 콜백 페이지가 state를 확인하고, 로그인 상태가 되찾아지기를 기다린 뒤 `{code, codeVerifier, redirectUri}`를 보냅니다.
+- 떠나면 저장하지 않은 입력이 사라지므로, 완료로 보낼 본문이 처음과 다를 때만 연결 전에 앱 시트(좁으면 바텀시트, 넓으면 대화상자)로 "저장하지 않은 내용이 사라져요"를 묻습니다. 브라우저 `confirm`은 쓰지 않습니다. 고친 게 없으면 바로 떠납니다.
 - 새로 연결한 GitHub는 비공개로 시작합니다. 공개 스위치(`PATCH`)와 끊기(`DELETE`)는 완료와 따로 바로 저장됩니다. 끊어도 GitHub 쪽 앱 승인은 남습니다(서버 문서 "GitHub 연결").
 - 실패 안내: 취소(`access_denied`), state가 다름, 409 `SOCIAL_LINK_ALREADY_CONNECTED`(다른 GitHub 계정이 연결됨, 끊은 뒤 다시), 401(code 만료 등, 처음부터 다시), 400 · 502는 서버 안내 그대로. 503 `PROVIDER_DISABLED`면 그 탭에서 연결 버튼을 숨깁니다. `NEXT_PUBLIC_GITHUB_CLIENT_ID`가 비어 있어도 숨깁니다.
 - 콜백 주소는 서버 `GITHUB_REDIRECT_URIS`와 GitHub OAuth 앱의 Authorization callback URL에 글자 그대로 있어야 합니다: 운영 `https://dearby.wid.io.kr/auth/github/callback`, 로컬 `http://localhost:3000/auth/github/callback`. 그 밖의 주소(미리 보기 배포 등)에서는 연결할 수 없습니다.
