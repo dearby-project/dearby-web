@@ -66,5 +66,11 @@ export function GoogleButton({
     });
   }, [googleId, dark]);
 
-  return <div ref={parentRef} className="flex h-10 w-full justify-center" />;
+  // GIS 버튼 iframe 안은 light라, 다크 페이지의 color-scheme을 물려받으면 브라우저가 iframe 뒤를 흰 바탕으로 칠한다(#15). 이 자리만 light로 둔다
+  return (
+    <div
+      ref={parentRef}
+      className="flex h-10 w-full justify-center scheme-light"
+    />
+  );
 }
