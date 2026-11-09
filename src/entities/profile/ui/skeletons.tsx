@@ -1,8 +1,10 @@
 'use client';
 
-import { Fragment } from 'react';
 import {
+  ListGroup,
+  ListRow,
   ProfileHeaderSkeleton,
+  Skeleton,
   SocialLinksSkeleton,
   TextSkeleton,
 } from '@dearby/design-system';
@@ -27,19 +29,19 @@ export function ProfileSummarySkeleton({ joined }: { joined?: boolean }) {
   );
 }
 
-/** 불러오는 동안의 연락처 목록(ContactList와 같은 칸·간격). 몇 줄인지 모르니 두 줄로 둔다 */
+/** 불러오는 동안의 연락처 목록(ContactList와 같은 줄 높이·여백): 아이콘 자리와 값. 이메일·전화 두 줄 */
 function ContactListSkeleton({ rows = 2 }: { rows?: number }) {
   return (
-    <div
-      aria-hidden
-      className="mt-4 grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-4 gap-y-2"
-    >
-      {Array.from({ length: rows }, (_, i) => (
-        <Fragment key={i}>
-          <TextSkeleton variant="caption" className="w-12" />
-          <TextSkeleton variant="body" className="w-44" />
-        </Fragment>
-      ))}
+    <div aria-hidden>
+      <ListGroup className="mt-4">
+        {Array.from({ length: rows }, (_, i) => (
+          <ListRow
+            key={i}
+            media={<Skeleton className="size-[22px] rounded-full" />}
+            title={<TextSkeleton variant="bodyLarge" className="w-48" />}
+          />
+        ))}
+      </ListGroup>
     </div>
   );
 }

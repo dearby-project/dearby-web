@@ -6,7 +6,6 @@ import { useRouter } from 'next/navigation';
 import {
   Avatar,
   Icon,
-  Item,
   ItemGroup,
   ListGroup,
   ListRow,
@@ -19,11 +18,13 @@ import { THEME_MODE_LABEL, useThemeMode } from '@/features/theme-mode';
 import { startNavigation } from '@/shared/lib';
 import { ConfirmSheet, LoadError, LoadingRegion, MoonIcon } from '@/shared/ui';
 import { AppShell } from '@/widgets/app-shell';
-import { LinkRow } from './rows';
 import { ProfileCardSkeleton } from './skeletons';
 
 /** 지원팀 문의 받는 주소(시안 ㉗-h 2026-11-05 결정) */
 const SUPPORT_EMAIL = 'fixabley@naver.com';
+
+/** 다른 화면으로 가는 줄의 꺾쇠 */
+const chevron = <Icon name="chevronRight" className="size-4" />;
 
 // 바닥 줄 링크(페이지는 웹 #40)
 const POLICIES = [
@@ -44,23 +45,47 @@ export function SettingsPage({ version }: { version: string }) {
       <div className="flex flex-col pt-2">
         <ProfileCard />
         <ListGroup className="mt-5">
-          <LinkRow icon="profile" title="계정 설정" href="/settings/account" />
+          <ListRow asChild icon="profile" title="계정 설정" trailing={chevron}>
+            <Link
+              href="/settings/account"
+              onNavigate={() => startNavigation('/settings/account')}
+            />
+          </ListRow>
         </ListGroup>
         <ListGroup title="환경설정">
-          <LinkRow icon="bell" title="알림" href="/settings/notifications" />
-          <LinkRow
+          <ListRow asChild icon="bell" title="알림" trailing={chevron}>
+            <Link
+              href="/settings/notifications"
+              onNavigate={() => startNavigation('/settings/notifications')}
+            />
+          </ListRow>
+          <ListRow
+            asChild
             media={<MoonIcon className="size-[22px] text-accent-foreground" />}
             title="화면 모드"
-            value={THEME_MODE_LABEL[mode]}
-            href="/settings/theme"
-          />
+            trailing={
+              <>
+                {THEME_MODE_LABEL[mode]}
+                {chevron}
+              </>
+            }
+          >
+            <Link
+              href="/settings/theme"
+              onNavigate={() => startNavigation('/settings/theme')}
+            />
+          </ListRow>
         </ListGroup>
         <ListGroup title="리소스">
-          <LinkRow
+          {/* 메일 쓰기는 앱 밖으로 나가 꺾쇠 대신 ↗ */}
+          <ListRow
+            asChild
             icon="chat"
             title="지원팀 문의하기"
-            href={`mailto:${SUPPORT_EMAIL}`}
-          />
+            trailing={<Icon name="link" className="size-4" />}
+          >
+            <a href={`mailto:${SUPPORT_EMAIL}`} />
+          </ListRow>
         </ListGroup>
         <SignOutRow />
         <footer className="mt-5 flex flex-col items-center gap-1.5">
@@ -90,33 +115,27 @@ function ProfileCard() {
     <LoadingRegion loading={!profile && !error}>
       {profile ? (
         <ItemGroup>
-          <Item className="p-0">
-            <Link
-              href="/profile/edit"
-              onNavigate={() => startNavigation('/profile/edit')}
-              className="flex w-full min-w-0 items-center gap-3.5 p-3.5 outline-none focus-visible:bg-accent/60"
-            >
-              {/* 링크 이름이 "이름 프로필 수정"으로 읽히게 첫 글자 원은 화면 읽기에서 뺀다 */}
+          {/* 시안 .scard는 여백·간격 14에 이름이 rowTitle이다. 링크 이름이 "이름 프로필 수정"으로 읽히게 첫 글자 원은 화면 읽기에서 뺀다 */}
+          <ListRow
+            asChild
+            media={
               <Avatar
                 aria-hidden
                 size="md"
                 fallback={Array.from(profile.name)[0] ?? ''}
                 className="size-14 text-[22px]"
               />
-              <span className="flex min-w-0 flex-1 flex-col">
-                <Text variant="rowTitle" truncate>
-                  {profile.name}
-                </Text>
-                <Text variant="caption" tone="muted">
-                  프로필 수정
-                </Text>
-              </span>
-              <Icon
-                name="chevronRight"
-                className="size-4 shrink-0 text-muted-foreground"
-              />
-            </Link>
-          </Item>
+            }
+            title={<Text variant="rowTitle">{profile.name}</Text>}
+            subtitle="프로필 수정"
+            trailing={chevron}
+            className="gap-3.5 p-3.5"
+          >
+            <Link
+              href="/profile/edit"
+              onNavigate={() => startNavigation('/profile/edit')}
+            />
+          </ListRow>
         </ItemGroup>
       ) : isProfileMissing(error) ? (
         <ItemGroup>
@@ -124,7 +143,7 @@ function ProfileCard() {
             add
             icon="addCircle"
             title="프로필 만들기"
-            trailing={<Icon name="chevronRight" className="size-4" />}
+            trailing={chevron}
             onClick={openCreateProfile}
           />
         </ItemGroup>

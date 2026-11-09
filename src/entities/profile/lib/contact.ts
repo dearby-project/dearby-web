@@ -22,12 +22,12 @@ export const INSTAGRAM_PREFIX = 'instagram.com/';
 
 /**
  * 누르면 갈 주소: 이메일은 메일 쓰기, 전화는 걸기(숫자와 +만 남긴다), Instagram은 프로필 주소.
- * 디스코드는 사용자 이름으로 여는 주소가 없어 null이다(화면이 이름을 복사한다)
+ * 디스코드는 사용자 이름 주소가 없어 사용자 id(externalId)로 프로필 주소를 만든다(서버 docs/api/profile.md "연락처"). id가 없으면 null
  */
-export function contactHref({ type, value }: Contact) {
+export function contactHref({ type, value, externalId }: Contact) {
   if (type === 'email') return `mailto:${value}`;
   if (type === 'phone') return `tel:${value.replace(/[^\d+]/g, '')}`;
   if (type === 'instagram')
     return `https://www.instagram.com/${encodeURIComponent(value)}`;
-  return null;
+  return externalId ? `https://discord.com/users/${externalId}` : null;
 }
