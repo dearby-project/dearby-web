@@ -266,7 +266,7 @@ function ProjectForm({
               )}
             </Text>
           )}
-          {/* 고치기는 바꾼 게 있을 때만 되돌리기 · 적용하기, 만들기는 이름 · 시작이 맞을 때 누를 수 있는 추가 하나(#65) */}
+          {/* 고치기는 휴지통과 바꾼 게 있을 때만 되돌리기 · 적용하기(#65 · #69), 만들기는 이름 · 시작이 맞을 때 누를 수 있는 추가 하나 */}
           {!project ? (
             <Button
               type="submit"
@@ -347,6 +347,11 @@ function DeleteProject({
   onDeleted: () => void;
 }) {
   const remove = useDeleteProject(id);
+  // 휴지통으로 다시 열면 앞 실패 안내를 지운다(이 컴포넌트는 고치기 시트가 열린 동안 남는다)
+  const { reset } = remove;
+  useEffect(() => {
+    if (open) reset();
+  }, [open, reset]);
   return (
     <ConfirmSheet
       open={open}

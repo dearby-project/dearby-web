@@ -11,8 +11,8 @@ import {
 // 프로필 수정 화면과 그 화면으로 가는 동안(AppShell의 도착 화면)이 함께 쓴다. 홈의 첫 JS에도 실리니 폼과 다른 파일에 둔다
 
 /**
- * 불러오는 동안의 프로필 수정(EditProfileForm과 같은 묶음): 핸들 한 줄(스위치 없음), 기본 세 줄(이름은 스위치 없음),
- * 연락처 두 줄(이메일 · 전화). 화면 아래 묶음은 첫 화면 밖이라 뺀다
+ * 불러오는 동안의 프로필 수정(EditProfileForm과 같은 묶음): 핸들 한 줄(스위치 없음), 기본 세 줄(이름은 스위치 없음).
+ * 그 아래 연락처 · 소셜 링크 · 링크 묶음은 넣은 것에 따라 줄 수가 달라 그리지 않는다
  */
 export function EditProfileFormSkeleton() {
   return (
@@ -22,16 +22,14 @@ export function EditProfileFormSkeleton() {
         <TextSkeleton variant="bodyLarge" className="w-12" />
         <TextSkeleton variant="body" className="w-28" />
       </FieldGroup>
-      {[3, 2].map((rows, group) => (
-        <div key={group} className="flex flex-col gap-1.5">
-          <TextSkeleton variant="caption" className="w-14 px-4" />
-          <FieldGroup>
-            {Array.from({ length: rows }, (_, i) => (
-              <RowSkeleton key={i} toggle={group > 0 || i > 0} />
-            ))}
-          </FieldGroup>
-        </div>
-      ))}
+      <div className="flex flex-col gap-1.5">
+        <TextSkeleton variant="caption" className="w-14 px-4" />
+        <FieldGroup>
+          {[false, true, true].map((toggle, i) => (
+            <RowSkeleton key={i} toggle={toggle} />
+          ))}
+        </FieldGroup>
+      </div>
     </div>
   );
 }

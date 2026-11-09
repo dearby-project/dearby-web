@@ -23,7 +23,7 @@ import { useMediaQuery } from '../lib';
  * size="large"는 긴 폼(프로젝트 만들기)용이다: 대화상자 폭을 480으로 넓히고, 내용이 화면보다 길면 머리 아래만 스크롤한다.
  * 닫히면 초점을 연 요소(연필 · 추가 줄 등)로 돌린다. Trigger 없이 열어 Radix가 돌아갈 곳을 모르기 때문이다. 연 요소는 내용이 열리며
  * 처음 그려질 때(OpenerCapture) 잡는다. 이 컴포넌트는 닫혀도 남는 시트가 있고, onOpenAutoFocus는 입력의 autoFocus가 먼저 초점을 가져가면
- * 불리지 않아 둘 다 쓸 수 없다. 연 요소가 사라졌으면(지움, 마지막 종류를 넣어 추가 줄이 빠짐) 연 때의 묶음(fieldset)에서 마지막 버튼으로,
+ * 불리지 않아 둘 다 쓸 수 없다. 연 요소가 사라졌으면(지움, 마지막 종류를 넣어 추가 줄이 빠짐) 연 때의 묶음(fieldset · section)에서 마지막 버튼으로,
  * 묶음도 없으면 그대로 둔다
  */
 export function AdaptiveSheetContent({
@@ -110,7 +110,7 @@ function OpenerCapture({
 }) {
   const [captured] = useState<Captured>(() => {
     const opener = document.activeElement;
-    return { opener, scope: opener?.closest('fieldset') ?? null };
+    return { opener, scope: opener?.closest('fieldset, section') ?? null };
   });
   useEffect(() => onCapture(captured), [onCapture, captured]);
   return null;

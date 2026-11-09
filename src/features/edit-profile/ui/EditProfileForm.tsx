@@ -11,6 +11,7 @@ import {
   Input,
   ListGroup,
   ListRow,
+  Switch,
   Text,
   Textarea,
 } from '@dearby/design-system';
@@ -20,7 +21,7 @@ import type { Entry } from '../model/patch';
 import { ContactGroup } from './ContactGroup';
 import { HandleSheet } from './HandleSheet';
 import { LinkGroup } from './LinkGroup';
-import { PublicSwitch, publicHead, Row } from './rows';
+import { publicHead, Row } from './rows';
 import { SocialLinkGroup } from './SocialLinkGroup';
 
 /**
@@ -129,10 +130,12 @@ export function EditProfileForm({
             </Field>
             <Row
               end={
-                <PublicSwitch
-                  label="직업"
+                <Switch
                   checked={job.public}
-                  onChange={(checked) => setJob({ ...job, public: checked })}
+                  onCheckedChange={(checked) =>
+                    setJob({ ...job, public: checked })
+                  }
+                  aria-label="직업 공개"
                 />
               }
             >
@@ -149,10 +152,12 @@ export function EditProfileForm({
             </Row>
             <Row
               end={
-                <PublicSwitch
-                  label="소개"
+                <Switch
                   checked={bio.public}
-                  onChange={(checked) => setBio({ ...bio, public: checked })}
+                  onCheckedChange={(checked) =>
+                    setBio({ ...bio, public: checked })
+                  }
+                  aria-label="소개 공개"
                 />
               }
             >
