@@ -2,7 +2,7 @@ import { create } from 'zustand';
 
 /**
  * 프로필이 필요한 화면(내 프로필·프로필 수정·명함). 여기에 오면 프로필이 없을 때 만들기 모달을 다시 띄운다.
- * 로그인해야 하는 화면 목록(features/auth/config.ts의 SIGNED_IN_ONLY)과 지금은 같다
+ * 로그인해야 하는 화면(features/auth/config.ts의 SIGNED_IN_ONLY) 가운데 설정은 프로필 없이도 쓰므로(로그아웃·화면 모드 등) 넣지 않는다
  */
 export const PROFILE_REQUIRED = ['/profile', '/profile/edit', '/cards/mine'];
 
