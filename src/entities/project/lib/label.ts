@@ -20,7 +20,8 @@ export function period(from: string, to: string | null) {
   return `${startLabel} ~ ${end.year === start.year ? '' : `${end.year}년 `}${end.label}`;
 }
 
-const PLATFORM_LABEL: Record<AppPlatform, string> = {
+/** 플랫폼의 화면 이름 */
+export const PLATFORM_LABEL: Record<AppPlatform, string> = {
   IOS: 'iOS',
   ANDROID: 'Android',
   WEB: '웹',
