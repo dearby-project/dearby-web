@@ -90,8 +90,8 @@ export function SocialLinkSheet({
             // Instagram은 연락처, 나머지는 소셜 링크 배열이다
             body={(next) => (latest) =>
               chosen === 'instagram'
-                ? withContacts(latest, { instagram: next })
-                : withSocialLinks(latest, { [chosen]: next })
+                ? withContacts(latest, 'instagram', next)
+                : withSocialLinks(latest, chosen, next)
             }
             input={{
               placeholder: socialKindPrefix(chosen)
@@ -102,9 +102,15 @@ export function SocialLinkSheet({
               autoCapitalize: 'none',
               spellCheck: false,
             }}
-            backLabel="다른 서비스 고르기"
+            back={
+              kind
+                ? undefined
+                : {
+                    label: '다른 서비스 고르기',
+                    onClick: () => setChosen(null),
+                  }
+            }
             onDone={close}
-            onBack={kind ? undefined : () => setChosen(null)}
           />
         )}
       </AdaptiveSheetContent>
@@ -183,7 +189,7 @@ function KindChoice({
 }
 
 /**
- * 연결한 GitHub · 디스코드: 이름 · 공개 스위치(바꾸면 변경 되돌리기 · 적용하기)와 연결 끊기. 공개는 입력 종류와 달리 따로 부른다
+ * 연결한 GitHub · 디스코드: 이름 · 공개 줄(자물쇠 토글, PublicRow, 바꾸면 변경 되돌리기 · 적용하기)과 연결 끊기. 공개는 입력 종류와 달리 따로 부른다
  * (GitHub PATCH /v1/social-links/github, 디스코드 PATCH /v1/contacts/discord). GitHub 끊기는 소셜 링크만 끊는다(DELETE /v1/social-links/github).
  * 디스코드는 로그인 수단 해제와 같아서(DELETE /v1/identities/discord) 유일한 로그인 수단이면 끊지 않고 알린다:
  * 연결된 로그인을 먼저 보고, 다른 탭에서 바뀌어 서버가 409 LAST_SIGN_IN_METHOD를 주어도 같은 알림이다. 이미 끊겼으면(404) 닫는다

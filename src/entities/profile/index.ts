@@ -9,6 +9,7 @@ export {
 } from './api/my-profile';
 export { getPublicProfile } from './api/public-profile';
 export {
+  CONTACT_ICONS,
   contactLabel,
   ENTERED_CONTACTS,
   INSTAGRAM_PREFIX,

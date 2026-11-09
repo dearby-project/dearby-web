@@ -18,50 +18,46 @@ export type EnteredContact = (typeof ENTERED_CONTACTS)[number];
 // 바꾸지 않은 항목은 지금 공개 여부와 함께 그대로 보내고, 웹이 아직 모르는 종류도 지우지 않게 남긴다.
 // 연결해서 넣는 github(소셜 링크)와 디스코드(연락처)는 보내면 400이라 늘 뺀다
 
-/** 소셜 링크 배열 본문. changes의 종류는 그 값으로 바꾸고, null이거나 값이 비면 뺀다. Notion만 주소(url)를 넣는다 */
+/** 소셜 링크 배열 본문. type을 entry로 바꾸고, null이거나 값이 비면 뺀다. Notion만 주소(url)를 넣는다 */
 export function withSocialLinks(
   profile: MyProfile,
-  changes: Partial<Record<EnteredSocialLink, Entry | null>>,
+  type: EnteredSocialLink,
+  entry: Entry | null,
 ): ProfilePatch {
   const kept = profile.socialLinks.filter(
-    (link) => link.type !== 'github' && !(link.type in changes),
+    (link) => link.type !== 'github' && link.type !== type,
   );
-  const changed = Object.entries(changes).flatMap(([type, entry]) => {
-    const value = entry?.value.trim();
-    if (!entry || !value) return [];
-    const notion = type === 'notion';
-    return [
-      {
-        type: type as EnteredSocialLink,
-        username: notion ? null : value,
-        url: notion ? value : null,
-        public: entry.public,
-      },
-    ];
-  });
+  const value = entry?.value.trim();
+  const notion = type === 'notion';
+  const changed =
+    entry && value
+      ? [
+          {
+            type,
+            username: notion ? null : value,
+            url: notion ? value : null,
+            public: entry.public,
+          },
+        ]
+      : [];
   return { socialLinks: [...kept, ...changed] };
 }
 
-/** 연락처 배열 본문(이메일 · 전화 · Instagram). changes의 종류는 그 값으로 바꾸고, null이거나 값이 비면 뺀다 */
+/** 연락처 배열 본문(이메일 · 전화 · Instagram). type을 entry로 바꾸고, null이거나 값이 비면 뺀다 */
 export function withContacts(
   profile: MyProfile,
-  changes: Partial<Record<EnteredContact, Entry | null>>,
+  type: EnteredContact,
+  entry: Entry | null,
 ): ProfilePatch {
   const kept = profile.contacts
-    .filter(
-      (contact) => contact.type !== 'discord' && !(contact.type in changes),
-    )
+    .filter((contact) => contact.type !== 'discord' && contact.type !== type)
     .map(({ type, value, public: isPublic }) => ({
       type,
       value,
       public: isPublic,
     }));
-  const changed = Object.entries(changes).flatMap(([type, entry]) => {
-    const value = entry?.value.trim();
-    return entry && value
-      ? [{ type: type as EnteredContact, value, public: entry.public }]
-      : [];
-  });
+  const value = entry?.value.trim();
+  const changed = entry && value ? [{ type, value, public: entry.public }] : [];
   return { contacts: [...kept, ...changed] };
 }
 

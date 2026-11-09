@@ -138,33 +138,31 @@ export function LinkSheet({
           )}
         </form>
         {saved && (
-          <>
-            <ConfirmSheet
-              open={confirming}
-              onOpenChange={setConfirming}
-              title="링크 지우기"
-              message="프로필에서 빠져요. 다시 넣을 수 있어요"
-              action="지우기"
-              variant="destructive"
-              pending={remove.isPending}
-              error={
-                remove.error
-                  ? errorMessage(
-                      remove.error,
-                      '지우지 못했어요. 다시 시도해 주세요',
-                    )
-                  : undefined
-              }
-              onConfirm={() =>
-                remove.mutate(body(null), {
-                  onSuccess: () => {
-                    setConfirming(false);
-                    close();
-                  },
-                })
-              }
-            />
-          </>
+          <ConfirmSheet
+            open={confirming}
+            onOpenChange={setConfirming}
+            title="링크 지우기"
+            message="프로필에서 빠져요. 다시 넣을 수 있어요"
+            action="지우기"
+            variant="destructive"
+            pending={remove.isPending}
+            error={
+              remove.error
+                ? errorMessage(
+                    remove.error,
+                    '지우지 못했어요. 다시 시도해 주세요',
+                  )
+                : undefined
+            }
+            onConfirm={() =>
+              remove.mutate(body(null), {
+                onSuccess: () => {
+                  setConfirming(false);
+                  close();
+                },
+              })
+            }
+          />
         )}
       </AdaptiveSheetContent>
     </Sheet>

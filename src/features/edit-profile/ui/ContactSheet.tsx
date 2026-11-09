@@ -1,38 +1,25 @@
 'use client';
 
 import { useState } from 'react';
+import { Icon, ItemGroup, ListRow, Sheet } from '@dearby/design-system';
 import {
-  Icon,
-  ItemGroup,
-  ListRow,
-  Sheet,
-  type IconName,
-} from '@dearby/design-system';
-import { contactLabel, type MyProfile } from '@/entities/profile';
+  CONTACT_ICONS,
+  contactLabel,
+  type MyProfile,
+} from '@/entities/profile';
 import { AdaptiveSheetContent } from '@/shared/ui';
 import { withContacts } from '../model/patch';
 import { EntryForm } from './EntryForm';
 
-/** 연락처 묶음이 맡는 종류(Instagram · 디스코드는 소셜 링크 묶음, #57) */
-export type ContactKind = 'email' | 'phone';
+/** 연락처 묶음이 맡는 종류와 그 순서(Instagram · 디스코드는 소셜 링크 묶음, #57). 아이콘은 프로필 연락처 목록과 같다 */
+export type ContactKind = keyof typeof CONTACT_ICONS;
+export const CONTACT_KINDS = Object.keys(CONTACT_ICONS) as ContactKind[];
 
-/** 종류마다 아이콘과 입력 칸(휴대전화 키보드 · 자동 완성을 종류에 맞춘다) */
-export const CONTACT_KINDS: Record<
-  ContactKind,
-  {
-    icon: IconName;
-    input: { type: string; autoComplete: string; placeholder: string };
-  }
-> = {
-  email: {
-    icon: 'mail',
-    input: { type: 'email', autoComplete: 'email', placeholder: '이메일 주소' },
-  },
-  phone: {
-    icon: 'phone',
-    input: { type: 'tel', autoComplete: 'tel', placeholder: '전화번호' },
-  },
-};
+/** 종류마다 입력 칸(휴대전화 키보드 · 자동 완성을 종류에 맞춘다) */
+const CONTACT_INPUTS = {
+  email: { type: 'email', autoComplete: 'email', placeholder: '이메일 주소' },
+  phone: { type: 'tel', autoComplete: 'tel', placeholder: '전화번호' },
+} satisfies Record<ContactKind, object>;
 
 /**
  * 연락처 시트(#69, 좁으면 바텀시트, 넓으면 대화상자). kind가 없으면 추가: 아직 넣지 않은 종류(choices)를 고르고 값 · 공개 → 추가.
@@ -70,7 +57,7 @@ export function ContactSheet({
                   key={choice}
                   media={
                     <Icon
-                      name={CONTACT_KINDS[choice].icon}
+                      name={CONTACT_ICONS[choice]}
                       className="size-[22px]"
                     />
                   }
@@ -84,19 +71,23 @@ export function ContactSheet({
         ) : (
           <EntryForm
             id={`sheet-${chosen}`}
-            label={label!}
+            label={contactLabel(chosen)}
             saved={{
               value: saved?.value ?? '',
               public: saved?.public ?? false,
             }}
             editing={kind !== null}
-            body={(next) => (latest) =>
-              withContacts(latest, { [chosen]: next })
+            body={(next) => (latest) => withContacts(latest, chosen, next)}
+            input={CONTACT_INPUTS[chosen]}
+            back={
+              kind
+                ? undefined
+                : {
+                    label: '다른 연락처 고르기',
+                    onClick: () => setChosen(null),
+                  }
             }
-            input={CONTACT_KINDS[chosen].input}
-            backLabel="다른 연락처 고르기"
             onDone={() => onOpenChange(false)}
-            onBack={kind ? undefined : () => setChosen(null)}
           />
         )}
       </AdaptiveSheetContent>

@@ -33,9 +33,8 @@ export function EntryForm({
   editing,
   body,
   input,
-  backLabel,
+  back,
   onDone,
-  onBack,
 }: {
   id: string;
   label: string;
@@ -47,10 +46,9 @@ export function EntryForm({
   body: (next: Entry | null) => (latest: MyProfile) => ProfilePatch;
   /** 입력 칸의 종류 · 자동 완성 · 안내 글자 */
   input: Omit<ComponentProps<typeof Input>, 'id' | 'value' | 'onChange'>;
-  /** 추가에서 종류 고르기로 돌아가는 버튼 글자 */
-  backLabel: string;
+  /** 추가에서 종류 고르기로 돌아가는 버튼 */
+  back?: { label: string; onClick: () => void };
   onDone: () => void;
-  onBack?: () => void;
 }) {
   const [saved] = useState(savedNow);
   const [entry, setEntry] = useState(saved);
@@ -133,45 +131,43 @@ export function EntryForm({
           />
         )}
       </form>
-      {onBack && (
+      {back && (
         <Button
           type="button"
           variant="ghost"
           block
           className="mt-3"
-          onClick={onBack}
+          onClick={back.onClick}
         >
-          {backLabel}
+          {back.label}
         </Button>
       )}
       {editing && (
-        <>
-          <ConfirmSheet
-            open={confirming}
-            onOpenChange={setConfirming}
-            title={`${label} 지우기`}
-            message="프로필에서 빠져요. 다시 넣을 수 있어요"
-            action="지우기"
-            variant="destructive"
-            pending={remove.isPending}
-            error={
-              remove.error
-                ? errorMessage(
-                    remove.error,
-                    '지우지 못했어요. 다시 시도해 주세요',
-                  )
-                : undefined
-            }
-            onConfirm={() =>
-              remove.mutate(body(null), {
-                onSuccess: () => {
-                  setConfirming(false);
-                  onDone();
-                },
-              })
-            }
-          />
-        </>
+        <ConfirmSheet
+          open={confirming}
+          onOpenChange={setConfirming}
+          title={`${label} 지우기`}
+          message="프로필에서 빠져요. 다시 넣을 수 있어요"
+          action="지우기"
+          variant="destructive"
+          pending={remove.isPending}
+          error={
+            remove.error
+              ? errorMessage(
+                  remove.error,
+                  '지우지 못했어요. 다시 시도해 주세요',
+                )
+              : undefined
+          }
+          onConfirm={() =>
+            remove.mutate(body(null), {
+              onSuccess: () => {
+                setConfirming(false);
+                onDone();
+              },
+            })
+          }
+        />
       )}
     </>
   );

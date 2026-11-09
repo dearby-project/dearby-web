@@ -9,7 +9,11 @@ import {
   ItemGroup,
   ListRow,
 } from '@dearby/design-system';
-import { contactLabel, type MyProfile } from '@/entities/profile';
+import {
+  CONTACT_ICONS,
+  contactLabel,
+  type MyProfile,
+} from '@/entities/profile';
 import { CONTACT_KINDS, ContactSheet, type ContactKind } from './ContactSheet';
 import { PrivateMark } from './rows';
 
@@ -29,12 +33,11 @@ export function ContactGroup({ profile }: { profile: MyProfile }) {
     setOpen(true);
   };
 
-  const kinds = Object.keys(CONTACT_KINDS) as ContactKind[];
-  const items = kinds.flatMap((kind) => {
+  const items = CONTACT_KINDS.flatMap((kind) => {
     const contact = profile.contacts.find((item) => item.type === kind);
     return contact ? [{ ...contact, type: kind }] : [];
   });
-  const choices = kinds.filter(
+  const choices = CONTACT_KINDS.filter(
     (kind) => !items.some((item) => item.type === kind),
   );
 
@@ -49,7 +52,7 @@ export function ContactGroup({ profile }: { profile: MyProfile }) {
               key={type}
               media={
                 <Icon
-                  name={CONTACT_KINDS[type].icon}
+                  name={CONTACT_ICONS[type]}
                   label={label}
                   className="size-[22px]"
                 />
@@ -81,7 +84,7 @@ export function ContactGroup({ profile }: { profile: MyProfile }) {
                 {choices.map((kind) => (
                   <Icon
                     key={kind}
-                    name={CONTACT_KINDS[kind].icon}
+                    name={CONTACT_ICONS[kind]}
                     className="size-[18px]"
                   />
                 ))}
