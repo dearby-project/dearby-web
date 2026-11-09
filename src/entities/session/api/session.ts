@@ -5,10 +5,8 @@ import {
   setSession,
   useSession,
   type Session,
+  type SignInProvider,
 } from '../model/store';
-
-/** 로그인 교환을 받는 BFF 경로의 제공자 이름(서버 /v1/auth/{provider}) */
-export type SignInProvider = 'google' | 'apple' | 'discord';
 
 // 세션을 바꾸는 요청(refresh·로그인·로그아웃)은 같은 브라우저의 모든 탭에서 하나씩 돈다.
 // refresh token은 쓸 때마다 바뀌어서, 두 요청이 같은 쿠키로 동시에 가면 늦은 쪽이 401을 받고 쿠키를 지운다.
@@ -102,4 +100,24 @@ export async function signOut() {
     () => undefined,
   );
   clearSession();
+}
+
+/** 탈퇴(DELETE /v1/users/me). 30일 안에 같은 계정으로 다시 로그인하면 복구할 수 있다. 서버가 refresh token을 모두 지우니 이어서 로그아웃한다 */
+export function deleteAccount() {
+  return authorizedFetch<void>('/v1/users/me', { method: 'DELETE' });
+}
+
+/**
+ * 탈퇴 계정 복구(PATCH /v1/users/me). 토큰의 역할은 그대로라 이어서 refresh로 원래 역할의 토큰을 받는다.
+ * refresh가 서버에 닿지 못해 아직 탈퇴 계정이면 던진다(다시 누르면 복구부터 다시 한다. 이미 복구했으면 서버가 그대로 200이다).
+ * 409 RESTORE_PERIOD_EXPIRED(30일 지남)·NO_SIGN_IN_METHOD(연결이 모두 끊김)는 ApiError 그대로 던진다
+ */
+export async function restoreAccount() {
+  await authorizedFetch<unknown>('/v1/users/me', {
+    method: 'PATCH',
+    body: { deleted: false },
+  });
+  await refreshSession();
+  if (isDeletedAccount(useSession.getState().user))
+    throw new Error('복구한 뒤 새 토큰을 받지 못했다');
 }
