@@ -98,7 +98,11 @@ src/
 - 애플 웹 방식(`apple-web`, 서버 콜백으로 돌아오는 흐름)은 Android 앱용이라 웹은 쓰지 않습니다.
 - 디스코드는 떠나기 전에 verifier · state와 돌아갈 화면을 `sessionStorage`(그 탭에만 남는다)에 두고, 콜백 페이지가 한 번 꺼내 씁니다. 로그인하면 떠났던 화면(메뉴에서 열었으면 가려던 화면)으로 갑니다.
 - 서버가 그 제공자를 꺼 두면(503 `PROVIDER_DISABLED`) 버튼을 숨깁니다. 클라이언트 id 환경 변수가 비어 있어도 숨깁니다.
-- 로그인 응답의 `roles`에 `DELETED`가 있으면 탈퇴 계정 안내와 로그아웃만 보입니다. 복구 흐름은 서버의 탈퇴 보관 결정(dearby-server #22) 뒤에 붙입니다.
+- 로그인 응답의 `roles`에 `DELETED`가 있으면(탈퇴하고 30일 안, 서버 로그인 API "탈퇴와 복구") 같은 시트가 제목 "계정 복구"로 바뀌어 복구할지 묻습니다(`RestoreOptions`, 시안에 없어 로그인 시트 모양을 따른다). 그동안 다른 API는 403이라 로그인하지 않은 것처럼 보입니다(화면 머리는 로그인 버튼, 로그인해야 하는 화면은 막힘).
+  - 복구하기: `PATCH /v1/users/me {"deleted": false}` 뒤 BFF refresh로 원래 역할의 토큰을 받으면 로그인했을 때처럼 시트를 닫고 가려던 화면으로 갑니다. 닫히는 동안에는 복구 내용을 그대로 둡니다(로그인 버튼을 다시 그리지 않는다).
+  - 복구하지 않기(연결 해제라 빨강 글자): 이 세션을 연 제공자(아래 `dearby_provider`)의 연결만 `DELETE /v1/identities/{provider}`로 끊고(이미 끊겨 404여도) 로그아웃해 로그인 버튼으로 돌아갑니다. 같은 외부 계정으로 다시 로그인하면 새 계정이고, 남은 연결로 로그인하면 다시 이 시트가 뜹니다. 제공자를 모르면(이 쿠키를 두기 전의 로그인) 로그아웃만 둡니다.
+  - 409 `RESTORE_PERIOD_EXPIRED`(30일 지남) · `NO_SIGN_IN_METHOD`(연결이 모두 끊김)면 로그아웃하고 로그인 시트에 안내를 남깁니다(다시 로그인하면 새 계정).
+  - 시트가 닫힌 채 탈퇴 계정으로 로그인하면(홈의 One Tap, 디스코드 콜백) 시트를 엽니다. 새로 고침으로 탈퇴 상태를 되찾았을 때는 열지 않고, 로그인 버튼을 누르면 이 시트가 보입니다.
 
 ### 구글 One Tap
 
@@ -119,11 +123,12 @@ src/
 
 | 경로(모두 POST) | 하는 일 |
 | --- | --- |
-| `/api/auth/login/{google\|apple\|discord}` | 본문을 서버 `POST /v1/auth/{provider}`로 넘기고, 받은 refresh token은 쿠키에 넣은 뒤 `{accessToken, user}`만 돌려준다 |
-| `/api/auth/refresh` | 쿠키의 refresh token으로 새 쌍을 받아 쿠키를 바꾼다. 서버가 401이면 쿠키를 지우고, 서버 오류 · 연결 실패면 쿠키를 남긴다 |
-| `/api/auth/logout` | 서버의 refresh token을 무효로 하고 쿠키를 지운다 |
+| `/api/auth/login/{google\|apple\|discord}` | 본문을 서버 `POST /v1/auth/{provider}`로 넘기고, 받은 refresh token과 제공자 이름은 쿠키에 넣은 뒤 `{accessToken, user, provider}`를 돌려준다 |
+| `/api/auth/refresh` | 쿠키의 refresh token으로 새 쌍을 받아 쿠키를 바꾸고, 제공자 쿠키 값을 `provider`로 함께 준다. 서버가 401이면 두 쿠키를 지우고, 서버 오류 · 연결 실패면 쿠키를 남긴다 |
+| `/api/auth/logout` | 서버의 refresh token을 무효로 하고 두 쿠키를 지운다 |
 
 - 쿠키 `dearby_refresh`: httpOnly, SameSite=Lax, Path=`/api/auth`(이 경로에만 실린다), 90일(서버 refresh token 수명), 운영 빌드에서 Secure. 자바스크립트는 refresh token을 보지 못합니다.
+- 쿠키 `dearby_provider`: 이 세션을 연 로그인 제공자(apple · google · discord). 탈퇴 계정의 "복구하지 않기"가 끊을 연결이라, 새로 고쳐도 알 수 있게 `dearby_refresh`와 같은 속성 · 수명으로 두고 함께 지웁니다. 세션(`entities/session`)의 `provider`이고, 쿠키가 없으면(이 쿠키를 두기 전의 로그인) `null`입니다.
 - access token(1분)은 메모리(Zustand, `entities/session`)에만 둡니다. 새로고침하면 사라지고, 처음 열 때 `/api/auth/refresh`로 다시 받습니다.
 - CSRF: 세 경로 모두 POST만 받고, `Origin`이 요청 받은 주소(`Host`, 프록시 뒤면 `X-Forwarded-Host`)와 다르면 403입니다.
 - refresh token은 쓸 때마다 바뀝니다. 같은 브라우저의 탭들이 같은 쿠키로 동시에 refresh하면 늦은 쪽이 401을 받고 쿠키를 지우므로, refresh · 로그인 · 로그아웃은 Web Locks(`navigator.locks`)로 탭 사이에서도 하나씩 돕니다.
@@ -199,15 +204,16 @@ src/
 | 주소 | 화면 | API |
 | --- | --- | --- |
 | `/settings` | 설정(㉗-h): 사진 · 이름 카드(누르면 프로필 수정, 프로필이 없으면 프로필 만들기) → 계정 설정 → 환경설정(알림 · 화면 모드, 지금 값) → 리소스(지원팀 문의하기: `mailto:` 메일 쓰기, 받는 주소는 시안 결정) → 로그아웃 → 바닥 줄 버전과 이용약관(`/terms`) · 개인정보 처리방침(`/privacy`) · 오픈소스 라이선스(`/licenses`) 링크(페이지는 #40) | `GET /v1/profiles/me` |
-| `/settings/account` | 계정(㉗-c): 핸들(누르면 바꾸기 시트 ㉗-c2) → 연결된 로그인 → 가입일(프로필을 만든 날) | `GET /v1/identities/me`, `POST /v1/identities/{apple\|google}`, `DELETE /v1/identities/{provider}`, `PATCH /v1/profiles/me` |
+| `/settings/account` | 계정(㉗-c): 핸들(누르면 바꾸기 시트 ㉗-c2) → 연결된 로그인 → 계정 삭제 → 가입일(프로필을 만든 날) | `GET /v1/identities/me`, `POST /v1/identities/{apple\|google}`, `DELETE /v1/identities/{provider}`, `PATCH /v1/profiles/me`, `DELETE /v1/users/me` |
 | `/settings/theme` | 화면 모드(㉗-f): 시스템 · 라이트 · 다크 세 칸(미리 보기 · 이름 · 라디오, 디자인 시스템 `RadioGroup`). 고르면 바로 바뀌고 기억한다(위 "상태와 데이터") | 없음 |
 | `/settings/notifications` | 알림(㉗-d): 지금은 브라우저 알림 권한 상태(허용됨 · 차단됨 · 아직 묻지 않음 · 지원하지 않음)만 | 없음 |
 
-- 웹에 두지 않는 것(사용자 결정): 권한(캘린더 · 사용 통계 · 광고 데이터) · 스토어 리뷰는 앱 기능, 계정 삭제는 서버의 복구 가능한 탈퇴(dearby-server #22) 뒤. 패스키는 서버에 없습니다.
+- 웹에 두지 않는 것(사용자 결정): 권한(캘린더 · 사용 통계 · 광고 데이터) · 스토어 리뷰는 앱 기능. 패스키는 서버에 없습니다.
 - 알림의 웹 푸시(FCM, 서버 #53) 구독 · 시험 알림 · 화면 안 알림은 서버 API와 Firebase 웹 설정이 생긴 뒤 붙입니다. 구독 없이 권한부터 물으면 한 번뿐인 허락을 쓸데없이 쓰므로 지금은 권한을 묻지 않습니다.
 - 들어가는 곳: 모든 화면 머리 오른쪽 끝의 설정 버튼(로그인했을 때, 위 "구조"의 웹 셸). 옆의 알림 버튼은 알림 목록 `/notifications`(시안 ㉗-g)로 가고, 아직 알림 종류가 없어 빈 상태(㉗-g2: 작은 종 원과 "아직 알림이 없어요" 한 줄)만 그립니다. CTA가 없는 화면이라 시안의 둘째 줄 설명은 두지 않습니다. 이 주소도 로그인해야 열립니다.
 - 줄은 디자인 시스템 `ListRow`입니다(청록 아이콘 · 이름 · 오른쪽 값 · 꺾쇠). 시트를 여는 줄(핸들 · 연결하기 · 프로필 만들기 · 로그아웃)은 `onClick`이고, 다른 화면으로 가는 줄은 `ListRow`가 링크를 받지 않아 `views/settings/ui/rows.tsx`의 `LinkRow`가 누르는 `ListRow`와 같은 짜임(줄 안에 줄 전체를 덮는 요소)으로 링크를 둡니다. 메일처럼 앱 밖으로 나가면 꺾쇠 대신 ↗입니다.
 - 로그아웃은 앱 시트(`ConfirmSheet`, 되돌릴 수 있어 기본 색)로 한 번 묻고, 확인하면 홈으로 옮긴 뒤 설정 화면이 사라질 때 로그아웃합니다. 먼저 로그아웃하면 이 화면의 로그인 막기가 로그인 시트를 띄우기 때문입니다. 서버의 refresh token을 무효로 하는 것은 이 브라우저의 것뿐이라 다른 기기는 그대로입니다.
+- 계정 삭제(탈퇴, 시안 ㉗-c 맨 아래 빨강 줄. 로그아웃 줄처럼 가운데)는 앱 시트(`destructive-fill`)로 한 번 묻고 30일 안에 다시 로그인하면 복구할 수 있다고 알립니다. 지우면(`DELETE /v1/users/me` 204) 로그아웃과 같이 홈으로 옮긴 뒤 이 화면이 사라질 때 로그아웃하고, 실패하면 시트에 안내합니다. 서버가 그 계정의 refresh token을 모두 지우므로 다른 기기도 다음 refresh에서 로그아웃됩니다. 복구는 위 "로그인"의 탈퇴 계정 시트입니다.
 - 버전은 서버 컴포넌트(`src/app/settings/page.tsx`)가 빌드할 때 `package.json`의 `version`을 읽어 넘깁니다(화면 코드에 `package.json`을 싣지 않으려는 것). 뒤에 배포 커밋을 `0.1.0 (abc1234)`처럼 붙이는데, Vercel이 빌드할 때 주는 `VERCEL_GIT_COMMIT_SHA`의 앞 7자리이고 없으면(로컬 빌드) 버전만 보입니다.
 - 불러오는 동안 사진 · 이름 카드, 핸들 줄, 연결된 로그인 세 줄을 스켈레톤으로 그리고 `LoadingRegion`이 "불러오는 중"을 알립니다.
 
@@ -217,7 +223,7 @@ src/
 
 | 색 | 언제 | 지금 쓰는 곳 |
 | --- | --- | --- |
-| `destructive-fill`(빨강 채움) | 되돌릴 수 없는 동작 | 프로젝트 지우기. 앞으로 탈퇴 |
+| `destructive-fill`(빨강 채움) | 되돌릴 수 없는 동작 | 프로젝트 지우기, 계정 삭제(탈퇴) |
 | `destructive`(빨강 글자) | 입력을 버리는 확인, 다시 할 수 있는 해제 | 저장하지 않고 닫기 · 저장하지 않고 연결, 로그인 수단 해제 |
 | `default` | 되돌릴 수 있는 동작 | 로그아웃 |
 
