@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import {
   Button,
   Dialog,
@@ -321,6 +321,8 @@ function Connected({
 }) {
   const [confirming, setConfirming] = useState(false);
   const [blocked, setBlocked] = useState(false);
+  // 알림은 Trigger 없이 열려 닫히면 초점을 이 버튼으로 돌린다
+  const disconnectRef = useRef<HTMLButtonElement>(null);
   const github = useChangeGitHub();
   const unlink = useUnlinkIdentity();
   const githubPublic = useChangeGitHub();
@@ -401,6 +403,7 @@ function Connected({
         )}
       </form>
       <Button
+        ref={disconnectRef}
         type="button"
         variant="destructive"
         block
@@ -437,6 +440,10 @@ function Connected({
         {/* 작은 알림이라 디자인 시스템 DialogHeader(닫기 자리를 비움) · DialogFooter(큰 대화상자 아래에 떠 있음) 대신 한 열에 둔다 */}
         <DialogContent
           showClose={false}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            disconnectRef.current?.focus();
+          }}
           className="w-[320px] max-w-[calc(100vw-32px)] gap-2 rounded-[24px] px-6 pb-6 pt-5"
         >
           <DialogTitle>디스코드 연결을 끊을 수 없어요</DialogTitle>
