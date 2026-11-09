@@ -42,30 +42,26 @@ export function ProfileEditPage() {
         )
       }
     >
-      <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-8">
-        <div className="max-w-[640px]">
-          {profile ? (
-            <EditProfileForm
-              id={FORM_ID}
-              profile={profile}
-              error={update.error}
-              onSubmit={(patch) =>
-                update.mutate(patch, {
-                  onSuccess: () => router.push('/profile'),
-                })
-              }
-            />
-          ) : (
-            error &&
-            !missing && (
-              <LoadError
-                message="프로필을 불러오지 못했어요"
-                onRetry={() => void refetch()}
-              />
-            )
-          )}
-        </div>
-      </div>
+      {profile ? (
+        <EditProfileForm
+          id={FORM_ID}
+          profile={profile}
+          error={update.error}
+          onSubmit={(patch) =>
+            update.mutate(patch, {
+              onSuccess: () => router.push('/profile'),
+            })
+          }
+        />
+      ) : (
+        error &&
+        !missing && (
+          <LoadError
+            message="프로필을 불러오지 못했어요"
+            onRetry={() => void refetch()}
+          />
+        )
+      )}
     </AppShell>
   );
 }

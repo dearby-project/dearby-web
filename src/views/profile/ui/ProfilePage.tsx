@@ -31,25 +31,21 @@ export function ProfilePage() {
         )
       }
     >
-      <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-8">
-        <div className="max-w-[640px]">
-          {profile ? (
-            <>
-              <ProfileSummary profile={profile} joinedAt={profile.joinedAt} />
-              <MyProjects />
-            </>
-          ) : missing ? (
-            <CreateProfileForm />
-          ) : (
-            error && (
-              <LoadError
-                message="프로필을 불러오지 못했어요"
-                onRetry={() => void refetch()}
-              />
-            )
-          )}
-        </div>
-      </div>
+      {profile ? (
+        <>
+          <ProfileSummary profile={profile} joinedAt={profile.joinedAt} />
+          <MyProjects />
+        </>
+      ) : missing ? (
+        <CreateProfileForm />
+      ) : (
+        error && (
+          <LoadError
+            message="프로필을 불러오지 못했어요"
+            onRetry={() => void refetch()}
+          />
+        )
+      )}
     </AppShell>
   );
 }

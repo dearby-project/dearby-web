@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { Sidebar, TabBar, TopBar, type NavKey } from '@dearby/design-system';
+import { TabBar, TopBar, type NavKey } from '@dearby/design-system';
 import {
   AuthAction,
   LoginModal,
@@ -19,8 +19,9 @@ const PATHS: Record<NavKey, string | null> = {
 };
 
 /**
- * 웹 셸: 768 이상은 왼쪽 사이드바, 그보다 좁으면 아래 탭 막대(웹 시안 "웹에서 다른 것"). 위에는 화면 머리(로그인, 맨 끝 다크 모드).
- * 디자인 시스템 WebShell은 1280·820 고정 시안 틀이라 같은 짜임(사이드바 220 + 내용)을 여기서 화면 크기에 맞게 짠다.
+ * 웹 셸: 모든 폭에서 화면 머리와 내용을 가운데 한 열(최대 680, 안쪽 좌우 24)로 두고, 탭 막대는 아래 가운데에 떠 있다.
+ * 막대는 시안 .tabs(아래 24, 좌우 18, 높이 64)를 따르고 넓은 화면에서는 440까지만 넓힌다(디자인 시스템 FloatingBar 폭).
+ * 내용은 막대 뒤로 지나가며, 마지막 줄이 가리지 않게 아래 여백 120(시안 .home)을 둔다. 둘 다 iOS 아래 안전 영역만큼 더 띄운다.
  * 명함·내 프로필은 로그인하지 않았으면 이동하지 않고 로그인 시트를 연다.
  * actions는 화면 머리 오른쪽의 화면 액션(수정·완료)이고 구분선 왼쪽에 둔다(시안 ㉗-a). active가 없으면(다른 사람 프로필) 고른 메뉴가 없다.
  */
@@ -41,11 +42,8 @@ export function AppShell({
     if (path) void navigate(path);
   };
   return (
-    <div className="flex h-dvh bg-background text-foreground">
-      <div className="hidden shrink-0 md:block">
-        <Sidebar active={active} onNavigate={go} />
-      </div>
-      <main className="relative flex min-w-0 flex-1 flex-col">
+    <div className="flex h-dvh flex-col bg-background text-foreground">
+      <div className="mx-auto w-full max-w-[680px]">
         <TopBar
           title={title}
           right={
@@ -61,12 +59,20 @@ export function AppShell({
             </div>
           }
         />
-        <SignInGate>{children}</SignInGate>
-        <div className="shrink-0 px-4 pb-4 pt-2 md:hidden">
-          {/* 고른 탭이 없으면 TabBar는 민트 면을 그리지 않는다 */}
-          <TabBar active={active as NavKey} onNavigate={go} />
+      </div>
+      {/* 자리를 차지하는 스크롤바(Windows 등)에서도 내용 열이 화면 머리와 같은 가운데에 서게 양쪽에 같은 홈을 남긴다 */}
+      <main className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable_both-edges]">
+        <div className="mx-auto flex min-h-full max-w-[680px] flex-col px-6 pb-[calc(120px+env(safe-area-inset-bottom))]">
+          <SignInGate>{children}</SignInGate>
         </div>
       </main>
+      <nav
+        aria-label="탐색"
+        className="fixed inset-x-[18px] bottom-[calc(24px+env(safe-area-inset-bottom))] z-30 mx-auto max-w-[440px]"
+      >
+        {/* 고른 탭이 없으면 TabBar는 민트 면을 그리지 않는다 */}
+        <TabBar active={active as NavKey} onNavigate={go} />
+      </nav>
       <LoginModal />
     </div>
   );

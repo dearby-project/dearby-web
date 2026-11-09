@@ -10,11 +10,7 @@ import { AppShell } from '@/widgets/app-shell';
 export function UserProfilePage({ profile }: { profile: PublicProfile }) {
   return (
     <AppShell title="프로필">
-      <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-8">
-        <div className="max-w-[640px]">
-          <ProfileSummary profile={profile} />
-        </div>
-      </div>
+      <ProfileSummary profile={profile} />
     </AppShell>
   );
 }
