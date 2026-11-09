@@ -7,7 +7,6 @@ import {
   DialogContent,
   DialogDescription,
   DialogTitle,
-  FieldGroup,
   Icon,
   ItemGroup,
   ListRow,
@@ -21,7 +20,6 @@ import {
   socialKindPrefix,
   useChangeGitHub,
   useSetDiscordPublic,
-  useUpdateProfile,
   type MyProfile,
   type SocialKind,
 } from '@/entities/profile';
@@ -34,7 +32,8 @@ import {
   type EnteredSocialLink,
   type Entry,
 } from '../model/patch';
-import { EntryRow, PublicRow } from './rows';
+import { EntryForm } from './EntryForm';
+import { PublicRow } from './rows';
 
 /** 디스코드가 유일한 로그인 수단일 때의 알림(설정 › 계정의 연결된 로그인과 같은 뜻) */
 const LAST_SIGN_IN_MESSAGE =
@@ -83,9 +82,27 @@ export function SocialLinkSheet({
           <Connected kind={chosen} profile={profile} onDone={close} />
         ) : (
           <EntryForm
-            kind={chosen}
-            profile={profile}
+            id={`sheet-${chosen}`}
+            label={socialKindLabel(chosen)}
+            prefix={socialKindPrefix(chosen)}
+            saved={savedEntry(profile, chosen)}
             editing={kind !== null}
+            // Instagram은 연락처, 나머지는 소셜 링크 배열이다
+            body={(next) => (latest) =>
+              chosen === 'instagram'
+                ? withContacts(latest, { instagram: next })
+                : withSocialLinks(latest, { [chosen]: next })
+            }
+            input={{
+              placeholder: socialKindPrefix(chosen)
+                ? '사용자 이름'
+                : '페이지 주소',
+              inputMode: socialKindPrefix(chosen) ? undefined : 'url',
+              autoComplete: 'off',
+              autoCapitalize: 'none',
+              spellCheck: false,
+            }}
+            backLabel="다른 서비스 고르기"
             onDone={close}
             onBack={kind ? undefined : () => setChosen(null)}
           />
@@ -93,6 +110,20 @@ export function SocialLinkSheet({
       </AdaptiveSheetContent>
     </Sheet>
   );
+}
+
+/** 입력 종류(사용자 이름 · Notion 페이지 주소 · Instagram)의 저장된 값. 넣지 않았으면 빈 값 */
+function savedEntry(
+  profile: MyProfile,
+  kind: EnteredSocialLink | 'instagram',
+): Entry {
+  if (kind === 'instagram') {
+    const contact = profile.contacts.find((item) => item.type === kind);
+    return { value: contact?.value ?? '', public: contact?.public ?? false };
+  }
+  const link = profile.socialLinks.find((item) => item.type === kind);
+  const value = kind === 'notion' ? link?.url : link?.username;
+  return { value: value ?? '', public: link?.public ?? false };
 }
 
 /** 추가에서 종류 고르기: 로고 · 이름 줄. 연결 종류를 고르면 그 서비스 화면으로 떠난다 */
@@ -148,162 +179,6 @@ function KindChoice({
         onConfirm={() => connect(leaving)}
       />
     </div>
-  );
-}
-
-/** 입력 종류(사용자 이름 · Notion 페이지 주소): 값 · 공개. 추가는 추가 하나, 고치기는 바꾼 게 있을 때 변경 되돌리기 · 적용하기와 늘 지우기 */
-function EntryForm({
-  kind,
-  profile,
-  editing,
-  onDone,
-  onBack,
-}: {
-  kind: EnteredSocialLink | 'instagram';
-  profile: MyProfile;
-  editing: boolean;
-  onDone: () => void;
-  onBack?: () => void;
-}) {
-  // 저장된 값(고치기의 되돌리기 기준). 추가면 빈 값이다
-  const [saved] = useState<Entry>(() => {
-    if (kind === 'instagram') {
-      const contact = profile.contacts.find((item) => item.type === kind);
-      return { value: contact?.value ?? '', public: contact?.public ?? false };
-    }
-    const link = profile.socialLinks.find((item) => item.type === kind);
-    const value = kind === 'notion' ? link?.url : link?.username;
-    return { value: value ?? '', public: link?.public ?? false };
-  });
-  const [entry, setEntry] = useState(saved);
-  const changed = entry.value !== saved.value || entry.public !== saved.public;
-  const [confirming, setConfirming] = useState(false);
-  const save = useUpdateProfile();
-  const remove = useUpdateProfile();
-  const label = socialKindLabel(kind);
-  const prefix = socialKindPrefix(kind);
-
-  // 그 종류만 바꾼 배열 본문(Instagram은 연락처, 나머지는 소셜 링크). null이면 뺀다
-  const body = (next: Entry | null) => (latest: MyProfile) =>
-    kind === 'instagram'
-      ? withContacts(latest, { instagram: next })
-      : withSocialLinks(latest, { [kind]: next });
-
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    // 입력 칸이 하나라 바꾼 게 없어도 Enter가 폼을 보낸다
-    if (editing && !changed) return;
-    save.mutate(body(entry), { onSuccess: onDone });
-  };
-
-  return (
-    <>
-      <form onSubmit={submit} className="flex flex-col gap-4 pt-2">
-        <FieldGroup>
-          <EntryRow
-            id={`sheet-${kind}`}
-            label={label}
-            prefix={prefix}
-            entry={entry}
-            onChange={setEntry}
-            placeholder={prefix ? '사용자 이름' : '페이지 주소'}
-            inputMode={prefix ? undefined : 'url'}
-            autoComplete="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            autoFocus
-            withPublic={false}
-          />
-        </FieldGroup>
-        <ItemGroup>
-          <PublicRow
-            label={label}
-            checked={entry.public}
-            onChange={(checked) => setEntry({ ...entry, public: checked })}
-          />
-        </ItemGroup>
-        {save.error && (!editing || changed) && (
-          <Text variant="caption" tone="destructive" role="alert">
-            {errorMessage(save.error, '저장하지 못했어요. 다시 시도해 주세요')}
-          </Text>
-        )}
-        {/* 고치기는 바꾼 게 있을 때만 되돌리기 · 적용하기, 추가는 값이 있을 때 누를 수 있는 추가 하나(#65) */}
-        {!editing ? (
-          <Button
-            type="submit"
-            size="lg"
-            block
-            disabled={!entry.value.trim() || save.isPending}
-          >
-            추가
-          </Button>
-        ) : (
-          changed && (
-            <ChangeActions
-              pending={save.isPending}
-              invalid={!entry.value.trim()}
-              onRevert={() => {
-                save.reset();
-                setEntry(saved);
-              }}
-            />
-          )
-        )}
-      </form>
-      {onBack && (
-        <Button
-          type="button"
-          variant="ghost"
-          block
-          className="mt-3"
-          onClick={onBack}
-        >
-          다른 서비스 고르기
-        </Button>
-      )}
-      {editing && (
-        <>
-          <Button
-            type="button"
-            variant="destructive"
-            block
-            className="mt-5"
-            disabled={save.isPending}
-            onClick={() => {
-              remove.reset();
-              setConfirming(true);
-            }}
-          >
-            {label} 지우기
-          </Button>
-          <ConfirmSheet
-            open={confirming}
-            onOpenChange={setConfirming}
-            title={`${label} 지우기`}
-            message="프로필에서 빠져요. 다시 넣을 수 있어요"
-            action="지우기"
-            variant="destructive"
-            pending={remove.isPending}
-            error={
-              remove.error
-                ? errorMessage(
-                    remove.error,
-                    '지우지 못했어요. 다시 시도해 주세요',
-                  )
-                : undefined
-            }
-            onConfirm={() =>
-              remove.mutate(body(null), {
-                onSuccess: () => {
-                  setConfirming(false);
-                  onDone();
-                },
-              })
-            }
-          />
-        </>
-      )}
-    </>
   );
 }
 
