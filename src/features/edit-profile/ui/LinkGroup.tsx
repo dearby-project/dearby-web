@@ -42,7 +42,8 @@ export function LinkGroup({ profile }: { profile: MyProfile }) {
           const label = linkLabel(link);
           return (
             <ListRow
-              key={`${index}-${link.url}`}
+              // 순서로만 가른다: 주소를 고쳐도 연필이 그대로 남아 시트가 닫히면 초점이 돌아온다
+              key={index}
               media={<Icon name="link" className="size-[22px]" />}
               title={label}
               subtitle={
