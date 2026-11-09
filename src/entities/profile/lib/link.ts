@@ -30,6 +30,6 @@ export function socialLinkHref({ type, username, url }: SocialLink) {
   return base ? base + encodeURIComponent(username ?? '') : (url ?? '');
 }
 
-/** 링크 이름: 넣은 제목, 없으면 주소의 호스트 */
+/** 링크 이름: 넣은 제목, 없으면 주소의 호스트(서버가 스킴과 호스트가 있는 주소만 받는다) */
 export const linkLabel = ({ url, title }: ProfileLink) =>
-  title ?? URL.parse(url)?.host ?? url;
+  title ?? url.replace(/^https?:\/\//i, '').split(/[/?#]/)[0];
