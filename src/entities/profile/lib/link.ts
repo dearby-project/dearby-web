@@ -2,7 +2,13 @@ import type {
   IconName,
   SocialLink as SocialLinkItem,
 } from '@dearby/design-system';
-import type { ProfileLink, SocialLink, SocialLinkType } from '../model/types';
+import type {
+  Contact,
+  ProfileLink,
+  SocialLink,
+  SocialLinkType,
+} from '../model/types';
+import { contactHref } from './contact';
 
 // 소셜 링크 종류마다 이름, 웹이 붙이는 주소 앞부분(서버 docs/api/profile.md "소셜 링크"), 링크 아이콘 줄의 로고와 말풍선.
 // Notion은 받은 페이지 주소를 그대로 쓴다. Notion·Behance는 로고를 쓰지 않아 링크 아이콘이다(디자인 시스템 #23).
@@ -46,17 +52,50 @@ export const socialLinkPrefix = (type: SocialLinkType) =>
   SOCIAL_LINKS[type].base?.replace(/^https:\/\/(www\.)?/, '');
 
 /** 링크 아이콘 줄의 한 칸. 라틴 외 글자가 든 LinkedIn 이름도 있어 사용자 이름은 인코딩해 붙인다 */
-export function socialLinkItem({
-  type,
-  username,
-  url,
-}: SocialLink): SocialLinkItem {
+function socialLinkItem({ type, username, url }: SocialLink): SocialLinkItem {
   const { label, base, icon = 'link', tooltip = label } = SOCIAL_LINKS[type];
   return {
     icon,
     href: base ? base + encodeURIComponent(username ?? '') : (url ?? ''),
     label: tooltip,
   };
+}
+
+// 링크 아이콘 줄에 함께 넣는 연락처(#51 사용자 결정 "둘 다 아이콘으로"). API에서는 연락처지만 프로필로 잇는 것이라
+// GitHub처럼 아이콘 버튼으로 보인다. 디스코드는 공식 로고(SNS 버튼이라 흑백 기본), Instagram은 로고가 없어 링크 아이콘이다
+const CONTACT_LINKS: Partial<
+  Record<Contact['type'], { icon: IconName; label: string }>
+> = {
+  instagram: { icon: 'link', label: 'Instagram' },
+  discord: { icon: 'discord', label: '디스코드' },
+};
+
+// 링크 아이콘 줄의 순서: 연결한 계정(GitHub · 디스코드) 먼저, 사용자 이름을 입력하는 종류(Instagram은 그 끝), 페이지 주소를 받는 Notion.
+// 프로필 수정의 소셜 링크 묶음과 같은 순서다(#57)
+const ICON_ORDER = [
+  'github',
+  'discord',
+  'linkedin',
+  'behance',
+  'pinterest',
+  'threads',
+  'instagram',
+  'notion',
+] as const;
+
+/** 링크 아이콘 줄의 칸들: 소셜 링크와 프로필로 잇는 연락처(Instagram · 디스코드)를 위 순서로. 주소가 없는 디스코드(사용자 id 없음)는 뺀다 */
+export function profileLinkItems(
+  socialLinks: SocialLink[],
+  contacts: Contact[],
+): SocialLinkItem[] {
+  const items = new Map<string, SocialLinkItem>();
+  for (const link of socialLinks) items.set(link.type, socialLinkItem(link));
+  for (const contact of contacts) {
+    const kind = CONTACT_LINKS[contact.type];
+    const href = contactHref(contact);
+    if (kind && href) items.set(contact.type, { ...kind, href });
+  }
+  return ICON_ORDER.flatMap((type) => items.get(type) ?? []);
 }
 
 /** 링크 이름: 넣은 제목, 없으면 주소의 호스트(서버가 스킴과 호스트가 있는 주소만 받는다) */
