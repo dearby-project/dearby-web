@@ -88,33 +88,38 @@ export function EditProfileForm({
       current.map((link, i) => (i === index ? { ...link, ...change } : link)),
     );
 
+  // 완료로 보낼 본문. 처음 본문과 다르면 저장하지 않은 입력이 있는 것이다(GitHub 연결 전에 확인한다)
+  const patch: ProfilePatch = {
+    name: name.trim(),
+    job: job.value,
+    jobPublic: job.public,
+    bio: bio.value,
+    bioPublic: bio.public,
+    socialLinks: ENTERED_SOCIAL_LINKS.filter((type) =>
+      social[type].value.trim(),
+    ).map((type) => {
+      const value = social[type].value.trim();
+      return {
+        type,
+        username: type === 'notion' ? null : value,
+        url: type === 'notion' ? value : null,
+        public: social[type].public,
+      };
+    }),
+    links: links
+      .filter((link) => link.url.trim() || link.title?.trim())
+      .map((link) => ({
+        url: withScheme(link.url.trim()),
+        title: link.title?.trim() || null,
+        public: link.public,
+      })),
+  };
+  const [initialPatch] = useState(() => JSON.stringify(patch));
+  const unsaved = JSON.stringify(patch) !== initialPatch;
+
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    onSubmit({
-      name: name.trim(),
-      job: job.value,
-      jobPublic: job.public,
-      bio: bio.value,
-      bioPublic: bio.public,
-      socialLinks: ENTERED_SOCIAL_LINKS.filter((type) =>
-        social[type].value.trim(),
-      ).map((type) => {
-        const value = social[type].value.trim();
-        return {
-          type,
-          username: type === 'notion' ? null : value,
-          url: type === 'notion' ? value : null,
-          public: social[type].public,
-        };
-      }),
-      links: links
-        .filter((link) => link.url.trim() || link.title?.trim())
-        .map((link) => ({
-          url: withScheme(link.url.trim()),
-          title: link.title?.trim() || null,
-          public: link.public,
-        })),
-    });
+    onSubmit(patch);
   };
 
   return (
@@ -212,6 +217,7 @@ export function EditProfileForm({
               github={profile.socialLinks.find(
                 (link) => link.type === 'github',
               )}
+              unsaved={unsaved}
             />
             {ENTERED_SOCIAL_LINKS.map((type) => {
               const label = socialLinkLabel(type);
