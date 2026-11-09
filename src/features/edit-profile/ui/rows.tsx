@@ -9,6 +9,7 @@ import {
   Switch,
   Text,
 } from '@dearby/design-system';
+import { usernameFromUrl } from '@/entities/profile';
 
 /** 입력 한 칸의 값과 공개 여부 */
 export type Entry = { value: string; public: boolean };
@@ -56,7 +57,10 @@ export function Row({
   );
 }
 
-/** 입력 한 칸 줄(소셜 링크·연락처): 이름, 주소 앞부분(있으면)과 입력 칸, 공개 스위치 */
+/**
+ * 입력 한 칸 줄(소셜 링크·연락처): 이름, 주소 앞부분(있으면)과 입력 칸, 공개 스위치.
+ * 앞부분이 있는 칸에 그 서비스의 프로필 주소를 통째로 붙여 넣으면 사용자 이름만 남긴다
+ */
 export function EntryRow({
   id,
   label,
@@ -91,8 +95,11 @@ export function EntryRow({
         <Input
           id={id}
           value={entry.value}
-          onChange={(event) =>
-            onChange({ ...entry, value: event.target.value })
+          onChange={({ target: { value } }) =>
+            onChange({
+              ...entry,
+              value: prefix ? usernameFromUrl(value, prefix) : value,
+            })
           }
           {...input}
         />
