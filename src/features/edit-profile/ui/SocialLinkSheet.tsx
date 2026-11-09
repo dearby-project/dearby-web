@@ -111,7 +111,7 @@ function KindChoice({
   const connect = (kind: 'github' | 'discord') =>
     void startConnect(kind === 'github' ? GITHUB : DISCORD);
   return (
-    <div className="pt-2">
+    <div className="min-h-0 overflow-y-auto pt-2">
       <ItemGroup>
         {choices.map((kind) => {
           const linked = kind === 'github' || kind === 'discord';
