@@ -25,7 +25,8 @@ const canConnect = (provider: IdentityProvider) =>
 
 const unlinkErrorMessage = (error: unknown) =>
   error instanceof ApiError && error.code === 'LAST_SIGN_IN_METHOD'
-    ? '마지막 로그인 수단은 해제할 수 없어요'
+    ? // 프로필 수정의 디스코드 끊기 알림과 같은 뜻(#61). 어느 제공자인지는 시트 제목에 있다
+      '유일한 로그인 수단이라 해제할 수 없어요. 다른 로그인 수단을 먼저 연결해 주세요'
     : errorMessage(error, '해제하지 못했어요. 다시 시도해 주세요');
 
 /**
