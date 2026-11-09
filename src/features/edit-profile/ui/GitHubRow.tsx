@@ -26,12 +26,7 @@ export function GitHubRow({
       end={
         github ? (
           <>
-            <PublicSwitch
-              label="GitHub"
-              checked={github.public}
-              onChange={(checked) => change.mutate(checked)}
-              disabled={change.isPending}
-            />
+            {/* 스위치는 줄 맨 오른쪽(묶음 제목의 "공개" 아래, #58)이라 끊기는 그 왼쪽 */}
             <Button
               type="button"
               variant="destructive"
@@ -41,6 +36,12 @@ export function GitHubRow({
             >
               끊기
             </Button>
+            <PublicSwitch
+              label="GitHub"
+              checked={github.public}
+              onChange={(checked) => change.mutate(checked)}
+              disabled={change.isPending}
+            />
           </>
         ) : (
           <ConnectButton
