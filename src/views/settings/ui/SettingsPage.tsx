@@ -8,8 +8,8 @@ import {
   Icon,
   Item,
   ItemGroup,
-  ItemTitle,
   ListGroup,
+  ListRow,
   Skeleton,
   Text,
   TextSkeleton,
@@ -20,7 +20,7 @@ import { openCreateProfile } from '@/features/create-profile';
 import { THEME_MODE_LABEL, useThemeMode } from '@/features/theme-mode';
 import { ConfirmSheet, LoadError, LoadingRegion, MoonIcon } from '@/shared/ui';
 import { AppShell } from '@/widgets/app-shell';
-import { SettingsRow } from './rows';
+import { LinkRow } from './rows';
 
 /** 지원팀 문의 받는 주소(시안 ㉗-h 2026-11-05 결정) */
 const SUPPORT_EMAIL = 'fixabley@naver.com';
@@ -35,7 +35,7 @@ const POLICIES = [
 /**
  * 설정(시안 ㉗-h, 로그인해야 열린다): 사진·이름 카드(프로필 수정) → 계정 설정 → 환경설정(알림·화면 모드) → 리소스(지원팀 문의하기)
  * → 로그아웃(확인 시트) → 바닥 줄 버전과 약관 링크. 권한·스토어 리뷰는 앱 기능이라 웹에 두지 않는다(#39).
- * version은 package.json의 버전이다(서버에서 넘긴다)
+ * version은 package.json의 버전과 배포 커밋(있을 때, 서버에서 넘긴다)이다
  */
 export function SettingsPage({ version }: { version: string }) {
   const mode = useThemeMode((state) => state.mode);
@@ -44,28 +44,20 @@ export function SettingsPage({ version }: { version: string }) {
       <div className="flex flex-col pt-2">
         <ProfileCard />
         <ListGroup className="mt-5">
-          <SettingsRow
-            icon={<Icon name="profile" />}
-            title="계정 설정"
-            href="/settings/account"
-          />
+          <LinkRow icon="profile" title="계정 설정" href="/settings/account" />
         </ListGroup>
         <ListGroup title="환경설정">
-          <SettingsRow
-            icon={<Icon name="bell" />}
-            title="알림"
-            href="/settings/notifications"
-          />
-          <SettingsRow
-            icon={<MoonIcon />}
+          <LinkRow icon="bell" title="알림" href="/settings/notifications" />
+          <LinkRow
+            media={<MoonIcon className="size-[22px] text-accent-foreground" />}
             title="화면 모드"
             value={THEME_MODE_LABEL[mode]}
             href="/settings/theme"
           />
         </ListGroup>
         <ListGroup title="리소스">
-          <SettingsRow
-            icon={<Icon name="chat" />}
+          <LinkRow
+            icon="chat"
             title="지원팀 문의하기"
             href={`mailto:${SUPPORT_EMAIL}`}
           />
@@ -127,10 +119,11 @@ function ProfileCard() {
         </ItemGroup>
       ) : isProfileMissing(error) ? (
         <ItemGroup>
-          <SettingsRow
+          <ListRow
             add
-            icon={<Icon name="addCircle" />}
+            icon="addCircle"
             title="프로필 만들기"
+            trailing={<Icon name="chevronRight" className="size-4" />}
             onClick={openCreateProfile}
           />
         </ItemGroup>
@@ -170,23 +163,22 @@ function SignOutRow() {
 
   return (
     <>
-      <ItemGroup className="mt-5">
-        <Item className="p-0">
-          <button
-            type="button"
-            onClick={() => setConfirming(true)}
-            className="flex min-h-11 w-full items-center justify-center px-4 py-2 outline-none focus-visible:bg-accent/60"
-          >
-            <ItemTitle>로그아웃</ItemTitle>
-          </button>
-        </Item>
-      </ItemGroup>
+      <ListGroup className="mt-5">
+        <ListRow
+          title="로그아웃"
+          onClick={() => setConfirming(true)}
+          className="justify-center"
+        >
+          <ListRow.Title />
+        </ListRow>
+      </ListGroup>
       <ConfirmSheet
         open={confirming}
         onOpenChange={setConfirming}
         title="로그아웃"
         message="이 브라우저에서 로그아웃해요"
         action="로그아웃"
+        variant="default"
         pending={leaving}
         onConfirm={() => {
           setLeaving(true);

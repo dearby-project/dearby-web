@@ -1,13 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import { Icon, ListGroup, Text } from '@dearby/design-system';
+import { Icon, ListGroup, ListRow, Text } from '@dearby/design-system';
 import { isProfileMissing, useMyProfile } from '@/entities/profile';
 import { HandleSheet } from '@/features/edit-profile';
 import { LoadError, LoadingRegion } from '@/shared/ui';
 import { AppShell } from '@/widgets/app-shell';
 import { LoginMethods } from './LoginMethods';
-import { SettingsRow, SettingsRowSkeleton } from './rows';
+import { SettingsRowSkeleton } from './rows';
 
 const joinedDay = new Intl.DateTimeFormat('ko-KR', {
   year: 'numeric',
@@ -29,10 +29,15 @@ export function AccountSettingsPage() {
         <LoadingRegion loading={!profile && !error}>
           {profile ? (
             <ListGroup>
-              <SettingsRow
-                icon={<Icon name="profile" />}
+              <ListRow
+                icon="profile"
                 title="핸들"
-                value={`@${profile.handle}`}
+                trailing={
+                  <>
+                    @{profile.handle}
+                    <Icon name="chevronRight" className="size-4" />
+                  </>
+                }
                 onClick={() => setHandleOpen(true)}
               />
             </ListGroup>

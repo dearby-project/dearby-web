@@ -5,7 +5,9 @@ import { AdaptiveSheetContent } from './adaptive-sheet';
 
 /**
  * 한 번 더 묻는 시트(좁으면 바텀시트, 넓으면 대화상자): 안내 한 줄과 확인 버튼 하나. 브라우저 confirm 대신 쓴다.
- * 그만두기는 머리의 닫기다. error는 확인한 일이 실패했을 때의 안내
+ * 그만두기는 머리의 닫기다. error는 확인한 일이 실패했을 때의 안내.
+ * 확인 버튼 색(variant)은 쓰는 쪽이 정한다(2026-11-09 사용자 결정, #42): 되돌릴 수 없는 동작(지우기·탈퇴)은 destructive-fill(빨강 채움),
+ * 입력을 버리는 확인(저장하지 않고 닫기·연결)은 destructive(빨강 글자), 되돌릴 수 있는 동작(로그아웃)은 default
  */
 export function ConfirmSheet({
   open,
@@ -13,6 +15,7 @@ export function ConfirmSheet({
   title,
   message,
   action,
+  variant,
   onConfirm,
   pending,
   error,
@@ -22,6 +25,7 @@ export function ConfirmSheet({
   title: string;
   message: string;
   action: string;
+  variant: 'default' | 'destructive' | 'destructive-fill';
   onConfirm: () => void;
   pending?: boolean;
   error?: string;
@@ -38,6 +42,7 @@ export function ConfirmSheet({
           )}
           <Button
             type="button"
+            variant={variant}
             size="lg"
             block
             disabled={pending}

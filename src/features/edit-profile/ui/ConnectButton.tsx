@@ -35,6 +35,7 @@ export function ConnectButton({
         title={`${name} 연결`}
         message="저장하지 않은 내용이 사라져요"
         action="저장하지 않고 연결"
+        variant="destructive"
         onConfirm={() => void onConnect()}
       />
     </>

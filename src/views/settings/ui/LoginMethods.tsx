@@ -15,7 +15,7 @@ import {
 } from '@/features/edit-profile';
 import { ApiError, errorMessage } from '@/shared/api';
 import { ConfirmSheet, LoadError, LoadingRegion } from '@/shared/ui';
-import { SettingsRow, SettingsRowSkeleton } from './rows';
+import { SettingsRowSkeleton } from './rows';
 
 /** 로그인 시트와 같은 순서 */
 const PROVIDERS: readonly IdentityProvider[] = ['apple', 'google', 'discord'];
@@ -91,12 +91,17 @@ export function LoginMethods() {
                 );
               if (!canConnect(provider)) return null;
               return (
-                <SettingsRow
+                <ListRow
                   key={provider}
                   add
-                  icon={<Icon name="addCircle" />}
+                  icon="addCircle"
                   title={name}
-                  value="연결하기"
+                  trailing={
+                    <>
+                      연결하기
+                      <Icon name="chevronRight" className="size-4" />
+                    </>
+                  }
                   onClick={() => {
                     if (provider === 'discord')
                       return void startDiscordConnect(RETURN_PATH);
@@ -133,6 +138,7 @@ export function LoginMethods() {
         title={`${unlinkName} 연결 해제`}
         message={`해제하면 ${unlinkName}로 로그인할 수 없어요`}
         action="해제"
+        variant="destructive"
         pending={unlink.isPending}
         error={unlink.error ? unlinkErrorMessage(unlink.error) : undefined}
         onConfirm={() =>
