@@ -4,9 +4,15 @@ export {
   useCreateProfile,
   useHandleCheck,
   useMyProfile,
+  useSetDiscordPublic,
   useUpdateProfile,
 } from './api/my-profile';
 export { getPublicProfile } from './api/public-profile';
+export {
+  contactLabel,
+  ENTERED_CONTACTS,
+  INSTAGRAM_PREFIX,
+} from './lib/contact';
 export { isHandleFormat } from './lib/handle';
 export {
   ENTERED_SOCIAL_LINKS,
@@ -14,6 +20,8 @@ export {
   socialLinkPrefix,
 } from './lib/link';
 export type {
+  Contact,
+  ContactType,
   MyProfile,
   ProfileLink,
   ProfilePatch,

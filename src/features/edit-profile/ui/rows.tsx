@@ -1,7 +1,17 @@
 'use client';
 
-import type { ReactNode } from 'react';
-import { Field, FieldContent, Switch, Text } from '@dearby/design-system';
+import type { ComponentProps, ReactNode } from 'react';
+import {
+  Field,
+  FieldContent,
+  FieldLabel,
+  Input,
+  Switch,
+  Text,
+} from '@dearby/design-system';
+
+/** 입력 한 칸의 값과 공개 여부 */
+export type Entry = { value: string; public: boolean };
 
 /** 공개 스위치: 켠 항목은 교환 전 프로필(비로그인 포함)에 보인다 */
 export function PublicSwitch({
@@ -43,5 +53,50 @@ export function Row({
       <FieldContent className="min-w-0 gap-0.5">{children}</FieldContent>
       {end}
     </Field>
+  );
+}
+
+/** 입력 한 칸 줄(소셜 링크·연락처): 이름, 주소 앞부분(있으면)과 입력 칸, 공개 스위치 */
+export function EntryRow({
+  id,
+  label,
+  prefix,
+  entry,
+  onChange,
+  ...input
+}: {
+  id: string;
+  label: string;
+  prefix?: string;
+  entry: Entry;
+  onChange: (entry: Entry) => void;
+} & Omit<ComponentProps<typeof Input>, 'id' | 'value' | 'onChange'>) {
+  return (
+    <Row
+      end={
+        <PublicSwitch
+          label={label}
+          checked={entry.public}
+          onChange={(checked) => onChange({ ...entry, public: checked })}
+        />
+      }
+    >
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <div className="flex min-w-0 items-baseline">
+        {prefix && (
+          <Text variant="bodyLarge" tone="muted" className="shrink-0">
+            {prefix}
+          </Text>
+        )}
+        <Input
+          id={id}
+          value={entry.value}
+          onChange={(event) =>
+            onChange({ ...entry, value: event.target.value })
+          }
+          {...input}
+        />
+      </div>
+    </Row>
   );
 }
