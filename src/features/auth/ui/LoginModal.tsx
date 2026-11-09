@@ -1,0 +1,37 @@
+'use client';
+
+import { usePathname, useRouter } from 'next/navigation';
+import { Sheet } from '@dearby/design-system';
+import { closeLogin, useLoginModal } from '../model/login-modal';
+import { LoginSheet } from './LoginSheet';
+
+/** 화면 머리의 로그인·로그아웃 버튼 id. 연 버튼이 없어졌을 때(로그인하면 로그아웃 버튼으로 바뀐다) 포커스를 여기로 돌린다 */
+export const SESSION_ACTION_ID = 'session-action';
+
+/**
+ * 화면에 하나 있는 로그인 시트. 로그인하면 닫고, 명함·내 프로필을 눌러 열었으면 그곳으로 이어 간다.
+ * 닫으면 연 버튼으로, 그 버튼이 없어졌으면 화면 머리 버튼으로 포커스를 돌린다.
+ */
+export function LoginModal() {
+  const open = useLoginModal((state) => state.open);
+  const router = useRouter();
+  const pathname = usePathname();
+
+  const onSignedIn = () => {
+    const { next } = useLoginModal.getState();
+    closeLogin();
+    if (next && next !== pathname) router.push(next);
+  };
+
+  const restoreFocus = (event: Event) => {
+    event.preventDefault();
+    const { returnFocus } = useLoginModal.getState();
+    (returnFocus?.isConnected ? returnFocus : document.getElementById(SESSION_ACTION_ID))?.focus();
+  };
+
+  return (
+    <Sheet open={open} onOpenChange={(next) => !next && closeLogin()}>
+      <LoginSheet onSignedIn={onSignedIn} onCloseAutoFocus={restoreFocus} />
+    </Sheet>
+  );
+}

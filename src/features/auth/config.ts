@@ -1,0 +1,13 @@
+// 제공자 클라이언트 id(공개 값). NEXT_PUBLIC_ 값은 빌드할 때 화면 코드에 들어간다. 비어 있으면 그 버튼을 숨긴다.
+export const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? '';
+/** 애플 Services ID(Apple JS의 clientId). 서버 APPLE_CLIENT_IDS에도 들어 있어야 한다(ID 토큰 aud) */
+export const APPLE_SERVICES_ID = process.env.NEXT_PUBLIC_APPLE_SERVICES_ID ?? '';
+export const DISCORD_CLIENT_ID = process.env.NEXT_PUBLIC_DISCORD_CLIENT_ID ?? '';
+
+/** 디스코드가 돌려보내는 이 웹의 주소. 서버 DISCORD_REDIRECT_URIS와 디스코드 포털에 글자 그대로 등록한다(포트 포함). */
+export const DISCORD_CALLBACK_PATH = '/auth/discord/callback';
+
+/** 로그인해야 들어가는 화면. 메뉴에서 누르면 이동하지 않고 로그인 시트를 열고, 주소로 바로 열면 그 위에 띄운다. */
+const SIGNED_IN_ONLY = ['/cards/mine', '/profile'];
+
+export const needsSignIn = (path: string) => SIGNED_IN_ONLY.includes(path.split(/[?#]/)[0]);
