@@ -5,8 +5,8 @@ import { useRouter } from 'next/navigation';
 import { Button, Text } from '@dearby/design-system';
 import {
   completeGitHubConnect,
-  GITHUB_RETURN_PATH,
-  type GitHubConnectResult,
+  CONNECT_RETURN_PATH,
+  type ConnectResult,
 } from '@/features/edit-profile';
 
 /**
@@ -15,14 +15,14 @@ import {
  */
 export function GitHubCallbackPage() {
   const router = useRouter();
-  const [result, setResult] = useState<GitHubConnectResult | null>(null);
+  const [result, setResult] = useState<ConnectResult | null>(null);
 
   useEffect(() => {
     let active = true;
     void completeGitHubConnect().then((done) => {
       if (!active) return;
       if (done.ok) {
-        router.replace(GITHUB_RETURN_PATH);
+        router.replace(CONNECT_RETURN_PATH);
         return;
       }
       history.replaceState(null, '', location.pathname); // 다 쓴 code를 주소에서 지운다
@@ -44,7 +44,7 @@ export function GitHubCallbackPage() {
             <Button
               variant="mint"
               block
-              onClick={() => router.replace(GITHUB_RETURN_PATH)}
+              onClick={() => router.replace(CONNECT_RETURN_PATH)}
             >
               돌아가기
             </Button>

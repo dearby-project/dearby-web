@@ -1,6 +1,8 @@
 export {
+  completeDiscordConnect,
   completeGitHubConnect,
-  GITHUB_RETURN_PATH,
-  type GitHubConnectResult,
-} from './model/github';
+  CONNECT_RETURN_PATH,
+  isDiscordConnectReturn,
+  type ConnectResult,
+} from './model/connect';
 export { EditProfileForm } from './ui/EditProfileForm';
