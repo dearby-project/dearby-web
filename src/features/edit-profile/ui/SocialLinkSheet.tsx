@@ -277,9 +277,11 @@ function Connected({
             )}
           </Text>
         )}
-        {isPublic !== savedPublic && (
-          <ChangeActions pending={publicSave.isPending} onRevert={revert} />
-        )}
+        <ChangeActions
+          changed={isPublic !== savedPublic}
+          pending={publicSave.isPending}
+          onRevert={revert}
+        />
       </form>
       <Button
         ref={disconnectRef}

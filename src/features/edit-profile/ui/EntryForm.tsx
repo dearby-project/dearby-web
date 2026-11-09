@@ -22,7 +22,7 @@ import { PublicRow, Row } from './rows';
 
 /**
  * 값 한 칸을 넣는 시트 내용(소셜 링크 · 연락처 시트가 함께 쓴다, #61 · #69): 값 · "공개" 줄. 추가는 값이 있을 때 누를 수 있는 추가 하나,
- * 고치기는 바꾼 게 있을 때만 변경 되돌리기 · 적용하기(#65)와 늘 지우기(앱 시트로 한 번 묻는다). 저장은 body가 만든 배열 하나만 보내고 바로 된다.
+ * 고치기는 아래 줄 왼쪽의 휴지통(앱 시트로 한 번 묻는다, #69)과 바꾼 게 있을 때만 변경 되돌리기 · 적용하기(#65). 저장은 body가 만든 배열 하나만 보내고 바로 된다.
  * 주소 앞부분(prefix)이 있는 칸에 그 서비스의 프로필 주소를 통째로 붙여 넣으면 사용자 이름만 남긴다
  */
 export function EntryForm({
@@ -115,16 +115,22 @@ export function EntryForm({
             추가
           </Button>
         ) : (
-          changed && (
-            <ChangeActions
-              pending={save.isPending}
-              invalid={!entry.value.trim()}
-              onRevert={() => {
-                save.reset();
-                setEntry(saved);
-              }}
-            />
-          )
+          <ChangeActions
+            changed={changed}
+            pending={save.isPending}
+            invalid={!entry.value.trim()}
+            onRevert={() => {
+              save.reset();
+              setEntry(saved);
+            }}
+            remove={{
+              label: `${label} 삭제`,
+              onClick: () => {
+                remove.reset();
+                setConfirming(true);
+              },
+            }}
+          />
         )}
       </form>
       {onBack && (
@@ -140,19 +146,6 @@ export function EntryForm({
       )}
       {editing && (
         <>
-          <Button
-            type="button"
-            variant="destructive"
-            block
-            className="mt-5"
-            disabled={save.isPending}
-            onClick={() => {
-              remove.reset();
-              setConfirming(true);
-            }}
-          >
-            {label} 지우기
-          </Button>
           <ConfirmSheet
             open={confirming}
             onOpenChange={setConfirming}

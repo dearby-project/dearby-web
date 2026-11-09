@@ -40,8 +40,8 @@ const MAX_ITEMS = 10;
 
 /**
  * 프로젝트 만들기·고치기 시트(시안 ㉙-u2, 좁으면 바텀시트, 넓으면 대화상자). project가 없으면 만든다.
- * 저장하지 않은 입력이 있으면 닫기·Esc·바깥 누르기 모두 앱 시트로 한 번 묻는다(브라우저 confirm은 쓰지 않는다).
- * 만들기는 추가 하나, 고치기는 바꾼 게 있을 때만 변경 되돌리기 · 적용하기(#65). 추가 · 적용하면 닫히고, 고치기에서 지우면 닫은 뒤 onDeleted를 부른다
+ * 저장하지 않은 입력이 있으면 닫기(넓은 화면의 X)·Esc·바깥 누르기 모두 앱 시트로 한 번 묻는다(브라우저 confirm은 쓰지 않는다).
+ * 만들기는 추가 하나, 고치기는 아래 줄 왼쪽 휴지통과 바꾼 게 있을 때만 변경 되돌리기 · 적용하기(#65 · #69). 추가 · 적용하면 닫히고, 고치기에서 지우면 닫은 뒤 onDeleted를 부른다
  */
 export function ProjectSheet({
   open,
@@ -125,6 +125,7 @@ function ProjectForm({
     project?.gitHubRepositories ?? [],
   );
   const [adding, setAdding] = useState<'app' | 'repository' | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [years] = useState(() => yearOptions([from.year, to.year]));
   const save = useSaveProject(project?.id);
 
@@ -276,17 +277,27 @@ function ProjectForm({
               추가
             </Button>
           ) : (
-            unsaved && (
-              <ChangeActions
-                pending={save.isPending}
-                invalid={!body.name || !body.from || backwards}
-                onRevert={onRevert}
-              />
-            )
+            <ChangeActions
+              changed={unsaved}
+              pending={save.isPending}
+              invalid={!body.name || !body.from || backwards}
+              onRevert={onRevert}
+              remove={{
+                label: '프로젝트 삭제',
+                onClick: () => setDeleting(true),
+              }}
+            />
           )}
         </div>
       </form>
-      {project && <DeleteProject id={project.id} onDeleted={onDeleted} />}
+      {project && (
+        <DeleteProject
+          id={project.id}
+          open={deleting}
+          onOpenChange={setDeleting}
+          onDeleted={onDeleted}
+        />
+      )}
       {/* 하위 시트의 폼 제출이 React 트리를 따라 이 폼까지 올라오지 않게 폼 밖에 둔다 */}
       <AppAddSheet
         open={adding === 'app'}
@@ -323,49 +334,41 @@ function RemoveButton({
   );
 }
 
-/** 고치기 맨 아래의 지우기. 앱 시트로 한 번 묻고 지운다 */
+/** 고치기의 지우기 확인(아래 줄 휴지통이 연다). 앱 시트로 한 번 묻고 지운다 */
 function DeleteProject({
   id,
+  open,
+  onOpenChange,
   onDeleted,
 }: {
   id: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   onDeleted: () => void;
 }) {
-  const [confirming, setConfirming] = useState(false);
   const remove = useDeleteProject(id);
   return (
-    <>
-      <Button
-        type="button"
-        variant="destructive"
-        block
-        className="mt-5"
-        onClick={() => setConfirming(true)}
-      >
-        프로젝트 지우기
-      </Button>
-      <ConfirmSheet
-        open={confirming}
-        onOpenChange={setConfirming}
-        title="프로젝트 지우기"
-        message="지운 프로젝트는 되돌릴 수 없어요"
-        action="지우기"
-        variant="destructive-fill"
-        pending={remove.isPending}
-        error={
-          remove.error
-            ? errorMessage(remove.error, '지우지 못했어요. 다시 시도해 주세요')
-            : undefined
-        }
-        onConfirm={() =>
-          remove.mutate(undefined, {
-            onSuccess: () => {
-              setConfirming(false);
-              onDeleted();
-            },
-          })
-        }
-      />
-    </>
+    <ConfirmSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title="프로젝트 지우기"
+      message="지운 프로젝트는 되돌릴 수 없어요"
+      action="지우기"
+      variant="destructive-fill"
+      pending={remove.isPending}
+      error={
+        remove.error
+          ? errorMessage(remove.error, '지우지 못했어요. 다시 시도해 주세요')
+          : undefined
+      }
+      onConfirm={() =>
+        remove.mutate(undefined, {
+          onSuccess: () => {
+            onOpenChange(false);
+            onDeleted();
+          },
+        })
+      }
+    />
   );
 }

@@ -18,7 +18,7 @@ import { withLink, type LinkEntry } from '../model/patch';
 import { PublicRow } from './rows';
 
 /**
- * 링크 시트(#61, 좁으면 바텀시트, 넓으면 대화상자). index가 없으면 추가, 있으면 그 링크 고치기(바꾼 게 있을 때만 변경 되돌리기 · 적용하기, 지우기는 늘).
+ * 링크 시트(#61, 좁으면 바텀시트, 넓으면 대화상자). index가 없으면 추가, 있으면 그 링크 고치기(아래 줄 왼쪽 휴지통, 바꾼 게 있을 때만 변경 되돌리기 · 적용하기).
  * 주소 · 이름(선택) · 공개. 저장은 바로 되고(링크 배열만 보낸다) 화면의 적용하기와 따로다. 저장하는 동안은 지우기를 막는다. 주소에 스킴이 없으면 https://를 붙여 보낸다
  */
 export function LinkSheet({
@@ -108,7 +108,7 @@ export function LinkSheet({
               )}
             </Text>
           )}
-          {/* 고치기는 바꾼 게 있을 때만 되돌리기 · 적용하기, 추가는 주소가 있을 때 누를 수 있는 추가 하나(#65) */}
+          {/* 고치기는 휴지통과 바꾼 게 있을 때만 되돌리기 · 적용하기(#65 · #69), 추가는 주소가 있을 때 누를 수 있는 추가 하나 */}
           {!saved ? (
             <Button
               type="submit"
@@ -119,33 +119,26 @@ export function LinkSheet({
               추가
             </Button>
           ) : (
-            changed && (
-              <ChangeActions
-                pending={save.isPending}
-                invalid={!entry.url.trim()}
-                onRevert={() => {
-                  save.reset();
-                  setEntry(saved);
-                }}
-              />
-            )
+            <ChangeActions
+              changed={changed}
+              pending={save.isPending}
+              invalid={!entry.url.trim()}
+              onRevert={() => {
+                save.reset();
+                setEntry(saved);
+              }}
+              remove={{
+                label: '링크 삭제',
+                onClick: () => {
+                  remove.reset();
+                  setConfirming(true);
+                },
+              }}
+            />
           )}
         </form>
         {saved && (
           <>
-            <Button
-              type="button"
-              variant="destructive"
-              block
-              className="mt-5"
-              disabled={save.isPending}
-              onClick={() => {
-                remove.reset();
-                setConfirming(true);
-              }}
-            >
-              링크 지우기
-            </Button>
             <ConfirmSheet
               open={confirming}
               onOpenChange={setConfirming}
