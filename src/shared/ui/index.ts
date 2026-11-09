@@ -4,6 +4,7 @@ export { LoadError } from './load-error';
 export { LoadingRegion } from './loading-region';
 export { MoonIcon, SunIcon } from './theme-icon';
 export {
+  DocumentFields,
   DocumentList,
   DocumentParagraph,
   DocumentSection,

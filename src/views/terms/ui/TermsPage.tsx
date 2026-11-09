@@ -126,7 +126,7 @@ const PARTS: DocumentPart[] = [
           href="/privacy"
           className="text-accent-foreground underline underline-offset-2"
         >
-          개인정보처리방침
+          개인정보 처리방침
         </Link>
         에 따라 처리합니다.
       </DocumentParagraph>
