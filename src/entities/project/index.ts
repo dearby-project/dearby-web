@@ -19,7 +19,8 @@ export type {
   Repository,
   RepositoryRole,
 } from './model/types';
-export { ProjectDetail, ProjectDetailSkeleton } from './ui/ProjectDetail';
-export { ProjectRow, ProjectRowSkeleton } from './ui/ProjectRow';
+export { ProjectDetail } from './ui/ProjectDetail';
+export { ProjectRow } from './ui/ProjectRow';
 export { AppBadges, AppIcon, RelatedAppRow } from './ui/RelatedAppRow';
 export { RepositoryRow } from './ui/RepositoryRow';
+export { ProjectDetailSkeleton, ProjectRowSkeleton } from './ui/skeletons';

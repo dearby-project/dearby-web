@@ -5,17 +5,18 @@ import { Button, RowList, Text } from '@dearby/design-system';
 import {
   isProfileMissing,
   ProfileSummary,
-  ProfileSummarySkeleton,
   useMyProfile,
 } from '@/entities/profile';
-import {
-  ProjectRow,
-  ProjectRowSkeleton,
-  useMyProjects,
-} from '@/entities/project';
+import { ProjectRow, useMyProjects } from '@/entities/project';
 import { openCreateProfile } from '@/features/create-profile';
+import { startNavigation } from '@/shared/lib';
 import { LoadError, LoadingRegion } from '@/shared/ui';
 import { AppShell } from '@/widgets/app-shell';
+import {
+  ProfileContentSkeleton,
+  ProjectRowsSkeleton,
+  ProjectsSection,
+} from './ProfileContentSkeleton';
 
 /**
  * 내 프로필(시안 ㉗-a, 로그인해야 열린다): 프로필 머리 아래 프로젝트 목록, 우상단 수정.
@@ -41,7 +42,10 @@ export function ProfilePage() {
             icon="edit"
             className="max-[360px]:w-8 max-[360px]:px-0"
           >
-            <Link href="/profile/edit">
+            <Link
+              href="/profile/edit"
+              onNavigate={() => startNavigation('/profile/edit')}
+            >
               <span className="max-[360px]:sr-only">수정</span>
             </Link>
           </Button>
@@ -67,7 +71,7 @@ export function ProfilePage() {
             onRetry={() => void refetch()}
           />
         ) : (
-          <ProfileSummarySkeleton joined />
+          <ProfileContentSkeleton />
         )}
       </LoadingRegion>
     </AppShell>
@@ -78,10 +82,7 @@ export function ProfilePage() {
 function MyProjects() {
   const { data: projects, error, refetch } = useMyProjects();
   return (
-    <section className="mt-8">
-      <Text variant="subtitle" as="h2">
-        프로젝트
-      </Text>
+    <ProjectsSection>
       <LoadingRegion loading={!projects && !error}>
         {projects ? (
           projects.length > 0 ? (
@@ -101,13 +102,9 @@ function MyProjects() {
             onRetry={() => void refetch()}
           />
         ) : (
-          <RowList inset={0}>
-            {[0, 1, 2].map((i) => (
-              <ProjectRowSkeleton key={i} />
-            ))}
-          </RowList>
+          <ProjectRowsSkeleton />
         )}
       </LoadingRegion>
-    </section>
+    </ProjectsSection>
   );
 }

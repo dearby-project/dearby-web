@@ -10,17 +10,17 @@ import {
   ItemGroup,
   ListGroup,
   ListRow,
-  Skeleton,
   Text,
-  TextSkeleton,
 } from '@dearby/design-system';
 import { isProfileMissing, useMyProfile } from '@/entities/profile';
 import { signOut } from '@/entities/session';
 import { openCreateProfile } from '@/features/create-profile';
 import { THEME_MODE_LABEL, useThemeMode } from '@/features/theme-mode';
+import { startNavigation } from '@/shared/lib';
 import { ConfirmSheet, LoadError, LoadingRegion, MoonIcon } from '@/shared/ui';
 import { AppShell } from '@/widgets/app-shell';
 import { LinkRow } from './rows';
+import { ProfileCardSkeleton } from './skeletons';
 
 /** 지원팀 문의 받는 주소(시안 ㉗-h 2026-11-05 결정) */
 const SUPPORT_EMAIL = 'fixabley@naver.com';
@@ -93,6 +93,7 @@ function ProfileCard() {
           <Item className="p-0">
             <Link
               href="/profile/edit"
+              onNavigate={() => startNavigation('/profile/edit')}
               className="flex w-full min-w-0 items-center gap-3.5 p-3.5 outline-none focus-visible:bg-accent/60"
             >
               {/* 링크 이름이 "이름 프로필 수정"으로 읽히게 첫 글자 원은 화면 읽기에서 뺀다 */}
@@ -133,16 +134,7 @@ function ProfileCard() {
           onRetry={() => void refetch()}
         />
       ) : (
-        <div
-          aria-hidden
-          className="flex items-center gap-3.5 rounded-md bg-muted p-3.5"
-        >
-          <Skeleton className="size-14 shrink-0 rounded-full" />
-          <div className="flex flex-col gap-1">
-            <TextSkeleton variant="rowTitle" className="w-24" />
-            <TextSkeleton variant="caption" className="w-16" />
-          </div>
-        </div>
+        <ProfileCardSkeleton />
       )}
     </LoadingRegion>
   );

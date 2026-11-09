@@ -1,15 +1,9 @@
 'use client';
 
-import {
-  ProfileHeader,
-  ProfileHeaderSkeleton,
-  SocialLinks,
-  SocialLinksSkeleton,
-  Text,
-} from '@dearby/design-system';
+import { ProfileHeader, SocialLinks, Text } from '@dearby/design-system';
 import { linkLabel, socialLinkItem } from '../lib/link';
 import type { PublicProfile } from '../model/types';
-import { ContactList, ContactListSkeleton } from './ContactList';
+import { ContactList } from './ContactList';
 
 const joinedMonth = new Intl.DateTimeFormat('ko-KR', {
   year: 'numeric',
@@ -67,23 +61,5 @@ export function ProfileSummary({
       )}
       <ContactList contacts={profile.contacts} />
     </ProfileHeader>
-  );
-}
-
-/**
- * 불러오는 동안의 프로필 머리(ProfileSummary와 같은 조립): 사진·이름 줄, 가입(joined일 때), 링크 아이콘 줄, 연락처.
- * 있을 때만인 소개는 뺀다(디자인 시스템 스켈레톤 규칙)
- */
-export function ProfileSummarySkeleton({ joined }: { joined?: boolean }) {
-  return (
-    <ProfileHeaderSkeleton>
-      <div className="flex items-center gap-4">
-        <ProfileHeaderSkeleton.Avatar />
-        <ProfileHeaderSkeleton.Name />
-      </div>
-      {joined && <ProfileHeaderSkeleton.Joined />}
-      <SocialLinksSkeleton className="mt-3" />
-      <ContactListSkeleton />
-    </ProfileHeaderSkeleton>
   );
 }
