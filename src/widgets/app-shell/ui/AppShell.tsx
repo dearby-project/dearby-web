@@ -60,7 +60,8 @@ export function AppShell({
           }
         />
       </div>
-      <main className="min-h-0 flex-1 overflow-y-auto">
+      {/* 자리를 차지하는 스크롤바(Windows 등)에서도 내용 열이 화면 머리와 같은 가운데에 서게 양쪽에 같은 홈을 남긴다 */}
+      <main className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable_both-edges]">
         <div className="mx-auto flex min-h-full max-w-[680px] flex-col px-6 pb-[calc(120px+env(safe-area-inset-bottom))]">
           <SignInGate>{children}</SignInGate>
         </div>
