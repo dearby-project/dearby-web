@@ -6,6 +6,7 @@ export type GoogleId = {
     nonce: string;
     ux_mode: 'popup';
     auto_select: boolean;
+    itp_support: boolean;
   }): void;
   renderButton(
     parent: HTMLElement,
@@ -20,6 +21,8 @@ export type GoogleId = {
       width: number;
     },
   ): void;
+  prompt(): void;
+  cancel(): void;
 };
 
 declare global {

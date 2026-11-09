@@ -36,7 +36,9 @@ function prepare(): Promise<void> {
         client_id: GOOGLE_CLIENT_ID,
         nonce,
         ux_mode: 'popup',
+        // One Tap: 자동 로그인은 끄고, Safari·Firefox·iOS Chrome(ITP 브라우저)에서도 띄운다(기본은 꺼짐)
         auto_select: false,
+        itp_support: true,
         callback: ({ credential }) => {
           drop(ready);
           void signInWithCredential('google', { idToken: credential, nonce });
@@ -77,4 +79,20 @@ export function useGoogleReady(
   }, [needed]);
 
   return ready;
+}
+
+/**
+ * 구글 One Tap을 wanted인 동안(홈, 로그인 시트를 열었을 때) 로그인하지 않았으면 띄우고, 아니게 되면 거둔다.
+ * nonce를 새로 받으면 다시 띄운다. 닫으면 다시 띄울지는 Google(Chrome은 FedCM으로 브라우저)의 쿨다운이 정한다.
+ */
+export function useGoogleOneTap(wanted: boolean) {
+  const shown = wanted && Boolean(GOOGLE_CLIENT_ID);
+  const signedOut = useSession((state) => state.status === 'signedOut');
+  const ready = useGoogleReady(shown);
+
+  useEffect(() => {
+    if (!shown || !signedOut || !ready) return;
+    ready.id.prompt();
+    return () => ready.id.cancel();
+  }, [shown, signedOut, ready]);
 }
