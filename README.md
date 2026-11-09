@@ -175,6 +175,21 @@ src/
 - 실패 안내: 취소(`access_denied`), state가 다름, 409(GitHub `SOCIAL_LINK_ALREADY_CONNECTED` 다른 GitHub 계정이 연결됨, 디스코드 `IDENTITY_ALREADY_LINKED` 다른 Dearby 계정에 연결된 디스코드 · `PROVIDER_ALREADY_LINKED` 다른 디스코드 계정이 연결됨), 401(code 만료 등, 처음부터 다시), 400 · 502는 서버 안내 그대로. 503 `PROVIDER_DISABLED`면 그 탭에서 그 서비스의 연결 버튼을 숨깁니다. `NEXT_PUBLIC_GITHUB_CLIENT_ID` · `NEXT_PUBLIC_DISCORD_CLIENT_ID`가 비어 있어도 숨깁니다.
 - 콜백 주소는 서버 `GITHUB_REDIRECT_URIS`와 GitHub OAuth 앱의 Authorization callback URL에 글자 그대로 있어야 합니다: 운영 `https://dearby.wid.io.kr/auth/github/callback`, 로컬 `http://localhost:3000/auth/github/callback`. 디스코드는 로그인의 redirect URI(위 "제공자 설정")를 그대로 씁니다. 그 밖의 주소(미리 보기 배포 등)에서는 연결할 수 없습니다.
 
+## 약관 · 방침 · 라이선스
+
+설정 바닥 줄(시안 ㉗-h)이 링크하는 문서 세 개입니다(#40). 모두 로그인 없이 열리고, 웹 셸 안에서 탭 막대에 고른 탭 없이 그립니다. 조항 문서는 `shared/ui`의 `LegalDocument`(시행일 줄, 서문, 목차, 절)로 그리고 절 안은 `DocumentParagraph` · `DocumentList` · `DocumentFields`(이름 · 값 묶음)로 씁니다.
+
+| 주소 | 화면 | 내용의 근거 |
+| --- | --- | --- |
+| `/terms` | 이용약관 | 서버 문서(auth · profile · project · report)의 계정 · 핸들 · 공개 범위 · 신고 · 탈퇴 동작 |
+| `/privacy` | 개인정보 처리방침 | 개인정보 보호법 제30조 제1항 · 시행령 제31조 제1항 · 제28조의8 제2항과 개인정보보호위원회 「개인정보 처리방침 작성지침」(2026. 4.)의 기재 사항 순서. 항목은 서버 마이그레이션, 쿠키 · 외부 스크립트 · API 중계는 이 웹 코드 |
+| `/licenses` | 오픈소스 라이선스 | 빌드 때 `package-lock.json`과 `node_modules`에서 읽는다(아래) |
+
+- 운영자 · 보호책임자 이름, 시행일처럼 운영자만 아는 값은 화면에 `[확인 필요: …]`로 보입니다. `grep -rn '확인 필요' src/views`로 모두 찾습니다. 법률 검토 전 문안입니다.
+- 서버 동작이 바뀌면(탈퇴 보관 dearby-server #22, 알림 #53 등) 두 문서도 함께 고칩니다. 개인정보 처리방침의 알림(FCM) 항목은 알림 기능이 나가는 시점에 맞춥니다.
+- 오픈소스 라이선스는 서버 컴포넌트가 프리렌더 때 읽습니다. 싣는 패키지는 lock에서 `dev` · `devOptional` · `optional`이 아닌 런타임 의존성 전부이고(브라우저 번들에 들어가지 않는 Next 빌드 도구도 실린다), 디자인 시스템(`@dearby`)은 뺍니다. 라이선스 본문은 각 패키지의 `LICENSE` · `LICENCE` · `COPYING` 파일이고, 본문이 같은 패키지끼리 묶습니다. 글꼴은 디자인 시스템의 `static/fonts/pretendard/LICENSE.txt`를 그대로 싣습니다.
+- 이 페이지는 `dynamic = 'error'`라 요청 때 그리게 바뀌면 빌드가 실패합니다(배포된 함수에는 `node_modules`가 없다). 의존성을 바꾸면 다음 빌드에 저절로 반영됩니다.
+
 ## 디자인 시스템
 
 `package.json`에 github 커밋으로 적습니다. `npm ci` 때 npm이 디자인 시스템 레포를 받아 devDependencies를 깔고 `prepare`로 `dist`를 빌드합니다. 자세한 받아 쓰는 법은 디자인 시스템 README의 "패키지로 받아 쓰기"에 있습니다.
