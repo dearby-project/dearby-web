@@ -83,7 +83,11 @@ export function ProfileEditPage() {
               form={FORM_ID}
               className="flex-1 rounded-full"
               disabled={update.isPending}
-              onClick={focusScreenTitle}
+              // 입력 칸의 Enter도 이 버튼을 누른 것으로 오므로(암묵적 제출) 버튼에 초점이 있을 때만 옮긴다
+              onClick={(event) => {
+                if (event.currentTarget === document.activeElement)
+                  focusScreenTitle();
+              }}
             >
               적용하기
             </Button>

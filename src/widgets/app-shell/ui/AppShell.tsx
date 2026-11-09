@@ -42,7 +42,7 @@ const PENDING_DELAY = 100;
 
 /**
  * 화면 제목(머리의 h1)으로 초점을 옮긴다. 누른 버튼이 곧 사라질 때(프로필 수정 막대의 적용하기 · 되돌리기, #65)
- * 초점이 body로 떨어지지 않게 한다. 제목은 Tab 순서에 넣지 않는다(tabIndex -1)
+ * 초점이 body로 떨어지지 않게 한다. 제목은 Tab 순서에 넣지 않고(tabIndex -1) 누를 수 있는 요소가 아니라 초점 테두리를 그리지 않는다
  */
 export function focusScreenTitle() {
   const title = document.querySelector<HTMLElement>('[data-screen-header] h1');
@@ -106,7 +106,7 @@ export function AppShell({
     >
       <div
         data-screen-header
-        className="sticky top-0 z-20 mx-auto w-full max-w-[680px] bg-background/82 backdrop-blur-[16px] dark:bg-transparent dark:bg-linear-to-b dark:from-background dark:from-78% dark:to-transparent dark:backdrop-blur-none"
+        className="sticky top-0 z-20 [&_h1]:outline-none mx-auto w-full max-w-[680px] bg-background/82 backdrop-blur-[16px] dark:bg-transparent dark:bg-linear-to-b dark:from-background dark:from-78% dark:to-transparent dark:backdrop-blur-none"
       >
         <TopBar
           title={pending ? pending.title : title}
