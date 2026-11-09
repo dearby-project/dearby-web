@@ -29,6 +29,7 @@ npm run dev                   # http://localhost:3000
 - ESLint는 코드 문제만 봅니다(`eslint.config.mjs`): eslint-config-next(core-web-vitals · typescript)와 FSD 계층 방향. Prettier와 겹치는 규칙은 `eslint-config-prettier`로 끕니다. `npm run lint -- --fix`로 고칠 수 있는 것은 고칩니다.
 - 저장할 때: 편집기의 Prettier와 ESLint 연동을 켭니다. IntelliJ는 Settings › Languages & Frameworks › JavaScript › Prettier에서 `Automatic Prettier configuration`, `Run on 'Reformat Code' action`, `Run on save`를 켜고, Code Quality Tools › ESLint에서 자동 구성과 `Run eslint --fix on save`를 켭니다.
 - 커밋할 때: `npm ci`(또는 `npm install`)를 하면 `prepare`가 커밋 전 검사 훅(`.githooks/pre-commit`)을 켭니다. 커밋할 때 전체 포맷 확인과 lint, typecheck를 돌리고, 하나라도 실패하면 커밋이 막힙니다. 포맷이 틀리면 `npm run format`으로 고칩니다.
+- 모양만 바꾼 커밋은 `.git-blame-ignore-revs`에 적습니다. GitHub의 blame은 이 파일을 스스로 읽고, 로컬에서는 `git config blame.ignoreRevsFile .git-blame-ignore-revs`를 한 번 잡습니다.
 
 ## 환경 변수
 
