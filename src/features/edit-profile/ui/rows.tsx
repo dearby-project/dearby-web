@@ -54,8 +54,12 @@ export function PublicRow({
                 aria-label="공개 여부 안내"
               />
             </PopoverTrigger>
-            {/* 안에 누를 것이 없어 열리면 이 상자(role dialog)에 초점이 가므로 이름을 준다 */}
-            <PopoverContent aria-label="공개 여부 안내" className="w-64">
+            {/* 안에 누를 것이 없어 열리면 이 상자(role dialog)에 초점이 가므로 이름을 준다. 아래 줄(휴지통 · 되돌리기 · 적용하기)을 덮지 않게 위로 연다 */}
+            <PopoverContent
+              side="top"
+              aria-label="공개 여부 안내"
+              className="w-64"
+            >
               <Text variant="body">
                 공개를 끄면(자물쇠를 잠그면) 명함을 주지 않은 사람에게는 보이지
                 않아요
