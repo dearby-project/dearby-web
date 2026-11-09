@@ -13,9 +13,9 @@ type GoogleId = Awaited<ReturnType<typeof loadGoogleId>>;
  * 다크로 바뀌면 같은 nonce로 색만 다시 그린다. 실패한 뒤 다시 하려면 key를 바꿔 새로 그린다.
  */
 export function GoogleButton({
-                               onCredential,
-                               onUnavailable,
-                             }: {
+  onCredential,
+  onUnavailable,
+}: {
   onCredential: (idToken: string, nonce: string) => void;
   onUnavailable: (error: unknown) => void;
 }) {
@@ -27,7 +27,10 @@ export function GoogleButton({
 
   useEffect(() => {
     let active = true;
-    Promise.all([loadGoogleId(), apiPost<{ nonce: string }>('/v1/auth/google/nonce')])
+    Promise.all([
+      loadGoogleId(),
+      apiPost<{ nonce: string }>('/v1/auth/google/nonce'),
+    ])
       .then(([id, { nonce }]) => {
         if (!active) return;
         id.initialize({
@@ -63,5 +66,5 @@ export function GoogleButton({
     });
   }, [googleId, dark]);
 
-  return <div ref={parentRef} className="flex h-10 w-full justify-center"/>;
+  return <div ref={parentRef} className="flex h-10 w-full justify-center" />;
 }

@@ -1,7 +1,10 @@
 import type { NextConfig } from 'next';
 
 // API 서버 주소(/v1 앞까지). rewrites는 next dev·next build가 시작할 때 읽는다.
-const apiOrigin = (process.env.API_ORIGIN ?? 'http://localhost:8080').replace(/\/$/, '');
+const apiOrigin = (process.env.API_ORIGIN ?? 'http://localhost:8080').replace(
+  /\/$/,
+  '',
+);
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
@@ -18,7 +21,10 @@ const nextConfig: NextConfig = {
           // 구글 로그인 버튼(GIS)이 출처를 확인할 수 있게 다른 사이트에는 출처만 보낸다(구글 권장 값, 브라우저 기본값)
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           { key: 'X-Frame-Options', value: 'DENY' },
-          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+          {
+            key: 'Permissions-Policy',
+            value: 'camera=(), microphone=(), geolocation=()',
+          },
         ],
       },
     ];

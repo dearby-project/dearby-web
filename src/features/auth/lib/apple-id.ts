@@ -1,7 +1,13 @@
 // Sign in with Apple JS(https://developer.apple.com/documentation/signinwithapplejs)에서 쓰는 것만 적은 타입
 type AppleId = {
   auth: {
-    init(config: { clientId: string; scope: string; redirectURI: string; nonce: string; usePopup: boolean }): void;
+    init(config: {
+      clientId: string;
+      scope: string;
+      redirectURI: string;
+      nonce: string;
+      usePopup: boolean;
+    }): void;
     renderButton(): void;
   };
 };
@@ -24,9 +30,13 @@ let loading: Promise<AppleId> | null = null;
 export function loadAppleId(): Promise<AppleId> {
   loading ??= new Promise<AppleId>((resolve, reject) => {
     const script = document.createElement('script');
-    script.src = 'https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/ko_KR/appleid.auth.js';
+    script.src =
+      'https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/ko_KR/appleid.auth.js';
     script.async = true;
-    script.onload = () => (window.AppleID ? resolve(window.AppleID) : reject(new Error('Apple JS 없음')));
+    script.onload = () =>
+      window.AppleID
+        ? resolve(window.AppleID)
+        : reject(new Error('Apple JS 없음'));
     script.onerror = () => reject(new Error('Apple JS를 불러오지 못함'));
     document.head.append(script);
   }).catch((error: unknown) => {
@@ -41,5 +51,7 @@ export function appleDisplayName(user: AppleSignInData['user']) {
   const first = user?.name?.firstName?.trim() ?? '';
   const last = user?.name?.lastName?.trim() ?? '';
   if (!first && !last) return undefined;
-  return /[가-힣]/.test(first + last) ? last + first : [first, last].filter(Boolean).join(' ');
+  return /[가-힣]/.test(first + last)
+    ? last + first
+    : [first, last].filter(Boolean).join(' ');
 }

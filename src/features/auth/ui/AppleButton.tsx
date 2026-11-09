@@ -29,11 +29,20 @@ export function AppleButton({
 
   useEffect(() => {
     let active = true;
-    Promise.all([loadAppleId(), apiPost<{ nonce: string }>('/v1/auth/apple/nonce')])
+    Promise.all([
+      loadAppleId(),
+      apiPost<{ nonce: string }>('/v1/auth/apple/nonce'),
+    ])
       .then(([appleId, issued]) => {
         if (!active) return;
         // 팝업이 결과를 이 화면으로 보내도록 같은 출처 주소를 쓴다. Services ID의 Return URLs에 등록한다
-        appleId.auth.init({ clientId: APPLE_SERVICES_ID, scope: 'name email', redirectURI: `${location.origin}/`, nonce: issued.nonce, usePopup: true });
+        appleId.auth.init({
+          clientId: APPLE_SERVICES_ID,
+          scope: 'name email',
+          redirectURI: `${location.origin}/`,
+          nonce: issued.nonce,
+          usePopup: true,
+        });
         setNonce(issued.nonce);
       })
       .catch((error: unknown) => {
@@ -46,9 +55,15 @@ export function AppleButton({
 
   useEffect(() => {
     if (!nonce) return;
-    const success = (event: Event) => signedIn((event as CustomEvent<{ data: AppleSignInData }>).detail.data, nonce);
+    const success = (event: Event) =>
+      signedIn(
+        (event as CustomEvent<{ data: AppleSignInData }>).detail.data,
+        nonce,
+      );
     const failure = (event: Event) => {
-      const error = (event as CustomEvent<{ error?: string | { error?: string } }>).detail?.error;
+      const error = (
+        event as CustomEvent<{ error?: string | { error?: string } }>
+      ).detail?.error;
       failed((typeof error === 'string' ? error : error?.error) ?? 'unknown');
     };
     document.addEventListener('AppleIDSignInOnSuccess', success);

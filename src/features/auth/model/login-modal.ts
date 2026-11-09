@@ -9,11 +9,20 @@ type LoginModalState = {
 };
 
 /** 로그인 시트는 화면에 하나다(LoginModal). 화면 머리 버튼·메뉴·로그인 화면 막기가 모두 이것으로 연다. */
-export const useLoginModal = create<LoginModalState>()(() => ({ open: false, next: null, returnFocus: null }));
+export const useLoginModal = create<LoginModalState>()(() => ({
+  open: false,
+  next: null,
+  returnFocus: null,
+}));
 
 export function openLogin(next: string | null = null) {
   const active = document.activeElement;
-  useLoginModal.setState({ open: true, next, returnFocus: active instanceof HTMLElement && active !== document.body ? active : null });
+  useLoginModal.setState({
+    open: true,
+    next,
+    returnFocus:
+      active instanceof HTMLElement && active !== document.body ? active : null,
+  });
 }
 
 export function closeLogin() {

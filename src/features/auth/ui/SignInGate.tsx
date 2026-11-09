@@ -15,7 +15,9 @@ export function SignInGate({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const gated = needsSignIn(pathname);
   const status = useSession((state) => state.status);
-  const allowed = useSession((state) => state.status === 'signedIn' && !isDeletedAccount(state.user));
+  const allowed = useSession(
+    (state) => state.status === 'signedIn' && !isDeletedAccount(state.user),
+  );
 
   useEffect(() => {
     if (gated && status === 'signedOut') openLogin(pathname);
@@ -25,7 +27,9 @@ export function SignInGate({ children }: { children: ReactNode }) {
   if (status === 'loading') return null;
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6">
-      <Text variant="body" tone="muted">로그인하면 볼 수 있어요</Text>
+      <Text variant="body" tone="muted">
+        로그인하면 볼 수 있어요
+      </Text>
       <Button onClick={() => openLogin(pathname)}>로그인</Button>
     </div>
   );
