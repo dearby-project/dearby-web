@@ -10,8 +10,17 @@ export function AuthAction() {
   const status = useSession((state) => state.status);
   if (status === 'loading') return null;
   return status === 'signedIn' ? (
-    <Button id={SESSION_ACTION_ID} variant="mint" size="sm" onClick={() => void signOut()}>로그아웃</Button>
+    <Button
+      id={SESSION_ACTION_ID}
+      variant="mint"
+      size="sm"
+      onClick={() => void signOut()}
+    >
+      로그아웃
+    </Button>
   ) : (
-    <Button id={SESSION_ACTION_ID} size="sm" onClick={() => openLogin()}>로그인</Button>
+    <Button id={SESSION_ACTION_ID} size="sm" onClick={() => openLogin()}>
+      로그인
+    </Button>
   );
 }

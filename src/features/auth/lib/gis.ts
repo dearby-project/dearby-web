@@ -36,7 +36,10 @@ export function loadGoogleId(): Promise<GoogleId> {
     const script = document.createElement('script');
     script.src = 'https://accounts.google.com/gsi/client';
     script.async = true;
-    script.onload = () => (window.google ? resolve(window.google.accounts.id) : reject(new Error('GIS 없음')));
+    script.onload = () =>
+      window.google
+        ? resolve(window.google.accounts.id)
+        : reject(new Error('GIS 없음'));
     script.onerror = () => reject(new Error('GIS를 불러오지 못함'));
     document.head.append(script);
   }).catch((error: unknown) => {

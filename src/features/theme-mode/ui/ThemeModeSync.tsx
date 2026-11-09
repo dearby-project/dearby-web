@@ -7,7 +7,11 @@ import { useThemeOverride } from '../model/store';
 export function ThemeModeSync() {
   useEffect(() => {
     const media = matchMedia('(prefers-color-scheme: dark)');
-    const apply = () => document.documentElement.classList.toggle('dk', useThemeOverride.getState().dark ?? media.matches);
+    const apply = () =>
+      document.documentElement.classList.toggle(
+        'dk',
+        useThemeOverride.getState().dark ?? media.matches,
+      );
     apply();
     const unsubscribe = useThemeOverride.subscribe(apply);
     media.addEventListener('change', apply);

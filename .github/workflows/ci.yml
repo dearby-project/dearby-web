@@ -1,6 +1,6 @@
 name: CI
 
-# PR과 main 푸시에서 lint · 타입 검사 · 빌드를 돌린다
+# PR과 main 푸시에서 포맷 확인 · lint · 타입 검사 · 빌드를 돌린다
 on:
   push:
     branches: [main]
@@ -24,6 +24,7 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
+      - run: npm run format:check
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run build

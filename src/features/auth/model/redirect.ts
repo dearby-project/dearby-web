@@ -21,12 +21,15 @@ function takePending(): Pending | null {
 }
 
 /** 같은 사이트 안 경로만 돌아갈 곳으로 받는다 */
-const safePath = (path: string | undefined) => (path?.startsWith('/') && !path.startsWith('//') ? path : '/');
+const safePath = (path: string | undefined) =>
+  path?.startsWith('/') && !path.startsWith('//') ? path : '/';
 
 const redirectUri = () => location.origin + DISCORD_CALLBACK_PATH;
 
 /** 디스코드 인가 화면으로 보낸다(docs/api/auth.md "디스코드" 1·2단계). 로그인하면 returnTo(없으면 지금 화면)로 돌아온다. */
-export async function startDiscordSignIn(returnTo = location.pathname + location.search) {
+export async function startDiscordSignIn(
+  returnTo = location.pathname + location.search,
+) {
   const verifier = randomToken();
   const state = randomToken(16);
   const params = {
@@ -38,8 +41,13 @@ export async function startDiscordSignIn(returnTo = location.pathname + location
     code_challenge: await sha256Base64Url(verifier),
     code_challenge_method: 'S256',
   };
-  sessionStorage.setItem(PENDING_KEY, JSON.stringify({ verifier, state, returnTo } satisfies Pending));
-  const query = Object.entries(params).map(([key, value]) => `${key}=${encodeURIComponent(value)}`).join('&');
+  sessionStorage.setItem(
+    PENDING_KEY,
+    JSON.stringify({ verifier, state, returnTo } satisfies Pending),
+  );
+  const query = Object.entries(params)
+    .map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
+    .join('&');
   location.assign(`https://discord.com/oauth2/authorize?${query}`);
 }
 
@@ -50,18 +58,30 @@ export type RedirectResult =
 async function complete(query: URLSearchParams): Promise<RedirectResult> {
   const pending = takePending();
   const returnTo = safePath(pending?.returnTo);
-  const fail = (message: string): RedirectResult => ({ ok: false, returnTo, message });
+  const fail = (message: string): RedirectResult => ({
+    ok: false,
+    returnTo,
+    message,
+  });
   const error = query.get('error');
   if (error === 'access_denied') return fail('로그인을 취소했어요');
   const code = query.get('code');
-  if (!pending || !code || error) return fail('로그인하지 못했어요. 다시 시도해 주세요');
+  if (!pending || !code || error)
+    return fail('로그인하지 못했어요. 다시 시도해 주세요');
   // 보낸 state와 같은지, 발급자가 디스코드인지(있을 때) 확인한다(3단계)
   const iss = query.get('iss');
-  if (query.get('state') !== pending.state || (iss && iss !== 'https://discord.com')) {
+  if (
+    query.get('state') !== pending.state ||
+    (iss && iss !== 'https://discord.com')
+  ) {
     return fail('로그인 요청이 맞지 않아요. 다시 시도해 주세요');
   }
   try {
-    const session = await signIn('discord', { code, codeVerifier: pending.verifier, redirectUri: redirectUri() });
+    const session = await signIn('discord', {
+      code,
+      codeVerifier: pending.verifier,
+      redirectUri: redirectUri(),
+    });
     return { ok: true, returnTo, deleted: isDeletedAccount(session.user) };
   } catch (e) {
     return fail(signInErrorMessage(e));

@@ -4,7 +4,10 @@ import { NextResponse, type NextRequest } from 'next/server';
 // 브라우저 자바스크립트는 refresh token을 보지 못하고, access token만 응답 본문으로 받아 메모리에 둔다.
 
 // API 서버 주소(/v1 앞까지). next.config.ts의 rewrites와 같은 값을 실행할 때 읽는다
-const apiOrigin = (process.env.API_ORIGIN ?? 'http://localhost:8080').replace(/\/$/, '');
+const apiOrigin = (process.env.API_ORIGIN ?? 'http://localhost:8080').replace(
+  /\/$/,
+  '',
+);
 
 const REFRESH_COOKIE = 'dearby_refresh';
 // 쿠키는 이 BFF 경로에만 실려 간다. 수명은 서버 refresh token(90일)과 같다
@@ -16,11 +19,18 @@ const refreshCookie = {
   maxAge: 60 * 60 * 24 * 90,
 } as const;
 
-type TokenPair = { accessToken: string; refreshToken: string; user: { id: string; roles: string[] } };
+type TokenPair = {
+  accessToken: string;
+  refreshToken: string;
+  user: { id: string; roles: string[] };
+};
 
 /** ProblemDetail 모양 오류 응답 */
 export function problem(status: number, detail: string) {
-  return NextResponse.json({ type: 'about:blank', status, detail }, { status, headers: { 'Content-Type': 'application/problem+json' } });
+  return NextResponse.json(
+    { type: 'about:blank', status, detail },
+    { status, headers: { 'Content-Type': 'application/problem+json' } },
+  );
 }
 
 /**
@@ -29,7 +39,8 @@ export function problem(status: number, detail: string) {
  */
 export function isSameOrigin(request: NextRequest) {
   const origin = request.headers.get('origin');
-  const host = request.headers.get('x-forwarded-host') ?? request.headers.get('host');
+  const host =
+    request.headers.get('x-forwarded-host') ?? request.headers.get('host');
   return origin !== null && host !== null && URL.parse(origin)?.host === host;
 }
 
@@ -38,7 +49,10 @@ export function refreshTokenOf(request: NextRequest) {
 }
 
 /** API 서버에 JSON POST. 닿지 못하면 null */
-export async function callApi(path: `/v1/${string}`, body: unknown): Promise<Response | null> {
+export async function callApi(
+  path: `/v1/${string}`,
+  body: unknown,
+): Promise<Response | null> {
   try {
     return await fetch(`${apiOrigin}${path}`, {
       method: 'POST',
@@ -55,14 +69,21 @@ export async function callApi(path: `/v1/${string}`, body: unknown): Promise<Res
 export async function passThrough(upstream: Response) {
   return new NextResponse(await upstream.text(), {
     status: upstream.status,
-    headers: { 'Content-Type': upstream.headers.get('content-type') ?? 'application/json' },
+    headers: {
+      'Content-Type':
+        upstream.headers.get('content-type') ?? 'application/json',
+    },
   });
 }
 
 /** 로그인·refresh 성공(TokenPair): refresh token은 쿠키에 넣고 본문에서는 뺀다 */
 export async function sessionResponse(upstream: Response) {
-  const { accessToken, refreshToken, user } = (await upstream.json()) as TokenPair;
-  const response = NextResponse.json({ accessToken, user }, { headers: { 'Cache-Control': 'no-store' } });
+  const { accessToken, refreshToken, user } =
+    (await upstream.json()) as TokenPair;
+  const response = NextResponse.json(
+    { accessToken, user },
+    { headers: { 'Cache-Control': 'no-store' } },
+  );
   response.cookies.set(REFRESH_COOKIE, refreshToken, refreshCookie);
   return response;
 }
@@ -72,4 +93,5 @@ export function clearRefreshCookie(response: NextResponse) {
   return response;
 }
 
-export const unreachable = () => problem(502, '서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요');
+export const unreachable = () =>
+  problem(502, '서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요');

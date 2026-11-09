@@ -14,7 +14,11 @@ type SessionState = {
 };
 
 /** access token은 메모리에만 둔다. 새로고침하면 사라지고, 쿠키로 refresh해서 다시 받는다. */
-export const useSession = create<SessionState>()(() => ({ status: 'loading', accessToken: null, user: null }));
+export const useSession = create<SessionState>()(() => ({
+  status: 'loading',
+  accessToken: null,
+  user: null,
+}));
 
 export function setSession({ accessToken, user }: Session) {
   useSession.setState({ status: 'signedIn', accessToken, user });

@@ -1,7 +1,11 @@
 'use client';
 
 import type { ComponentProps } from 'react';
-import { DialogContent, SheetContent, SheetHeader } from '@dearby/design-system';
+import {
+  DialogContent,
+  SheetContent,
+  SheetHeader,
+} from '@dearby/design-system';
 import { useMediaQuery } from '@/shared/lib';
 import { LoginOptions } from './LoginOptions';
 
@@ -34,7 +38,10 @@ export function LoginSheet({
       {content}
     </DialogContent>
   ) : (
-    <SheetContent aria-describedby={undefined} onCloseAutoFocus={onCloseAutoFocus}>
+    <SheetContent
+      aria-describedby={undefined}
+      onCloseAutoFocus={onCloseAutoFocus}
+    >
       {content}
     </SheetContent>
   );

@@ -1,0 +1,4 @@
+# git blame에서 건너뛸 커밋(모양만 바꾼 커밋). GitHub는 이 파일을 스스로 읽는다
+# 로컬: git config blame.ignoreRevsFile .git-blame-ignore-revs
+# Prettier 전체 적용(#7)
+fcf2a64fbb6557e196b5b517982a0fadaa3f2852

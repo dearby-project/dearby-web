@@ -26,7 +26,10 @@ export function LoginModal() {
   const restoreFocus = (event: Event) => {
     event.preventDefault();
     const { returnFocus } = useLoginModal.getState();
-    (returnFocus?.isConnected ? returnFocus : document.getElementById(SESSION_ACTION_ID))?.focus();
+    (returnFocus?.isConnected
+      ? returnFocus
+      : document.getElementById(SESSION_ACTION_ID)
+    )?.focus();
   };
 
   return (
