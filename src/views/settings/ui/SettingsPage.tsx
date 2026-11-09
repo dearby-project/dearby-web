@@ -28,7 +28,7 @@ const SUPPORT_EMAIL = 'fixabley@naver.com';
 // 바닥 줄 링크(페이지는 웹 #40)
 const POLICIES = [
   { href: '/terms', label: '이용약관' },
-  { href: '/privacy', label: '개인정보처리방침' },
+  { href: '/privacy', label: '개인정보 처리방침' },
   { href: '/licenses', label: '오픈소스 라이선스' },
 ];
 
