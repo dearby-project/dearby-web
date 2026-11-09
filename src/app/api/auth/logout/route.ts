@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import {
   callApi,
-  clearRefreshCookie,
+  clearSessionCookies,
   isSameOrigin,
   problem,
   refreshTokenOf,
@@ -13,5 +13,5 @@ export async function POST(request: NextRequest) {
     return problem(403, '이 화면에서 보낸 요청이 아니에요');
   const refreshToken = refreshTokenOf(request);
   if (refreshToken) await callApi('/v1/auth/logout', { refreshToken });
-  return clearRefreshCookie(new NextResponse(null, { status: 204 }));
+  return clearSessionCookies(new NextResponse(null, { status: 204 }));
 }

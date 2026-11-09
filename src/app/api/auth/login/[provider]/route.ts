@@ -4,12 +4,12 @@ import {
   isSameOrigin,
   passThrough,
   problem,
+  PROVIDERS,
   sessionResponse,
   unreachable,
 } from '../../bff';
 
 // 제공자 증표를 서버 로그인(POST /v1/auth/{provider})으로 넘긴다. 본문 모양은 서버가 확인한다(docs/api/auth.md)
-const PROVIDERS = new Set(['google', 'apple', 'discord']);
 
 export async function POST(
   request: NextRequest,
@@ -26,5 +26,7 @@ export async function POST(
 
   const upstream = await callApi(`/v1/auth/${provider}`, credential);
   if (!upstream) return unreachable();
-  return upstream.ok ? sessionResponse(upstream) : passThrough(upstream);
+  return upstream.ok
+    ? sessionResponse(upstream, provider)
+    : passThrough(upstream);
 }

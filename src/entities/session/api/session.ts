@@ -5,10 +5,8 @@ import {
   setSession,
   useSession,
   type Session,
+  type SignInProvider,
 } from '../model/store';
-
-/** 로그인 교환을 받는 BFF 경로의 제공자 이름(서버 /v1/auth/{provider}) */
-export type SignInProvider = 'google' | 'apple' | 'discord';
 
 // 세션을 바꾸는 요청(refresh·로그인·로그아웃)은 같은 브라우저의 모든 탭에서 하나씩 돈다.
 // refresh token은 쓸 때마다 바뀌어서, 두 요청이 같은 쿠키로 동시에 가면 늦은 쪽이 401을 받고 쿠키를 지운다.
