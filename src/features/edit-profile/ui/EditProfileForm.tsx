@@ -48,7 +48,11 @@ export function EditProfileForm({
 }: {
   id: string;
   profile: MyProfile;
-  onSubmit: (patch: (latest: MyProfile) => ProfilePatch) => void;
+  /** onSaved는 저장에 성공했을 때 부른다: 보낸 값이 새 기준이 된다(폼을 새로 그리지 않아 초점 · 키보드가 남는다) */
+  onSubmit: (
+    patch: (latest: MyProfile) => ProfilePatch,
+    onSaved: () => void,
+  ) => void;
   /** 적용하기가 맡는 칸에 저장하지 않은 입력이 있는지(화면 아래 되돌리기 · 적용하기 막대, #65) */
   onUnsavedChange: (unsaved: boolean) => void;
   error: Error | null;
@@ -90,13 +94,17 @@ export function EditProfileForm({
     bio: bio.value,
     bioPublic: bio.public,
   };
-  const [initial] = useState(() => JSON.stringify([fields, contacts]));
-  const unsaved = JSON.stringify([fields, contacts]) !== initial;
+  const snapshot = JSON.stringify([fields, contacts]);
+  const [initial, setInitial] = useState(snapshot);
+  const unsaved = snapshot !== initial;
   useEffect(() => onUnsavedChange(unsaved), [unsaved, onUnsavedChange]);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    onSubmit((latest) => ({ ...fields, ...withContacts(latest, contacts) }));
+    onSubmit(
+      (latest) => ({ ...fields, ...withContacts(latest, contacts) }),
+      () => setInitial(snapshot),
+    );
   };
 
   return (

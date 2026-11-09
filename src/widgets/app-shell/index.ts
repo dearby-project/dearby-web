@@ -1,1 +1,6 @@
-export { AppShell, PendingScreens, type PendingScreen } from './ui/AppShell';
+export {
+  AppShell,
+  focusScreenTitle,
+  PendingScreens,
+  type PendingScreen,
+} from './ui/AppShell';

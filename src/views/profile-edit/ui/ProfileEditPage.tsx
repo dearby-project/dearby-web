@@ -14,7 +14,7 @@ import {
 } from '@/features/edit-profile';
 import { EditProjectList } from '@/features/edit-project';
 import { LoadError, LoadingRegion } from '@/shared/ui';
-import { AppShell } from '@/widgets/app-shell';
+import { AppShell, focusScreenTitle } from '@/widgets/app-shell';
 
 const FORM_ID = 'edit-profile';
 
@@ -25,8 +25,9 @@ const BAR_OUT = 200;
  * 프로필 수정(시안 ㉗-b, 로그인해야 열린다). 프로필이 없으면 내 프로필(만들기)로 보낸다.
  * 이름 · 직업 · 소개 · 이메일 · 전화(와 그 공개 스위치)를 바꾸면 디스코드처럼 탭 막대 위로 "변경 되돌리기" · "적용하기" 막대가 올라오고,
  * 바꾼 게 없으면 아무것도 없다(#65 사용자 결정). 막대는 탭 막대와 같은 유리 캡슐(디자인 시스템 ButtonGroup glass, 높이 64)이다.
- * 되돌리기는 확인 없이 마지막 저장 상태로, 적용하기는 저장하고 이 화면에 머문다("저장했어요" 토스트). 둘 다 폼을 저장된 값으로 새로 그려
- * 기준이 그 상태가 된다. 실패하면 폼 위 안내가 뜨고 막대는 남는다. 소셜 링크 · 링크 · 아래 프로젝트 묶음(시안 ㉙-u)은 시트로 바로 저장된다.
+ * 되돌리기는 확인 없이 폼을 저장된 값으로 새로 그리고, 적용하기는 저장하고 이 화면에 머문다("저장했어요" 토스트). 적용하기는 보낸 값을
+ * 새 기준으로 삼고 폼을 새로 그리지 않아, 입력 칸에서 Enter로 저장해도 초점과 키보드가 남는다. 막대의 두 버튼은 누르면 막대가 사라지기 전에
+ * 초점을 화면 제목으로 옮긴다. 실패하면 폼 위 안내가 뜨고 막대는 남는다. 소셜 링크 · 링크 · 아래 프로젝트 묶음(시안 ㉙-u)은 시트로 바로 저장된다.
  * 불러오는 동안은 수정 폼 스켈레톤을 그린다
  */
 export function ProfileEditPage() {
@@ -45,10 +46,6 @@ export function ProfileEditPage() {
     const timer = setTimeout(() => setBar(false), BAR_OUT);
     return () => clearTimeout(timer);
   }, [unsaved]);
-  const restart = () => {
-    update.reset();
-    setRevision((current) => current + 1);
-  };
 
   useEffect(() => {
     if (missing) router.replace('/profile');
@@ -73,7 +70,11 @@ export function ProfileEditPage() {
               variant="plain"
               className="rounded-full"
               disabled={update.isPending}
-              onClick={restart}
+              onClick={() => {
+                focusScreenTitle();
+                update.reset();
+                setRevision((current) => current + 1);
+              }}
             >
               변경 되돌리기
             </Button>
@@ -82,6 +83,7 @@ export function ProfileEditPage() {
               form={FORM_ID}
               className="flex-1 rounded-full"
               disabled={update.isPending}
+              onClick={focusScreenTitle}
             >
               적용하기
             </Button>
@@ -98,11 +100,11 @@ export function ProfileEditPage() {
               profile={profile}
               error={update.error}
               onUnsavedChange={setUnsaved}
-              onSubmit={(patch) =>
+              onSubmit={(patch, onSaved) =>
                 update.mutate(patch, {
                   onSuccess: () => {
+                    onSaved();
                     toast('저장했어요');
-                    restart();
                   },
                 })
               }

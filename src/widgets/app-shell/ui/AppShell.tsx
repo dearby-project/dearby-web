@@ -41,6 +41,17 @@ export const PendingScreens = createContext<
 const PENDING_DELAY = 100;
 
 /**
+ * 화면 제목(머리의 h1)으로 초점을 옮긴다. 누른 버튼이 곧 사라질 때(프로필 수정 막대의 적용하기 · 되돌리기, #65)
+ * 초점이 body로 떨어지지 않게 한다. 제목은 Tab 순서에 넣지 않는다(tabIndex -1)
+ */
+export function focusScreenTitle() {
+  const title = document.querySelector<HTMLElement>('[data-screen-header] h1');
+  if (!title) return;
+  title.tabIndex = -1;
+  title.focus();
+}
+
+/**
  * 웹 셸: 모든 폭에서 화면 머리와 내용을 가운데 한 열(최대 680, 안쪽 좌우 24)로 두고, 탭 막대는 아래 가운데에 떠 있다.
  * 막대는 시안 .tabs(아래 24, 좌우 18, 높이 64)를 따르고 넓은 화면에서는 440까지만 넓힌다(디자인 시스템 FloatingBar 폭).
  * 스크롤은 페이지(문서) 전체가 하고 화면 머리는 위에 붙는다. 내용이 그 아래로 지나갈 때를 위해 시안 상단 바(.mtop)의 배경을 늘 깔아 둔다
@@ -93,7 +104,10 @@ export function AppShell({
     <div
       className={`flex min-h-dvh flex-col [:root:has(&)]:scroll-pb-(--content-bottom) [:root:has(&)]:[--bar-bottom:max(24px,env(safe-area-inset-bottom))] ${floating && !pending ? '[:root:has(&)]:[--content-bottom:calc(var(--bar-bottom)+172px)]' : '[:root:has(&)]:[--content-bottom:calc(var(--bar-bottom)+96px)]'}`}
     >
-      <div className="sticky top-0 z-20 mx-auto w-full max-w-[680px] bg-background/82 backdrop-blur-[16px] dark:bg-transparent dark:bg-linear-to-b dark:from-background dark:from-78% dark:to-transparent dark:backdrop-blur-none">
+      <div
+        data-screen-header
+        className="sticky top-0 z-20 mx-auto w-full max-w-[680px] bg-background/82 backdrop-blur-[16px] dark:bg-transparent dark:bg-linear-to-b dark:from-background dark:from-78% dark:to-transparent dark:backdrop-blur-none"
+      >
         <TopBar
           title={pending ? pending.title : title}
           right={
