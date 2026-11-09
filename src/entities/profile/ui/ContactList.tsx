@@ -9,7 +9,11 @@ import type { Contact } from '../model/types';
 function DiscordName({ name }: { name: string }) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
-    await navigator.clipboard.writeText(name);
+    try {
+      await navigator.clipboard.writeText(name);
+    } catch {
+      return; // 권한이 없으면 이름이 보이는 그대로 둔다
+    }
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
