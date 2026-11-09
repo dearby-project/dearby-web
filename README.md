@@ -38,7 +38,7 @@ npm run dev                   # http://localhost:3000
 | 이름 | 기본값 | 설명 |
 | --- | --- | --- |
 | `API_ORIGIN` | `http://localhost:8080` | API 서버 주소(`/v1` 앞까지) |
-| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | 없음 | 구글 웹 OAuth 클라이언트 id(공개 값). 비우면 구글 버튼을 숨긴다 |
+| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | 없음 | 구글 웹 OAuth 클라이언트 id(공개 값). 비우면 구글 버튼과 One Tap을 쓰지 않는다 |
 | `NEXT_PUBLIC_APPLE_SERVICES_ID` | 없음 | 애플 Services ID(공개 값, Apple JS의 clientId). 비우면 애플 버튼을 숨긴다 |
 | `NEXT_PUBLIC_DISCORD_CLIENT_ID` | 없음 | 디스코드 앱 Client ID(공개 값). 비우면 디스코드 버튼을 숨긴다 |
 | `NEXT_PUBLIC_GITHUB_CLIENT_ID` | 없음 | GitHub OAuth 앱 Client ID(공개 값). 프로필 수정의 GitHub 연결에 쓰고, 비우면 연결 버튼을 숨긴다(아래 "GitHub 연결") |
@@ -90,7 +90,7 @@ src/
 | 제공자 | 흐름 | 웹 주소 |
 | --- | --- | --- |
 | 애플 | Sign in with Apple JS 팝업. 시트를 열 때마다 `POST /v1/auth/apple/nonce`로 nonce를 받아 `AppleID.auth.init`에 그대로 넣고, 받은 identity token · code와 첫 허락 때의 이름을 `{idToken, nonce, code, displayName}`으로 보낸다. 버튼은 Apple JS가 그린다 | 없음 |
-| 구글 | Google Identity Services 버튼(팝업). 시트를 열 때마다 `POST /v1/auth/google/nonce`로 nonce를 받아 넣고, 받은 ID 토큰을 `{idToken, nonce}`로 보낸다. 버튼은 GIS가 그린다 | 없음 |
+| 구글 | Google Identity Services 버튼(팝업)과 One Tap(아래 "구글 One Tap"). `POST /v1/auth/google/nonce`로 받은 nonce로 GIS를 설정하고, 받은 ID 토큰을 `{idToken, nonce}`로 보낸다. 버튼은 GIS가 그린다 | 없음 |
 | 디스코드 | PKCE. 웹이 verifier · state를 만들어 디스코드 인가 화면으로 보내고, 돌아오면 state를 확인한 뒤 `{code, codeVerifier, redirectUri}` | `/auth/discord/callback` |
 
 - 애플 · 구글 버튼은 각 회사 스크립트가 그려서 브랜드 규칙(로고 · 글자 비율 · 문구)을 지킵니다. 셋 모두 높이 40 캡슐 · 같은 폭이고, 다크에서는 애플 흰 버튼 · 구글 `filled_black`으로 다시 그립니다. 디스코드 버튼은 디스코드 로고(바꾸지 않음)와 Blurple(#5865F2)로 직접 그립니다.
@@ -98,6 +98,19 @@ src/
 - 디스코드는 떠나기 전에 verifier · state와 돌아갈 화면을 `sessionStorage`(그 탭에만 남는다)에 두고, 콜백 페이지가 한 번 꺼내 씁니다. 로그인하면 떠났던 화면(메뉴에서 열었으면 가려던 화면)으로 갑니다.
 - 서버가 그 제공자를 꺼 두면(503 `PROVIDER_DISABLED`) 버튼을 숨깁니다. 클라이언트 id 환경 변수가 비어 있어도 숨깁니다.
 - 로그인 응답의 `roles`에 `DELETED`가 있으면 탈퇴 계정 안내와 로그아웃만 보입니다. 복구 흐름은 서버의 탈퇴 보관 결정(dearby-server #22) 뒤에 붙입니다.
+
+### 구글 One Tap
+
+로그인하지 않았으면 홈(`/`)에서, 그리고 로그인 시트를 열 때 구글 One Tap(`google.accounts.id.prompt`)을 띄웁니다(`features/auth/model/google.ts`, `LoginModal`).
+
+- GIS `initialize`는 페이지에 하나라(다시 부르면 마지막 설정만 남는다) 버튼과 One Tap이 같은 설정 · 콜백 · nonce를 씁니다. nonce(10분, 한 번만)는 증표를 받으면 바로, 9분이 지나도 버리고, 쓸 곳(홈 · 시트)이 있으면 새로 받아 다시 `initialize`합니다. 그러면 버튼은 다시 그리고 One Tap은 다시 띄웁니다.
+- 받은 증표는 버튼이든 One Tap이든 같은 길로 로그인합니다. 로그인하면 시트를 닫고 가려던 화면으로 갑니다. 시트가 닫힌 홈에서 실패하거나 탈퇴 계정이면 시트를 열어 알립니다.
+- 자동 로그인(`auto_select`)은 끕니다. 그래서 로그아웃할 때 `disableAutoSelect`도 부르지 않습니다.
+- 닫으면 Google의 쿨다운을 따릅니다. FedCM이 아닐 때는 연달아 닫은 횟수에 따라 2시간 · 하루 · 일주일 · 4주 동안 띄우지 않고, FedCM(Chrome)은 브라우저가 기간을 정합니다. 구글로 로그인하면 풀리고, Chrome은 주소창의 자물쇠에서 권한을 재설정해 풀 수 있습니다.
+- Chrome은 One Tap을 FedCM으로 브라우저가 그립니다(위치 · 크기를 바꿀 수 없다). `use_fedcm_for_prompt`는 Google 문서에 deprecated · 무시로 적혀 있어 넣지 않습니다. 버튼은 지금처럼 FedCM 없는 팝업입니다(`use_fedcm_for_button`을 켜지 않음).
+- Safari · Firefox · iOS Chrome(ITP 브라우저)을 위해 `itp_support`를 켭니다. 이 브라우저들은 환영 화면에서 계속을 누르면 팝업이 열리는 다른 모양이고, 자동 로그인과 `context`(제목 문구)가 없습니다.
+- 구글 세션이 없는 브라우저에서는 뜨지 않지만 nonce는 받습니다. 로그인하지 않은 방문자가 홈에 오면 nonce 요청이 하나씩 늘어납니다.
+- One Tap도 Google 콘솔의 승인된 JavaScript 원본에서만 뜹니다(아래 "제공자 설정"). CSP를 걸게 되면 Google 문서대로 `https://accounts.google.com/gsi/`를 `connect-src` · `frame-src`에 넣어야 FedCM One Tap이 뜹니다.
 
 ### 토큰 보관(BFF)
 
