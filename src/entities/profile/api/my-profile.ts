@@ -21,13 +21,16 @@ function useMyProfileKey() {
   return ['profile', 'me', userId] as const;
 }
 
-/** 내 프로필. 아직 만들지 않았으면 404 PROFILE_NOT_FOUND 오류다(isProfileMissing) */
-export function useMyProfile() {
+/**
+ * 내 프로필. 아직 만들지 않았으면 404 PROFILE_NOT_FOUND 오류다(isProfileMissing).
+ * enabled가 false면 부르지 않는다(화면 밖에서 필요할 때만 확인하는 곳, 처음 로그인 모달)
+ */
+export function useMyProfile({ enabled = true }: { enabled?: boolean } = {}) {
   const queryKey = useMyProfileKey();
   return useQuery({
     queryKey,
     queryFn: () => authorizedFetch<MyProfile>('/v1/profiles/me'),
-    enabled: queryKey[2] !== null,
+    enabled: enabled && queryKey[2] !== null,
   });
 }
 
