@@ -90,6 +90,33 @@ export function useChangeGitHub() {
   });
 }
 
+/**
+ * 디스코드 연락처의 공개 여부 바꾸기(PATCH /v1/contacts/discord). 디스코드는 입력하지 않고 연결한 계정에서 가져와
+ * 고치기의 contacts로 바꿀 수 없어 따로 부르고 바로 저장된다. 연결은 디스코드 화면을 다녀오는 흐름이라 features에 있다.
+ */
+export function useSetDiscordPublic() {
+  const queryKey = useMyProfileKey();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (isPublic: boolean) =>
+      authorizedFetch<MyProfile['contacts'][number]>('/v1/contacts/discord', {
+        method: 'PATCH',
+        body: { public: isPublic },
+      }),
+    onSuccess: (discord) =>
+      queryClient.setQueryData<MyProfile>(
+        queryKey,
+        (profile) =>
+          profile && {
+            ...profile,
+            contacts: profile.contacts.map((contact) =>
+              contact.type === 'discord' ? discord : contact,
+            ),
+          },
+      ),
+  });
+}
+
 /** 핸들 확인 결과: 비어 있음·확인 중·쓸 수 있음·쓸 수 없는 까닭·확인 실패 */
 export type HandleCheck =
   'empty' | 'checking' | 'available' | HandleProblem | 'failed';
