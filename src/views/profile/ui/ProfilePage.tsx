@@ -32,8 +32,18 @@ export function ProfilePage() {
       title="내 프로필"
       actions={
         profile && (
-          <Button asChild variant="outline" size="sm" icon="edit">
-            <Link href="/profile/edit">수정</Link>
+          // 360보다 좁으면 "수정" 글자를 화면 읽기에만 남기고 32 동그라미 연필 버튼으로(#52, 프로젝트 화면과 같다).
+          // 글자 버튼은 머리 오른쪽이 187이라 약 329부터 제목이 한 줄이고, 아이콘만이면 약 289부터라 양쪽 모두 30쯤 여유가 있다
+          <Button
+            asChild
+            variant="outline"
+            size="sm"
+            icon="edit"
+            className="max-[360px]:w-8 max-[360px]:px-0"
+          >
+            <Link href="/profile/edit">
+              <span className="max-[360px]:sr-only">수정</span>
+            </Link>
           </Button>
         )
       }

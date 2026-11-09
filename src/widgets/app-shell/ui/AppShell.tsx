@@ -28,6 +28,7 @@ const PATHS: Record<NavKey, string | null> = {
  * title은 화면 제목이고 홈만 글자 로고(Wordmark)를 넘긴다.
  * 화면 머리 오른쪽 끝은 모든 화면에서 같은 고정 자리다(AuthAction: 로그인했으면 설정 · 알림, 아니면 로그인).
  * actions는 그 왼쪽의 화면 액션(수정·완료)이고 사이에 구분선을 둔다(시안 ㉗-a). active가 없으면(다른 사람 프로필·알림) 고른 메뉴가 없다.
+ * 화면 액션은 버튼 하나까지다. 둘 이상이면 버튼을 모두 빼고 ⋯ 버튼 하나의 드롭다운(디자인 시스템 DropdownMenu)에 넣는다(#52 사용자 결정, 아직 그런 화면 없음).
  */
 export function AppShell({
   active,
