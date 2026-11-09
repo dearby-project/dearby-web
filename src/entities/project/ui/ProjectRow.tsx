@@ -6,6 +6,7 @@ import {
   AvatarRoot,
   Icon,
   Text,
+  TextSkeleton,
 } from '@dearby/design-system';
 import type { Project } from '../model/types';
 
@@ -72,6 +73,16 @@ export function ProjectRow({ project }: { project: Project }) {
           {repositories}
         </Text>
       )}
+    </div>
+  );
+}
+
+/** 불러오는 동안의 프로젝트 행(ProjectRow와 같은 높이·간격). 있을 때만인 앱 아이콘·저장소 수는 뺀다 */
+export function ProjectRowSkeleton() {
+  return (
+    <div aria-hidden className="flex flex-col py-3">
+      <TextSkeleton variant="innerTitle" className="w-40" />
+      <TextSkeleton variant="caption" className="w-28" />
     </div>
   );
 }

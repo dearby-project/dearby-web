@@ -14,6 +14,7 @@ import {
   ListRow,
   Text,
   Textarea,
+  TextSkeleton,
 } from '@dearby/design-system';
 import {
   contactLabel,
@@ -29,7 +30,7 @@ import { errorMessage } from '@/shared/api';
 import { DiscordRow } from './DiscordRow';
 import { GitHubRow } from './GitHubRow';
 import { HandleSheet } from './HandleSheet';
-import { EntryRow, PublicSwitch, Row, type Entry } from './rows';
+import { EntryRow, PublicSwitch, Row, RowSkeleton, type Entry } from './rows';
 
 type EnteredType = (typeof ENTERED_SOCIAL_LINKS)[number];
 type ContactType = (typeof ENTERED_CONTACTS)[number];
@@ -375,5 +376,26 @@ export function EditProfileForm({
         current={profile.handle}
       />
     </>
+  );
+}
+
+/** 불러오는 동안의 프로필 수정(EditProfileForm과 같은 묶음): 핸들 한 줄, 기본 세 줄, 연락처 네 줄. 화면 아래 묶음은 첫 화면 밖이라 뺀다 */
+export function EditProfileFormSkeleton() {
+  return (
+    <div aria-hidden className="flex flex-col gap-6 pt-2">
+      <TextSkeleton variant="caption" className="w-48 px-1" />
+      {[1, 3, 4].map((rows, group) => (
+        <div key={group} className="flex flex-col gap-1.5">
+          {group > 0 && (
+            <TextSkeleton variant="caption" className="w-14 px-4" />
+          )}
+          <FieldGroup>
+            {Array.from({ length: rows }, (_, i) => (
+              <RowSkeleton key={i} />
+            ))}
+          </FieldGroup>
+        </div>
+      ))}
+    </div>
   );
 }
