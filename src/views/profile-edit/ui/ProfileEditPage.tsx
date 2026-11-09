@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Button } from '@dearby/design-system';
+import { Button, ButtonGroup, toast } from '@dearby/design-system';
 import {
   isProfileMissing,
   useMyProfile,
@@ -18,11 +18,15 @@ import { AppShell } from '@/widgets/app-shell';
 
 const FORM_ID = 'edit-profile';
 
+/** 막대가 내려가는 시간(ms). 이 동안은 막대를 그대로 두었다가 뺀다 */
+const BAR_OUT = 200;
+
 /**
- * 프로필 수정(시안 ㉗-b, 로그인해야 열린다): 탭 막대 위에 떠 있는 완료로 저장하고 내 프로필로 돌아간다. 프로필이 없으면 내 프로필(만들기)로 보낸다.
- * 완료는 iOS 아래 검색창처럼 막대와 같은 폭의 민트 채움 캡슐이다(#55 사용자 결정). 디자인 시스템 Button mint에 고정 CTA 크기 lg(52 · 17/600, 시안 .cta),
- * 모양은 시안 .cta와 막대처럼 캡슐이다.
- * 아래 프로젝트 묶음(시안 ㉙-u)은 시트로 만들고 고치며 완료와 따로 바로 저장된다.
+ * 프로필 수정(시안 ㉗-b, 로그인해야 열린다). 프로필이 없으면 내 프로필(만들기)로 보낸다.
+ * 이름 · 직업 · 소개 · 이메일 · 전화(와 그 공개 스위치)를 바꾸면 디스코드처럼 탭 막대 위로 "변경 되돌리기" · "적용하기" 막대가 올라오고,
+ * 바꾼 게 없으면 아무것도 없다(#65 사용자 결정). 막대는 탭 막대와 같은 유리 캡슐(디자인 시스템 ButtonGroup glass, 높이 64)이다.
+ * 되돌리기는 확인 없이 마지막 저장 상태로, 적용하기는 저장하고 이 화면에 머문다("저장했어요" 토스트). 둘 다 폼을 저장된 값으로 새로 그려
+ * 기준이 그 상태가 된다. 실패하면 폼 위 안내가 뜨고 막대는 남는다. 소셜 링크 · 링크 · 아래 프로젝트 묶음(시안 ㉙-u)은 시트로 바로 저장된다.
  * 불러오는 동안은 수정 폼 스켈레톤을 그린다
  */
 export function ProfileEditPage() {
@@ -30,6 +34,21 @@ export function ProfileEditPage() {
   const { data: profile, error, refetch } = useMyProfile();
   const update = useUpdateProfile();
   const missing = isProfileMissing(error);
+  const [unsaved, setUnsaved] = useState(false);
+  const [revision, setRevision] = useState(0);
+  // 막대를 그리는지. 바꾼 게 생기면 바로 그리고, 없어지면 내려가는 움직임이 끝난 뒤 뺀다(그때 내용 아래 여백도 원래대로).
+  // 처음 들어왔을 때는 그리지 않는다
+  const [bar, setBar] = useState(false);
+  if (unsaved && !bar) setBar(true);
+  useEffect(() => {
+    if (unsaved) return;
+    const timer = setTimeout(() => setBar(false), BAR_OUT);
+    return () => clearTimeout(timer);
+  }, [unsaved]);
+  const restart = () => {
+    update.reset();
+    setRevision((current) => current + 1);
+  };
 
   useEffect(() => {
     if (missing) router.replace('/profile');
@@ -40,18 +59,33 @@ export function ProfileEditPage() {
       active="profile"
       title="프로필 수정"
       floating={
-        profile && (
-          <Button
-            type="submit"
-            form={FORM_ID}
-            variant="mint"
-            size="lg"
-            block
-            className="rounded-full"
-            disabled={update.isPending}
+        profile &&
+        bar && (
+          // 올라올 때(starting)와 내려갈 때(closed) 짧게 움직이고, 동작 줄이기면 움직이지 않는다. 내려가는 동안은 누를 수 없다(inert)
+          <ButtonGroup
+            variant="glass"
+            data-state={unsaved ? 'open' : 'closed'}
+            inert={!unsaved}
+            className="h-16 w-full gap-2 px-2 transition-[translate,opacity] duration-200 ease-out-soft starting:translate-y-4 starting:opacity-0 data-[state=closed]:translate-y-4 data-[state=closed]:opacity-0 motion-reduce:transition-none"
           >
-            완료
-          </Button>
+            <Button
+              type="button"
+              variant="plain"
+              className="rounded-full"
+              disabled={update.isPending}
+              onClick={restart}
+            >
+              변경 되돌리기
+            </Button>
+            <Button
+              type="submit"
+              form={FORM_ID}
+              className="flex-1 rounded-full"
+              disabled={update.isPending}
+            >
+              적용하기
+            </Button>
+          </ButtonGroup>
         )
       }
     >
@@ -59,12 +93,17 @@ export function ProfileEditPage() {
         {profile ? (
           <>
             <EditProfileForm
+              key={revision}
               id={FORM_ID}
               profile={profile}
               error={update.error}
+              onUnsavedChange={setUnsaved}
               onSubmit={(patch) =>
                 update.mutate(patch, {
-                  onSuccess: () => router.push('/profile'),
+                  onSuccess: () => {
+                    toast('저장했어요');
+                    restart();
+                  },
                 })
               }
             />

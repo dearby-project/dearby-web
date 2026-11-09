@@ -36,18 +36,21 @@ type ContactRow = keyof typeof CONTACT_INPUTS;
 /**
  * 프로필 수정(시안 ㉗-b 중 서버에 있는 항목): 핸들(누르면 바꾸기 시트) · 이름·직업·소개 · 연락처(이메일·전화) · 소셜 링크 · 링크.
  * 이름·핸들 밖의 항목은 공개를 켜고 끈다(새로 넣은 항목은 꺼진 채 시작한다). 사진 바꾸기는 업로드가 생긴 뒤 붙인다.
- * 소셜 링크 묶음(Instagram · 디스코드 포함) · 링크 묶음은 시트와 줄 스위치로 바로 저장된다(#61). 나머지는 탭 막대 위에 떠 있는 완료
- * (form 속성으로 이 폼을 보낸다)가 저장한다. 연락처는 배열 통째라 완료는 보내는 순간의 캐시에 있는 Instagram을 함께 보낸다.
+ * 소셜 링크 묶음(Instagram · 디스코드 포함) · 링크 묶음은 시트와 줄 스위치로 바로 저장된다(#61). 나머지는 바꾸면 탭 막대 위로 올라오는 적용하기
+ * (form 속성으로 이 폼을 보낸다)가 저장한다. 연락처는 배열 통째라 적용하기는 보내는 순간의 캐시에 있는 Instagram을 함께 보낸다.
  */
 export function EditProfileForm({
   id,
   profile,
   onSubmit,
+  onUnsavedChange,
   error,
 }: {
   id: string;
   profile: MyProfile;
   onSubmit: (patch: (latest: MyProfile) => ProfilePatch) => void;
+  /** 적용하기가 맡는 칸에 저장하지 않은 입력이 있는지(화면 아래 되돌리기 · 적용하기 막대, #65) */
+  onUnsavedChange: (unsaved: boolean) => void;
   error: Error | null;
 }) {
   const [name, setName] = useState(profile.name);
@@ -74,12 +77,12 @@ export function EditProfileForm({
   const [handleOpen, setHandleOpen] = useState(false);
   const topRef = useRef<HTMLDivElement>(null);
 
-  // 저장하지 못하면 맨 위 안내가 보이게 올린다(완료는 늘 아래에 떠 있어 아래로 내려간 채 누를 수 있다)
+  // 저장하지 못하면 맨 위 안내가 보이게 올린다(적용하기 막대는 아래에 떠 있어 아래로 내려간 채 누를 수 있다)
   useEffect(() => {
     if (error) topRef.current?.scrollIntoView({ block: 'nearest' });
   }, [error]);
 
-  // 완료가 맡는 칸. 처음과 다르면 저장하지 않은 입력이 있는 것이다(GitHub·디스코드 연결로 떠나기 전에 확인한다)
+  // 적용하기가 맡는 칸. 처음과 다르면 저장하지 않은 입력이 있는 것이다(GitHub·디스코드 연결로 떠나기 전에 확인한다)
   const fields: ProfilePatch = {
     name: name.trim(),
     job: job.value,
@@ -89,6 +92,7 @@ export function EditProfileForm({
   };
   const [initial] = useState(() => JSON.stringify([fields, contacts]));
   const unsaved = JSON.stringify([fields, contacts]) !== initial;
+  useEffect(() => onUnsavedChange(unsaved), [unsaved, onUnsavedChange]);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();

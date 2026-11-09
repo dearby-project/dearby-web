@@ -46,13 +46,13 @@ const PENDING_DELAY = 100;
  * 스크롤은 페이지(문서) 전체가 하고 화면 머리는 위에 붙는다. 내용이 그 아래로 지나갈 때를 위해 시안 상단 바(.mtop)의 배경을 늘 깔아 둔다
  * (맨 위에서는 바탕과 같아 보이지 않는다). 라이트는 바탕 .82에 흐림 16, 다크는 흐림 없이 바탕색이 78%부터 투명해지는 그러데이션.
  * 막대 아래 위치(--bar-bottom)는 24와 iOS 아래 안전 영역 중 큰 값이다. 내용은 막대 뒤로 지나가며, 마지막 줄이 가리지 않게
- * 막대 위로 32를 더 띄운다(안전 영역이 없으면 시안 .home의 아래 여백 120). 떠 있는 버튼이 있으면 그 높이와 간격(52 + 12)만큼 더 띄운다.
+ * 막대 위로 32를 더 띄운다(안전 영역이 없으면 시안 .home의 아래 여백 120). 떠 있는 막대가 있으면 그 높이와 간격(64 + 12)만큼 더 띄운다.
  * 명함·내 프로필은 로그인하지 않았으면 이동하지 않고 로그인 시트를 연다.
  * title은 화면 제목이고 홈만 글자 로고(Wordmark)를 넘긴다.
  * 화면 머리 오른쪽 끝은 모든 화면에서 같은 고정 자리다(AuthAction: 로그인했으면 설정 · 알림, 아니면 로그인).
  * actions는 그 왼쪽의 화면 액션(수정)이고 사이에 구분선을 둔다(시안 ㉗-a). active가 없으면(다른 사람 프로필·알림) 고른 메뉴가 없다.
  * 화면 액션은 버튼 하나까지다. 둘 이상이면 버튼을 모두 빼고 ⋯ 버튼 하나의 드롭다운(디자인 시스템 DropdownMenu)에 넣는다(#52 사용자 결정, 아직 그런 화면 없음).
- * 편집을 마치는 완료는 머리가 아니라 floating이다: 탭 막대 위 12에 막대와 같은 폭으로 떠 있다(iOS 아래 검색창처럼, #55 사용자 결정).
+ * 화면의 저장은 머리가 아니라 floating이다: 탭 막대 위 12에 막대와 같은 폭으로 떠 있다(프로필 수정의 변경 되돌리기 · 적용하기 막대, #65).
  * 미리 받지 못한 화면으로 가는 동안(가는 중인 주소가 PENDING_DELAY보다 오래 남으면)은 이전 화면에 멈춰 있지 않고 도착 화면의 제목 · 탭 · 스켈레톤을 그린다.
  * Suspense 대체 화면(loading.tsx)은 React가 한 번 보이면 300ms를 붙잡아 쓰지 않는다(#50).
  */
@@ -106,7 +106,7 @@ export function AppShell({
         />
       </div>
       <main
-        className={`mx-auto flex w-full max-w-[680px] flex-1 flex-col px-6 ${floating && !pending ? 'pb-[calc(var(--bar-bottom)+160px)]' : 'pb-[calc(var(--bar-bottom)+96px)]'}`}
+        className={`mx-auto flex w-full max-w-[680px] flex-1 flex-col px-6 ${floating && !pending ? 'pb-[calc(var(--bar-bottom)+172px)]' : 'pb-[calc(var(--bar-bottom)+96px)]'}`}
       >
         {pending && <LoadingRegion loading>{pending.skeleton}</LoadingRegion>}
         {/* 가는 동안 지금 화면은 숨기기만 한다(입력 같은 상태가 남게 내리지 않는다) */}
