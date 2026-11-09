@@ -24,7 +24,7 @@ export function GoogleButton({
   const parentRef = useRef<HTMLDivElement>(null);
   // 로그인 버튼은 로그인하지 않았을 때만 nonce를 받는다(로그인한 뒤 시트가 닫히는 동안 새로 받지 않게)
   const signedOut = useSession((state) => state.status === 'signedOut');
-  const ready = useGoogleReady(onCredential ? true : signedOut, onUnavailable);
+  const ready = useGoogleReady(!!onCredential || signedOut, onUnavailable);
   const dark = useIsDark();
 
   useEffect(
