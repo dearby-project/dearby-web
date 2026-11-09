@@ -55,10 +55,10 @@ src/
   views/      화면. FSD의 pages 계층이며 Next의 pages와 겹치지 않게 views라 부른다
   widgets/    여러 화면이 쓰는 큰 덩어리(app-shell: 사이드바와 화면 머리)
   features/   사용자 행동(theme-mode: 화면 모드 고르기, auth: 로그인 시트와 제공자 흐름,
-              create-profile: 프로필 만들기, edit-profile: 프로필 수정과 핸들 바꾸기)
+              create-profile: 프로필 만들기, edit-profile: 프로필 수정과 핸들 바꾸기 · GitHub 연결)
   entities/   업무 개체(session: 로그인 상태와 refresh·로그인·로그아웃·토큰 붙인 API 호출,
               profile: 프로필 API·핸들 규칙·링크 주소·프로필 머리, project: 내 프로젝트와 행)
-  shared/     공용(api: fetch 감싼 함수·API 주소·오류 문장, lib: 미디어 쿼리,
+  shared/     공용(api: fetch 감싼 함수·API 주소·오류 문장, lib: 미디어 쿼리·PKCE 값,
               ui: 제공자 로고·반응형 시트·불러오기 오류)
 ```
 
