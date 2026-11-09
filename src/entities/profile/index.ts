@@ -19,6 +19,7 @@ export {
   SOCIAL_KINDS,
   socialKindIcon,
   socialKindLabel,
+  socialKindPrefix,
   socialLinkLabel,
   socialLinkPrefix,
   usernameFromUrl,

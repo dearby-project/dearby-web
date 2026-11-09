@@ -1,0 +1,394 @@
+'use client';
+
+import { useState, type FormEvent } from 'react';
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  FieldGroup,
+  Icon,
+  ItemGroup,
+  ListRow,
+  Sheet,
+  Text,
+} from '@dearby/design-system';
+import { useMyIdentities, useUnlinkIdentity } from '@/entities/identity';
+import {
+  socialKindIcon,
+  socialKindLabel,
+  socialKindPrefix,
+  useChangeGitHub,
+  useUpdateProfile,
+  type MyProfile,
+  type SocialKind,
+} from '@/entities/profile';
+import { ApiError, errorMessage } from '@/shared/api';
+import { AdaptiveSheetContent, ConfirmSheet } from '@/shared/ui';
+import { DISCORD, GITHUB, startConnect } from '../model/connect';
+import {
+  withContacts,
+  withSocialLinks,
+  type EnteredSocialLink,
+  type Entry,
+} from '../model/patch';
+import { EntryRow } from './rows';
+
+/** 디스코드가 유일한 로그인 수단일 때의 알림(설정 › 계정의 연결된 로그인과 같은 뜻) */
+export const LAST_SIGN_IN_MESSAGE =
+  '디스코드가 유일한 로그인 수단이라 끊을 수 없어요. 설정 › 계정에서 다른 로그인 수단을 먼저 연결해 주세요';
+
+/**
+ * 소셜 링크 시트(#61, 좁으면 바텀시트, 넓으면 대화상자). kind가 없으면 추가: 아직 넣지 않은 종류(added 밖)를 고르고,
+ * 입력 종류는 사용자 이름(주소 앞부분 표시, 주소를 붙여 넣으면 이름만 남긴다) · 공개 → 추가, GitHub · 디스코드는 연결 흐름(저장하지 않은 입력이 있으면 한 번 묻는다).
+ * kind가 있으면 그 종류 고치기: 입력 종류는 저장 · 지우기, GitHub · 디스코드는 연결 끊기. 저장은 바로 되고(그 배열만 보낸다) 완료와 따로다
+ */
+export function SocialLinkSheet({
+  open,
+  onOpenChange,
+  kind,
+  profile,
+  choices,
+  unsaved,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  kind: SocialKind | null;
+  profile: MyProfile;
+  /** 추가에서 고를 수 있는 종류(아직 넣지 않았고 넣을 수 있는 것) */
+  choices: SocialKind[];
+  unsaved: boolean;
+}) {
+  const [chosen, setChosen] = useState(kind);
+  const close = () => onOpenChange(false);
+  const label = chosen && socialKindLabel(chosen);
+  const title = kind
+    ? `${label} 수정`
+    : chosen
+      ? `${label} 추가`
+      : '소셜 링크 추가';
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <AdaptiveSheetContent title={title}>
+        {!chosen ? (
+          <KindChoice
+            choices={choices}
+            unsaved={unsaved}
+            onChoose={setChosen}
+          />
+        ) : chosen === 'github' || chosen === 'discord' ? (
+          <Connected kind={chosen} profile={profile} onDone={close} />
+        ) : (
+          <EntryForm
+            kind={chosen}
+            profile={profile}
+            editing={kind !== null}
+            onDone={close}
+            onBack={kind ? undefined : () => setChosen(null)}
+          />
+        )}
+      </AdaptiveSheetContent>
+    </Sheet>
+  );
+}
+
+/** 추가에서 종류 고르기: 로고 · 이름 줄. 연결 종류를 고르면 그 서비스 화면으로 떠난다 */
+function KindChoice({
+  choices,
+  unsaved,
+  onChoose,
+}: {
+  choices: SocialKind[];
+  unsaved: boolean;
+  onChoose: (kind: SocialKind) => void;
+}) {
+  // 묻는 시트가 닫히는 동안에도 제목이 남게 고른 종류와 열림을 따로 둔다
+  const [leaving, setLeaving] = useState<'github' | 'discord'>('github');
+  const [asking, setAsking] = useState(false);
+  const connect = (kind: 'github' | 'discord') =>
+    void startConnect(kind === 'github' ? GITHUB : DISCORD);
+  return (
+    <div className="pt-2">
+      <ItemGroup>
+        {choices.map((kind) => {
+          const linked = kind === 'github' || kind === 'discord';
+          return (
+            <ListRow
+              key={kind}
+              media={
+                <Icon
+                  name={socialKindIcon(kind) ?? 'link'}
+                  className="size-[22px]"
+                />
+              }
+              title={socialKindLabel(kind)}
+              trailing={
+                <>
+                  {linked && '연결'}
+                  <Icon name="chevronRight" className="size-4" />
+                </>
+              }
+              onClick={() =>
+                !linked
+                  ? onChoose(kind)
+                  : unsaved
+                    ? (setLeaving(kind), setAsking(true))
+                    : connect(kind)
+              }
+            />
+          );
+        })}
+      </ItemGroup>
+      <ConfirmSheet
+        open={asking}
+        onOpenChange={setAsking}
+        title={`${socialKindLabel(leaving)} 연결`}
+        message="저장하지 않은 내용이 사라져요"
+        action="저장하지 않고 연결"
+        variant="destructive"
+        onConfirm={() => connect(leaving)}
+      />
+    </div>
+  );
+}
+
+/** 입력 종류(사용자 이름 · Notion 페이지 주소): 값 · 공개, 추가 또는 저장 · 지우기 */
+function EntryForm({
+  kind,
+  profile,
+  editing,
+  onDone,
+  onBack,
+}: {
+  kind: EnteredSocialLink | 'instagram';
+  profile: MyProfile;
+  editing: boolean;
+  onDone: () => void;
+  onBack?: () => void;
+}) {
+  const [entry, setEntry] = useState<Entry>(() => {
+    if (kind === 'instagram') {
+      const saved = profile.contacts.find((contact) => contact.type === kind);
+      return { value: saved?.value ?? '', public: saved?.public ?? false };
+    }
+    const saved = profile.socialLinks.find((link) => link.type === kind);
+    const value = kind === 'notion' ? saved?.url : saved?.username;
+    return { value: value ?? '', public: saved?.public ?? false };
+  });
+  const [confirming, setConfirming] = useState(false);
+  const save = useUpdateProfile();
+  const label = socialKindLabel(kind);
+  const prefix = socialKindPrefix(kind);
+
+  // 그 종류만 바꾼 배열 본문(Instagram은 연락처, 나머지는 소셜 링크). null이면 뺀다
+  const body = (next: Entry | null) => (latest: MyProfile) =>
+    kind === 'instagram'
+      ? withContacts(latest, { instagram: next })
+      : withSocialLinks(latest, { [kind]: next });
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    save.mutate(body(entry), { onSuccess: onDone });
+  };
+
+  return (
+    <>
+      <form onSubmit={submit} className="flex flex-col gap-4 pt-2">
+        <FieldGroup>
+          <EntryRow
+            id={`sheet-${kind}`}
+            label={label}
+            prefix={prefix}
+            entry={entry}
+            onChange={setEntry}
+            placeholder={prefix ? '사용자 이름' : '페이지 주소'}
+            inputMode={prefix ? undefined : 'url'}
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            autoFocus
+          />
+        </FieldGroup>
+        {save.error && (
+          <Text variant="caption" tone="destructive" role="alert">
+            {errorMessage(save.error, '저장하지 못했어요. 다시 시도해 주세요')}
+          </Text>
+        )}
+        <Button
+          type="submit"
+          size="lg"
+          block
+          disabled={!entry.value.trim() || save.isPending}
+        >
+          {editing ? '저장' : '추가'}
+        </Button>
+      </form>
+      {onBack && (
+        <Button
+          type="button"
+          variant="ghost"
+          block
+          className="mt-3"
+          onClick={onBack}
+        >
+          다른 서비스 고르기
+        </Button>
+      )}
+      {editing && (
+        <>
+          <Button
+            type="button"
+            variant="destructive"
+            block
+            className="mt-5"
+            onClick={() => setConfirming(true)}
+          >
+            {label} 지우기
+          </Button>
+          <ConfirmSheet
+            open={confirming}
+            onOpenChange={setConfirming}
+            title={`${label} 지우기`}
+            message="프로필에서 빠져요. 다시 넣을 수 있어요"
+            action="지우기"
+            variant="destructive"
+            pending={save.isPending}
+            onConfirm={() =>
+              save.mutate(body(null), {
+                onSuccess: () => {
+                  setConfirming(false);
+                  onDone();
+                },
+              })
+            }
+          />
+        </>
+      )}
+    </>
+  );
+}
+
+/**
+ * 연결한 GitHub · 디스코드: 이름과 연결 끊기. GitHub는 소셜 링크만 끊는다(DELETE /v1/social-links/github).
+ * 디스코드는 로그인 수단 해제와 같아서(DELETE /v1/identities/discord) 유일한 로그인 수단이면 끊지 않고 알린다:
+ * 연결된 로그인을 먼저 보고, 다른 탭에서 바뀌어 서버가 409 LAST_SIGN_IN_METHOD를 주어도 같은 알림이다. 이미 끊겼으면(404) 닫는다
+ */
+function Connected({
+  kind,
+  profile,
+  onDone,
+}: {
+  kind: 'github' | 'discord';
+  profile: MyProfile;
+  onDone: () => void;
+}) {
+  const [confirming, setConfirming] = useState(false);
+  const [blocked, setBlocked] = useState(false);
+  const github = useChangeGitHub();
+  const unlink = useUnlinkIdentity();
+  const { data: identities } = useMyIdentities();
+  const label = socialKindLabel(kind);
+  const name =
+    kind === 'github'
+      ? `${socialKindPrefix(kind)}${profile.socialLinks.find((link) => link.type === kind)?.username ?? ''}`
+      : (profile.contacts.find((contact) => contact.type === kind)?.value ??
+        '');
+  const pending = github.isPending || unlink.isPending;
+  // 유일한 로그인 수단(409)은 알림으로, 이미 끊김(404)은 닫기로 처리하니 시트에 적지 않는다
+  const unlinkError =
+    unlink.error && !isLast(unlink.error) && !isGone(unlink.error)
+      ? unlink.error
+      : null;
+  const error = github.error ?? unlinkError;
+
+  const finish = () => {
+    setConfirming(false);
+    onDone();
+  };
+  const disconnect = () => {
+    if (kind === 'github') return github.mutate(null, { onSuccess: finish });
+    unlink.mutate('discord', {
+      onSuccess: finish,
+      onError: (e) => {
+        if (isLast(e)) {
+          setConfirming(false);
+          setBlocked(true);
+        } else if (isGone(e)) finish();
+      },
+    });
+  };
+
+  return (
+    <div className="flex flex-col gap-4 pt-2">
+      <ItemGroup>
+        <ListRow
+          media={
+            <Icon
+              name={socialKindIcon(kind) ?? 'link'}
+              className="size-[22px]"
+            />
+          }
+          title={label}
+          subtitle={name}
+        />
+      </ItemGroup>
+      <Button
+        type="button"
+        variant="destructive"
+        block
+        onClick={() =>
+          kind === 'discord' &&
+          identities?.length === 1 &&
+          identities[0].provider === 'discord'
+            ? setBlocked(true)
+            : setConfirming(true)
+        }
+      >
+        연결 끊기
+      </Button>
+      <ConfirmSheet
+        open={confirming}
+        onOpenChange={setConfirming}
+        title={`${label} 연결 끊기`}
+        message={
+          kind === 'github'
+            ? '프로필에서 GitHub가 빠져요. 다시 연결할 수 있어요'
+            : '디스코드로 로그인할 수 없게 되고 프로필에서도 빠져요. 다시 연결할 수 있어요'
+        }
+        action="끊기"
+        variant="destructive"
+        pending={pending}
+        error={
+          error
+            ? errorMessage(error, '끊지 못했어요. 다시 시도해 주세요')
+            : undefined
+        }
+        onConfirm={disconnect}
+      />
+      <Dialog open={blocked} onOpenChange={setBlocked}>
+        <DialogContent
+          showClose={false}
+          className="w-[320px] max-w-[calc(100vw-32px)]"
+        >
+          <DialogHeader>
+            <DialogTitle>디스코드 연결을 끊을 수 없어요</DialogTitle>
+            <DialogDescription>{LAST_SIGN_IN_MESSAGE}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" block onClick={() => setBlocked(false)}>
+              확인
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+const isLast = (error: unknown) =>
+  error instanceof ApiError && error.code === 'LAST_SIGN_IN_METHOD';
+const isGone = (error: unknown) =>
+  error instanceof ApiError && error.status === 404;

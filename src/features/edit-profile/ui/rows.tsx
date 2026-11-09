@@ -2,6 +2,7 @@
 
 import type { ComponentProps, ReactNode } from 'react';
 import {
+  cn,
   Field,
   FieldContent,
   FieldLabel,
@@ -10,9 +11,17 @@ import {
   Text,
 } from '@dearby/design-system';
 import { usernameFromUrl } from '@/entities/profile';
+import type { Entry } from '../model/patch';
 
-/** 입력 한 칸의 값과 공개 여부 */
-export type Entry = { value: string; public: boolean };
+/**
+ * 묶음 제목 줄(FieldLegend) 오른쪽, 스위치 열(51) 바로 위의 "공개" 한 번(#58). 스위치마다 "이메일 공개" 같은 이름이 있어 화면 읽기에서는 뺀다.
+ * edit면 스위치 뒤에 연필 버튼(40 + 간격 8)이 있는 묶음(소셜 링크 · 링크, #61)이라 그만큼 왼쪽에 둔다
+ */
+export const publicHead = (edit?: boolean) => (
+  <span aria-hidden className={cn('w-[51px] text-center', edit && 'mr-12')}>
+    공개
+  </span>
+);
 
 /**
  * 공개 스위치: 켠 항목은 교환 전 프로필(비로그인 포함)에 보인다. 보이는 "공개"는 묶음 제목 줄 오른쪽에 한 번만 두고(#58),

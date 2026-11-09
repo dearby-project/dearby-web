@@ -8,7 +8,7 @@ import type {
   SocialLink,
   SocialLinkType,
 } from '../model/types';
-import { contactHref, contactLabel } from './contact';
+import { contactHref, contactLabel, INSTAGRAM_PREFIX } from './contact';
 
 // 소셜 링크 종류마다 이름, 웹이 붙이는 주소 앞부분(서버 docs/api/profile.md "소셜 링크"), 링크 아이콘 줄의 로고와 말풍선.
 // Notion은 받은 페이지 주소를 그대로 쓴다. Notion·Behance는 로고를 쓰지 않아 링크 아이콘이다(디자인 시스템 #23).
@@ -130,6 +130,14 @@ export const socialKindLabel = (kind: SocialKind) =>
   kind === 'instagram' || kind === 'discord'
     ? contactLabel(kind)
     : socialLinkLabel(kind);
+
+/** 입력 칸 앞에 보이는 주소 앞부분(Instagram은 instagram.com/). 디스코드 · Notion은 없다 */
+export const socialKindPrefix = (kind: SocialKind) =>
+  kind === 'instagram'
+    ? INSTAGRAM_PREFIX
+    : kind === 'discord'
+      ? undefined
+      : socialLinkPrefix(kind);
 
 /** 종류의 로고. 없으면 undefined(링크 아이콘으로 보인다). 아이콘 줄 · 프로필 수정의 줄 · 시트 · 추가 줄이 모두 이것을 본다 */
 export const socialKindIcon = (kind: SocialKind) =>

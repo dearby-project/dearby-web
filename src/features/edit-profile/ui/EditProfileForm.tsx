@@ -17,65 +17,32 @@ import {
 } from '@dearby/design-system';
 import {
   contactLabel,
-  ENTERED_CONTACTS,
-  ENTERED_SOCIAL_LINKS,
-  INSTAGRAM_PREFIX,
-  socialLinkLabel,
-  socialLinkPrefix,
   type MyProfile,
   type ProfilePatch,
 } from '@/entities/profile';
 import { errorMessage } from '@/shared/api';
-import { DiscordRow } from './DiscordRow';
-import { GitHubRow } from './GitHubRow';
+import { withContacts, withScheme, type Entry } from '../model/patch';
 import { HandleSheet } from './HandleSheet';
-import { EntryRow, PublicSwitch, Row, type Entry } from './rows';
+import { EntryRow, PublicSwitch, publicHead, Row } from './rows';
+import { SocialLinkGroup } from './SocialLinkGroup';
 
-type EnteredType = (typeof ENTERED_SOCIAL_LINKS)[number];
-type ContactType = (typeof ENTERED_CONTACTS)[number];
 type LinkEntry = MyProfile['links'][number];
 
-// 화면의 묶음 줄 순서(#57 사용자 결정 "둘 다 아이콘으로"). Instagram은 API에서는 연락처(contacts)지만 화면에서는
-// 사용자 이름을 입력하는 소셜 링크라 소셜 링크 묶음에서 사용자 이름 종류의 끝, 페이지 주소를 받는 Notion 앞에 둔다.
-// 입력 종류 목록에서 만들어 소셜 링크 종류가 늘어도 빠지지 않는다. 연결하는 줄(GitHub · 디스코드)은 그 묶음 맨 위다. 연락처 묶음은 이메일 · 전화만
-const SOCIAL_ROWS = [
-  ...ENTERED_SOCIAL_LINKS.filter((type) => type !== 'notion'),
-  'instagram',
-  'notion',
-] as const;
-const CONTACT_ROWS = ['email', 'phone'] as const;
-
-// 묶음 제목 줄 오른쪽, 스위치 열(51) 바로 위의 "공개" 한 번(#58). 스위치마다 "이메일 공개" 같은 이름이 있어 화면 읽기에서는 뺀다
-const publicHead = (
-  <span aria-hidden className="w-[51px] text-center">
-    공개
-  </span>
-);
-
-// 연락처 입력 칸: 휴대전화 키보드와 자동 완성을 종류에 맞춘다
+// 연락처 묶음은 이메일 · 전화(Instagram · 디스코드는 소셜 링크 묶음, #57). 휴대전화 키보드와 자동 완성을 종류에 맞춘다
 const CONTACT_INPUTS = {
   email: { type: 'email', autoComplete: 'email', placeholder: '이메일 주소' },
   phone: { type: 'tel', autoComplete: 'tel', placeholder: '전화번호' },
-  instagram: {
-    autoComplete: 'off',
-    autoCapitalize: 'none',
-    spellCheck: false,
-    placeholder: '사용자 이름',
-  },
 } as const;
+type ContactRow = keyof typeof CONTACT_INPUTS;
 
 /** 링크는 5개까지(서버 규칙) */
 const MAX_LINKS = 5;
 
-/** 시안은 notion.so/…처럼 스킴 없이 보여 주지만 서버는 스킴을 붙여 주지 않아 https://를 붙여 보낸다 */
-const withScheme = (url: string) =>
-  !url || /^[a-z][a-z\d+.-]*:\/\//i.test(url) ? url : `https://${url}`;
-
 /**
- * 프로필 수정(시안 ㉗-b 중 서버에 있는 항목): 핸들(누르면 바꾸기 시트) · 이름·직업·소개 · 연락처 · 소셜 링크 · 링크.
+ * 프로필 수정(시안 ㉗-b 중 서버에 있는 항목): 핸들(누르면 바꾸기 시트) · 이름·직업·소개 · 연락처(이메일·전화) · 소셜 링크 · 링크.
  * 이름·핸들 밖의 항목은 공개를 켜고 끈다(새로 넣은 항목은 꺼진 채 시작한다). 사진 바꾸기는 업로드가 생긴 뒤 붙인다.
- * GitHub·디스코드 줄(연결·공개 등)은 따로 바로 저장된다. 나머지 저장은 탭 막대 위에 떠 있는 완료(form 속성으로 이 폼을 보낸다)가 하고,
- * 소셜 링크·링크·연락처는 통째로 바뀌므로 바꾸지 않은 항목도 지금 공개 여부와 함께 보낸다.
+ * 소셜 링크 묶음(Instagram · 디스코드 포함)은 시트와 줄 스위치로 바로 저장된다(#61). 나머지는 탭 막대 위에 떠 있는 완료
+ * (form 속성으로 이 폼을 보낸다)가 저장한다. 연락처는 배열 통째라 완료는 보내는 순간의 캐시에 있는 Instagram을 함께 보낸다.
  */
 export function EditProfileForm({
   id,
@@ -85,7 +52,7 @@ export function EditProfileForm({
 }: {
   id: string;
   profile: MyProfile;
-  onSubmit: (patch: ProfilePatch) => void;
+  onSubmit: (patch: (latest: MyProfile) => ProfilePatch) => void;
   error: Error | null;
 }) {
   const [name, setName] = useState(profile.name);
@@ -97,27 +64,17 @@ export function EditProfileForm({
     value: profile.bio ?? '',
     public: profile.bioPublic,
   });
-  const [social, setSocial] = useState(
-    () =>
-      Object.fromEntries(
-        ENTERED_SOCIAL_LINKS.map((type) => {
-          const link = profile.socialLinks.find((item) => item.type === type);
-          const value = type === 'notion' ? link?.url : link?.username;
-          return [type, { value: value ?? '', public: link?.public ?? false }];
-        }),
-      ) as Record<EnteredType, Entry>,
-  );
   const [contacts, setContacts] = useState(
     () =>
       Object.fromEntries(
-        ENTERED_CONTACTS.map((type) => {
+        (Object.keys(CONTACT_INPUTS) as ContactRow[]).map((type) => {
           const contact = profile.contacts.find((item) => item.type === type);
           return [
             type,
             { value: contact?.value ?? '', public: contact?.public ?? false },
           ];
         }),
-      ) as Record<ContactType, Entry>,
+      ) as Record<ContactRow, Entry>,
   );
   const [links, setLinks] = useState(profile.links);
   const [handleOpen, setHandleOpen] = useState(false);
@@ -133,24 +90,13 @@ export function EditProfileForm({
       current.map((link, i) => (i === index ? { ...link, ...change } : link)),
     );
 
-  // 완료로 보낼 본문. 처음 본문과 다르면 저장하지 않은 입력이 있는 것이다(GitHub·디스코드 연결 전에 확인한다)
-  const patch: ProfilePatch = {
+  // 완료가 맡는 칸. 처음과 다르면 저장하지 않은 입력이 있는 것이다(GitHub·디스코드 연결로 떠나기 전에 확인한다)
+  const fields: ProfilePatch = {
     name: name.trim(),
     job: job.value,
     jobPublic: job.public,
     bio: bio.value,
     bioPublic: bio.public,
-    socialLinks: ENTERED_SOCIAL_LINKS.filter((type) =>
-      social[type].value.trim(),
-    ).map((type) => {
-      const value = social[type].value.trim();
-      return {
-        type,
-        username: type === 'notion' ? null : value,
-        url: type === 'notion' ? value : null,
-        public: social[type].public,
-      };
-    }),
     links: links
       .filter((link) => link.url.trim() || link.title?.trim())
       .map((link) => ({
@@ -158,50 +104,13 @@ export function EditProfileForm({
         title: link.title?.trim() || null,
         public: link.public,
       })),
-    contacts: ENTERED_CONTACTS.filter((type) =>
-      contacts[type].value.trim(),
-    ).map((type) => ({
-      type,
-      value: contacts[type].value.trim(),
-      public: contacts[type].public,
-    })),
   };
-  const [initialPatch] = useState(() => JSON.stringify(patch));
-  const unsaved = JSON.stringify(patch) !== initialPatch;
-
-  // 입력 줄 하나(연락처는 contacts, 소셜 링크는 socialLinks 상태에 넣는다. 저장 본문도 API대로 그 둘로 나뉜다)
-  const contactRow = (type: ContactType) => (
-    <EntryRow
-      key={type}
-      id={`contact-${type}`}
-      label={contactLabel(type)}
-      prefix={type === 'instagram' ? INSTAGRAM_PREFIX : undefined}
-      entry={contacts[type]}
-      onChange={(entry) => setContacts({ ...contacts, [type]: entry })}
-      {...CONTACT_INPUTS[type]}
-    />
-  );
-  const socialRow = (type: EnteredType) => {
-    const prefix = socialLinkPrefix(type);
-    return (
-      <EntryRow
-        key={type}
-        id={`social-${type}`}
-        label={socialLinkLabel(type)}
-        prefix={prefix}
-        entry={social[type]}
-        onChange={(entry) => setSocial({ ...social, [type]: entry })}
-        placeholder={prefix ? '사용자 이름' : '페이지 주소'}
-        inputMode={prefix ? undefined : 'url'}
-        autoCapitalize="none"
-        spellCheck={false}
-      />
-    );
-  };
+  const [initial] = useState(() => JSON.stringify([fields, contacts]));
+  const unsaved = JSON.stringify([fields, contacts]) !== initial;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    onSubmit(patch);
+    onSubmit((latest) => ({ ...fields, ...withContacts(latest, contacts) }));
   };
 
   return (
@@ -239,7 +148,7 @@ export function EditProfileForm({
         {/* fieldset은 기본 최소 폭이 내용 폭이라 긴 줄(연결한 GitHub 이름 · 공개 · 끊기 등)이 화면 밖으로 넘친다(프로젝트 시트와 같다) */}
         <FieldSet className="min-w-0">
           <FieldLegend className="flex w-full justify-between">
-            기본{publicHead}
+            기본{publicHead()}
           </FieldLegend>
           <FieldGroup>
             <Field>
@@ -297,37 +206,30 @@ export function EditProfileForm({
 
         <FieldSet className="min-w-0">
           <FieldLegend className="flex w-full justify-between">
-            연락처{publicHead}
-          </FieldLegend>
-          <FieldGroup>{CONTACT_ROWS.map(contactRow)}</FieldGroup>
-        </FieldSet>
-
-        <FieldSet className="min-w-0">
-          <FieldLegend className="flex w-full justify-between">
-            소셜 링크{publicHead}
+            연락처{publicHead()}
           </FieldLegend>
           <FieldGroup>
-            <GitHubRow
-              github={profile.socialLinks.find(
-                (link) => link.type === 'github',
-              )}
-              unsaved={unsaved}
-            />
-            <DiscordRow
-              discord={profile.contacts.find(
-                (contact) => contact.type === 'discord',
-              )}
-              unsaved={unsaved}
-            />
-            {SOCIAL_ROWS.map((type) =>
-              type === 'instagram' ? contactRow(type) : socialRow(type),
-            )}
+            {(Object.keys(CONTACT_INPUTS) as ContactRow[]).map((type) => (
+              <EntryRow
+                key={type}
+                id={`contact-${type}`}
+                label={contactLabel(type)}
+                entry={contacts[type]}
+                onChange={(entry) =>
+                  setContacts({ ...contacts, [type]: entry })
+                }
+                {...CONTACT_INPUTS[type]}
+              />
+            ))}
           </FieldGroup>
         </FieldSet>
-
+      </form>
+      {/* 소셜 링크는 시트로 바로 저장한다. 시트의 폼 제출이 React 트리를 따라 위 폼까지 올라오지 않게 폼 밖에 둔다 */}
+      <div className="mt-6 flex flex-col gap-6">
+        <SocialLinkGroup profile={profile} unsaved={unsaved} />
         <FieldSet className="min-w-0">
           <FieldLegend className="flex w-full justify-between">
-            링크{links.length > 0 && publicHead}
+            링크{links.length > 0 && publicHead()}
           </FieldLegend>
           {links.length > 0 && (
             <FieldGroup>
@@ -396,7 +298,7 @@ export function EditProfileForm({
             </Button>
           )}
         </FieldSet>
-      </form>
+      </div>
       {/* 시트의 폼 제출이 React 트리를 따라 이 폼까지 올라오지 않게 폼 밖에 둔다 */}
       <HandleSheet
         open={handleOpen}

@@ -65,6 +65,27 @@ export function withContacts(
   return { contacts: [...kept, ...changed] };
 }
 
+/** 저장된 입력 종류 소셜 링크 · Instagram의 공개 여부만 바꾼 본문(줄의 공개 스위치). 보내는 순간의 값을 그대로 둔다 */
+export function withSocialPublic(
+  profile: MyProfile,
+  kind: EnteredSocialLink | 'instagram',
+  isPublic: boolean,
+): ProfilePatch {
+  if (kind === 'instagram') {
+    const saved = profile.contacts.find((contact) => contact.type === kind);
+    return withContacts(
+      profile,
+      saved ? { instagram: { value: saved.value, public: isPublic } } : {},
+    );
+  }
+  const saved = profile.socialLinks.find((link) => link.type === kind);
+  const value = (kind === 'notion' ? saved?.url : saved?.username) ?? '';
+  return withSocialLinks(
+    profile,
+    saved ? { [kind]: { value, public: isPublic } } : {},
+  );
+}
+
 /** 링크 하나(넣는 값) */
 export type LinkEntry = ProfileLink & { public: boolean };
 
