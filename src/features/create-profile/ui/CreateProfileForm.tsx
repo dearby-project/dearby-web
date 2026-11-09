@@ -28,7 +28,7 @@ export function CreateProfileForm() {
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (ready) create.mutate({ handle, name: name.trim() });
+    create.mutate({ handle, name: name.trim() });
   };
 
   return (

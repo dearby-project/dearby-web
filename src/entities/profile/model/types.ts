@@ -36,19 +36,7 @@ export type MyProfile = Omit<PublicProfile, 'socialLinks' | 'links'> & {
 };
 
 /** 고치기(PATCH /v1/profiles/me) 본문. 보낸 칸만 바뀌고 socialLinks·links는 통째로 바뀐다 */
-export type ProfilePatch = Partial<
-  Pick<
-    MyProfile,
-    | 'handle'
-    | 'name'
-    | 'job'
-    | 'jobPublic'
-    | 'bio'
-    | 'bioPublic'
-    | 'socialLinks'
-    | 'links'
-  >
->;
+export type ProfilePatch = Partial<Omit<MyProfile, 'joinedAt'>>;
 
 /** 핸들을 쓸 수 없는 까닭(저장할 때 오류 응답의 code와 같은 값) */
 export type HandleProblem =

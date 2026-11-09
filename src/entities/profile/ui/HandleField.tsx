@@ -8,11 +8,13 @@ import {
   Text,
 } from '@dearby/design-system';
 import type { HandleCheck } from '../api/my-profile';
-import { HANDLE_HINT, HANDLE_PROBLEM_MESSAGE } from '../lib/handle';
+import { HANDLE_HINT } from '../lib/handle';
 
-// 아래 안내를 빨강으로 바꾸는 결과와 그 문장
+// 아래 안내를 빨강으로 바꾸는 결과와 그 문장(형식이 틀리면 형식 안내를 빨강으로)
 const PROBLEM: Partial<Record<HandleCheck, string>> = {
-  ...HANDLE_PROBLEM_MESSAGE,
+  HANDLE_INVALID: HANDLE_HINT,
+  HANDLE_RESERVED: '쓸 수 없는 핸들이에요',
+  HANDLE_TAKEN: '이미 쓰고 있는 핸들이에요',
   failed: '확인하지 못했어요. 잠시 뒤 다시 입력해 주세요',
 };
 

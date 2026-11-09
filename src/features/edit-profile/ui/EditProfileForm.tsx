@@ -35,7 +35,7 @@ import { HandleSheet } from './HandleSheet';
 
 type EnteredType = (typeof ENTERED_SOCIAL_LINKS)[number];
 type Entry = { value: string; public: boolean };
-type LinkEntry = { url: string; title: string; public: boolean };
+type LinkEntry = MyProfile['links'][number];
 
 /** 링크는 5개까지(서버 규칙) */
 const MAX_LINKS = 5;
@@ -114,13 +114,7 @@ export function EditProfileForm({
         }),
       ) as Record<EnteredType, Entry>,
   );
-  const [links, setLinks] = useState<LinkEntry[]>(() =>
-    profile.links.map((link) => ({
-      url: link.url,
-      title: link.title ?? '',
-      public: link.public,
-    })),
-  );
+  const [links, setLinks] = useState(profile.links);
   const [handleOpen, setHandleOpen] = useState(false);
   const topRef = useRef<HTMLDivElement>(null);
 
@@ -154,10 +148,10 @@ export function EditProfileForm({
         };
       }),
       links: links
-        .filter((link) => link.url.trim() || link.title.trim())
+        .filter((link) => link.url.trim() || link.title?.trim())
         .map((link) => ({
           url: withScheme(link.url.trim()),
-          title: link.title.trim() || null,
+          title: link.title?.trim() || null,
           public: link.public,
         })),
     });
@@ -341,7 +335,7 @@ export function EditProfileForm({
                     spellCheck={false}
                   />
                   <Input
-                    value={link.title}
+                    value={link.title ?? ''}
                     onChange={(event) =>
                       setLink(index, { title: event.target.value })
                     }
@@ -361,7 +355,7 @@ export function EditProfileForm({
               icon="add"
               className="self-start"
               onClick={() =>
-                setLinks([...links, { url: '', title: '', public: false }])
+                setLinks([...links, { url: '', title: null, public: false }])
               }
             >
               링크 추가
