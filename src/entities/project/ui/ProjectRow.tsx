@@ -1,38 +1,25 @@
 'use client';
 
-import {
-  AvatarFallback,
-  AvatarImage,
-  AvatarRoot,
-  Icon,
-  Text,
-  TextSkeleton,
-} from '@dearby/design-system';
+import Link from 'next/link';
+import { Icon, Text, TextSkeleton } from '@dearby/design-system';
+import { period } from '../lib/label';
 import type { Project } from '../model/types';
+import { AppIcon } from './RelatedAppRow';
 
-const month = (yearMonth: string) => {
-  const [year, value] = yearMonth.split('-').map(Number);
-  return { year, label: `${value}월` };
-};
-
-/** 작업 기간: 2025년 3월 ~ 진행 중, 같은 해면 끝의 연도를 뺀다(2025년 9월 ~ 11월) */
-function period(from: string, to: string | null) {
-  const start = month(from);
-  const startLabel = `${start.year}년 ${start.label}`;
-  if (!to) return `${startLabel} ~ 진행 중`;
-  if (to === from) return startLabel;
-  const end = month(to);
-  return `${startLabel} ~ ${end.year === start.year ? '' : `${end.year}년 `}${end.label}`;
-}
+/** 행 오른쪽에 보이는 관련 앱 아이콘 수(시안 ㉙-u0) */
+const MAX_APP_ICONS = 3;
 
 /**
- * 프로젝트 행(시안 ㉗-i3): 이름·작업 기간, 오른쪽에 관련 앱 아이콘(없으면 이름 첫 글자)과 GitHub 저장소 수.
- * 프로젝트 상세는 아직 없어 누를 수 없다.
+ * 프로젝트 행(시안 ㉙-u0): 이름·작업 기간, 오른쪽에 관련 앱 아이콘 3개까지(없으면 이름 첫 글자)와 GitHub 저장소 수.
+ * 누르면 프로젝트 상세로 간다.
  */
 export function ProjectRow({ project }: { project: Project }) {
   const repositories = project.gitHubRepositories.length;
   return (
-    <div className="flex items-center gap-2.5 py-3">
+    <Link
+      href={`/projects/${project.id}`}
+      className="flex items-center gap-2.5 py-3"
+    >
       <div className="flex min-w-0 flex-1 flex-col">
         <Text variant="innerTitle" truncate>
           {project.name}
@@ -43,22 +30,8 @@ export function ProjectRow({ project }: { project: Project }) {
       </div>
       {project.relatedApps.length > 0 && (
         <div className="flex gap-1">
-          {project.relatedApps.map((app) => (
-            <AvatarRoot
-              key={app.url}
-              className="size-[26px] shrink-0 overflow-hidden rounded-[7px]"
-            >
-              {app.iconUrl && (
-                <AvatarImage
-                  src={app.iconUrl}
-                  alt=""
-                  className="size-full object-cover"
-                />
-              )}
-              <AvatarFallback className="grid size-full place-items-center bg-accent-foreground text-[12px] font-bold text-white">
-                {Array.from(app.name ?? '')[0]}
-              </AvatarFallback>
-            </AvatarRoot>
+          {project.relatedApps.slice(0, MAX_APP_ICONS).map((app) => (
+            <AppIcon key={app.url} app={app} size="sm" />
           ))}
         </div>
       )}
@@ -67,13 +40,18 @@ export function ProjectRow({ project }: { project: Project }) {
           variant="caption"
           tone="muted"
           className="inline-flex items-center gap-0.5 [&_svg]:size-[13px]"
-          aria-label={`GitHub 저장소 ${repositories}개`}
         >
+          {/* 역할 없는 요소의 aria-label은 ARIA 1.2에서 금지라, 읽을 이름은 화면에 안 보이는 글자 한 덩이로 둔다 */}
           <Icon name="github" />
-          {repositories}
+          <span aria-hidden>{repositories}</span>
+          <span className="sr-only">GitHub 저장소 {repositories}개</span>
         </Text>
       )}
-    </div>
+      <Icon
+        name="chevronRight"
+        className="size-[13px] shrink-0 text-muted-foreground"
+      />
+    </Link>
   );
 }
 

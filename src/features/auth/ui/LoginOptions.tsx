@@ -2,20 +2,22 @@
 
 import { useState, type ReactNode } from 'react';
 import { Button, Text } from '@dearby/design-system';
-import { isDeletedAccount, useSession } from '@/entities/session';
 import { DiscordLogo } from '@/shared/ui';
 import {
   APPLE_SERVICES_ID,
   DISCORD_CLIENT_ID,
   GOOGLE_CLIENT_ID,
 } from '../config';
-import { appleDisplayName, type AppleSignInData } from '../lib/apple-id';
+import {
+  appleCredential,
+  isAppleCancel,
+  type AppleSignInData,
+} from '../lib/apple-id';
 import { isProviderDisabled, signInErrorMessage } from '../model/errors';
 import { useLoginModal } from '../model/login-modal';
 import { startDiscordSignIn } from '../model/redirect';
 import { signInWithCredential } from '../model/sign-in';
 import { AppleButton } from './AppleButton';
-import { DeletedAccountNotice } from './DeletedAccountNotice';
 import { GoogleButton } from './GoogleButton';
 
 type Provider = 'apple' | 'google' | 'discord';
@@ -34,26 +36,18 @@ const discordButton =
 
 // 클라이언트 id가 없는 제공자는 처음부터 뺀다
 const CONFIGURED = ORDER.filter((p) => CLIENT_IDS[p]);
-// 애플 팝업을 사용자가 닫거나 취소했을 때 오는 오류 코드
-const APPLE_CANCEL = new Set([
-  'popup_closed_by_user',
-  'user_cancelled_authorize',
-]);
 
 const setBusy = (busy: boolean) => useLoginModal.setState({ busy });
 const setError = (error: string | null) => useLoginModal.setState({ error });
 
 /** 로그인 시트 안: 애플·구글·디스코드 버튼. 꺼진 제공자(id 없음, 서버 503 PROVIDER_DISABLED)는 숨긴다. */
 export function LoginOptions() {
-  const user = useSession((state) => state.user);
   const busy = useLoginModal((state) => state.busy);
   const error = useLoginModal((state) => state.error);
   // 서버가 꺼 둔 제공자(503 PROVIDER_DISABLED)
   const [hidden, setHidden] = useState<ReadonlySet<Provider>>(new Set());
   // 애플 nonce는 한 번만 쓰므로 실패하면 버튼을 새로 그려 새 nonce를 받는다(구글은 model/google이 새로 받는다)
   const [appleRetry, setAppleRetry] = useState(0);
-
-  if (isDeletedAccount(user)) return <DeletedAccountNotice />;
 
   const hide = (provider: Provider) =>
     setHidden((prev) => new Set(prev).add(provider));
@@ -63,19 +57,17 @@ export function LoginOptions() {
   };
 
   const onApple = async (data: AppleSignInData, nonce: string) => {
-    const failure = await signInWithCredential('apple', {
-      idToken: data.authorization.id_token,
-      nonce,
-      code: data.authorization.code,
-      displayName: appleDisplayName(data.user),
-    });
+    const failure = await signInWithCredential(
+      'apple',
+      appleCredential(data, nonce),
+    );
     if (!failure) return;
     if (isProviderDisabled(failure)) hide('apple');
     setAppleRetry((prev) => prev + 1);
   };
 
   const onAppleFailure = (code: string) => {
-    if (!APPLE_CANCEL.has(code))
+    if (!isAppleCancel(code))
       setError('로그인하지 못했어요. 다시 시도해 주세요');
   };
 

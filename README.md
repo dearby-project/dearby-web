@@ -55,24 +55,25 @@ src/
   views/      화면. FSD의 pages 계층이며 Next의 pages와 겹치지 않게 views라 부른다
   widgets/    여러 화면이 쓰는 큰 덩어리(app-shell: 화면 머리·가운데 한 열·떠 있는 탭 막대)
   features/   사용자 행동(theme-mode: 화면 모드 고르기, auth: 로그인 시트와 제공자 흐름,
-              create-profile: 프로필 만들기, edit-profile: 프로필 수정과 핸들 바꾸기 · GitHub 연결)
+              create-profile: 프로필 만들기, edit-profile: 프로필 수정과 핸들 바꾸기 · GitHub 연결,
+              edit-project: 프로젝트 만들기 · 고치기 · 지우기 시트와 프로필 수정의 프로젝트 묶음)
   entities/   업무 개체(session: 로그인 상태와 refresh·로그인·로그아웃·토큰 붙인 API 호출,
-              profile: 프로필 API·핸들 규칙·링크 주소·프로필 머리, project: 내 프로젝트와 행)
+              profile: 프로필 API·핸들 규칙·링크 주소·프로필 머리, project: 프로젝트 API·행·상세)
   shared/     공용(api: fetch 감싼 함수·API 주소·오류 문장, lib: 미디어 쿼리·PKCE 값,
-              ui: 제공자 로고·반응형 시트·불러오기 오류)
+              ui: 제공자 로고·반응형 시트·확인 시트·불러오기 오류)
 ```
 
 - 계층은 아래로만 참조합니다: shared < entities < features < widgets < views < app. 위 계층을 `@/`로 부르면 ESLint가 막습니다. 같은 계층은 막지 않으며, 지금은 `entities/profile` · `entities/project`가 토큰 붙인 호출을 위해 `entities/session`을 부릅니다.
 - 조각마다 `index.ts`로 바깥에 쓸 것만 내보냅니다.
 - 부품 · 토큰 · 글꼴 · 다크 모드는 디자인 시스템 것을 그대로 씁니다. 웹에는 shadcn 부품(components.json)을 따로 두지 않습니다.
 - 디자인 시스템 컴포넌트는 서버 컴포넌트에서도 그릴 수 있지만, `TopBar.Title`처럼 점으로 꺼내는 부품은 `'use client'` 파일에서 조립합니다.
-- 웹 셸(`widgets/app-shell`, 2026-11-09 결정 #21): 사이드바 없이 모든 폭에서 화면 머리(`TopBar`)와 내용을 가운데 한 열(최대 680, 안쪽 좌우 24)로 두고, 탭 막대(디자인 시스템 `TabBar`)는 아래 가운데에 떠 있습니다. 막대는 시안 `.tabs` 값(아래 24 · 좌우 18 · 높이 64)이고 넓은 화면에서는 440까지만 넓힙니다(디자인 시스템 `FloatingBar` 폭). 스크롤은 페이지(문서) 전체가 하고(#27) 화면 머리는 위에 붙어 있습니다(sticky, 시안 상단 바의 배경: 라이트는 흰 .82 · blur 16, 다크는 흐림 없이 바탕색이 78%부터 투명해지는 그러데이션(#34)). 내용은 머리와 막대 뒤로 지나가고, 마지막 줄이 가리지 않게 아래 여백 120(시안 `.home`)을 둡니다. 초점 이동 · `scrollIntoView`로 올라온 요소가 머리 아래에 숨지 않게 `html`에 `scroll-padding-top: 76px`(`globals.css`)를 둡니다. 막대 아래 위치는 24와 iOS 아래 안전 영역 중 큰 값이고(`max(24px, env(safe-area-inset-bottom))`, `viewport-fit=cover`), 내용 아래 여백은 늘 막대 위로 32를 더 둡니다(#27). 페이지는 스크롤 · 폭 래퍼 없이 내용만 넘깁니다. 화면 머리 왼쪽은 화면 제목이고 홈만 글자 로고(디자인 시스템 `Wordmark`)입니다(#27). 오른쪽 끝에 다크 모드 토글, 그 왼쪽에 로그인, 화면 액션(수정 · 완료)은 구분선 왼쪽입니다.
-- 메뉴 주소: 홈 `/`, 명함 `/cards/mine`, 내 프로필 `/profile`(웹 시안 "주소 규칙"). 발견은 아직 화면이 없어 눌러도 그대로입니다. 메뉴 밖 주소는 프로필 수정 `/profile/edit`, 다른 사람 프로필 `/users/{핸들}`입니다(아래 "프로필").
+- 웹 셸(`widgets/app-shell`, 2026-11-09 결정 #21): 사이드바 없이 모든 폭에서 화면 머리(`TopBar`)와 내용을 가운데 한 열(최대 680, 안쪽 좌우 24)로 두고, 탭 막대(디자인 시스템 `TabBar`)는 아래 가운데에 떠 있습니다. 막대는 시안 `.tabs` 값(아래 24 · 좌우 18 · 높이 64)이고 넓은 화면에서는 440까지만 넓힙니다(디자인 시스템 `FloatingBar` 폭). 스크롤은 페이지(문서) 전체가 하고(#27) 화면 머리는 위에 붙어 있습니다(sticky, 시안 상단 바의 배경: 라이트는 흰 .82 · blur 16, 다크는 흐림 없이 바탕색이 78%부터 투명해지는 그러데이션(#34)). 내용은 머리와 막대 뒤로 지나가고, 마지막 줄이 가리지 않게 아래 여백 120(시안 `.home`)을 둡니다. 초점 이동 · `scrollIntoView`로 올라온 요소가 머리 아래에 숨지 않게 `html`에 `scroll-padding-top: 76px`(`globals.css`)를 둡니다. 막대 아래 위치는 24와 iOS 아래 안전 영역 중 큰 값이고(`max(24px, env(safe-area-inset-bottom))`, `viewport-fit=cover`), 내용 아래 여백은 늘 막대 위로 32를 더 둡니다(#27). 페이지는 스크롤 · 폭 래퍼 없이 내용만 넘깁니다. 화면 머리 왼쪽은 화면 제목이고 홈만 글자 로고(디자인 시스템 `Wordmark`)입니다(#27). 오른쪽 끝은 모든 화면에서 같은 고정 자리로(시안 ㉗-a), 로그인했으면 설정 · 알림(디자인 시스템 `GlassGroup`과 같은 유리 캡슐, 이름은 툴팁), 로그인하지 않았으면 로그인 버튼입니다(`features/auth`의 `AuthAction`). 화면 액션(수정 · 완료)은 그 왼쪽이고 사이에 구분선을 둡니다. 로그아웃은 설정 안에만 있고 화면 머리에 다크 토글은 두지 않습니다(#39 사용자 결정).
+- 메뉴 주소: 홈 `/`, 명함 `/cards/mine`, 내 프로필 `/profile`(웹 시안 "주소 규칙"). 발견은 아직 화면이 없어 눌러도 그대로입니다. 메뉴 밖 주소는 프로필 수정 `/profile/edit`, 다른 사람 프로필 `/users/{핸들}`(아래 "프로필"), 설정 `/settings` · 알림 `/notifications`(아래 "설정")입니다.
 
 ## 상태와 데이터
 
 - 화면 상태는 Zustand입니다.
-- 다크 모드(`features/theme-mode`): 처음에는 언제나 시스템 설정(`prefers-color-scheme`)을 따르고, 화면 머리의 토글을 누르면 지금 보이는 것의 반대로 바뀝니다. 누른 값은 메모리에만 둬서 같은 탭에서 페이지를 옮기는 동안만 남고, 새로 고치거나 다시 들어오면 다시 시스템을 따릅니다. 누르지 않은 동안에는 시스템 설정이 바뀌면 바로 따라갑니다. 문서 루트의 `.dk` 하나로 그리고, 첫 그림 전에 `<head>`의 짧은 스크립트가 시스템이 다크면 `.dk`를 붙여 깜빡임이 없습니다. 토글은 이름 "다크 모드"와 `aria-pressed`(다크일 때 true)로 상태를 알리고, 무엇으로 바뀌는지는 툴팁으로 보입니다.
+- 화면 모드(`features/theme-mode`): 시스템 · 라이트 · 다크 세 값이고 기본은 시스템(`prefers-color-scheme`)입니다. 바꾸는 곳은 설정 › 화면 모드의 세 칸뿐입니다(화면 머리 토글은 #39 사용자 결정으로 뺐다). 고른 값은 `localStorage`(`dearby-theme-mode`, 시스템이면 지움)에 두어 새로 고치거나 다시 들어와도 남고, 다른 탭에서 고르면(storage 이벤트) 따라갑니다. 시스템인 동안에는 시스템 설정이 바뀌면 바로 따라갑니다. 문서 루트의 `.dk` 하나로 그리고, 첫 그림 전에 `<head>`의 짧은 스크립트가 저장한 값(없으면 시스템)이 다크면 `.dk`를 붙여 깜빡임이 없습니다. 저장소를 읽지 못하는 브라우저는 시스템을 따르고 고른 값은 그 탭에서만 남습니다.
 - 서버 데이터는 TanStack Query입니다. `src/app/providers.tsx`의 `QueryClientProvider`가 앱을 감쌉니다.
 - API는 `shared/api`의 `apiFetch`로 부릅니다. 브라우저 전용이고, 실패하면 status, 서버가 준 안내 문장(detail), 경우를 나누는 `code`를 담은 `ApiError`를 던집니다. 화면에 보일 문장은 `errorMessage`(detail이 있으면 그것)로 고릅니다.
 - 로그인해야 하는 API는 `entities/session`의 `authorizedFetch`로 부릅니다. access token을 Bearer로 붙이고, 401이면 refresh한 뒤 한 번만 다시 보냅니다(access token은 1분). 함께 401을 받은 요청들은 먼저 refresh한 요청의 새 토큰을 씁니다.
@@ -84,8 +85,8 @@ src/
 애플 · 구글 · 디스코드 세 가지입니다(서버 [로그인 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/auth.md)). 로그인 시트는 화면에 하나(`LoginModal`)이고, 좁은 화면(768 미만)은 아래에서 올라오는 바텀시트, 넓은 화면은 가운데 대화상자입니다(디자인 시스템 `Sheet` · `Dialog`, 핸들 바꾸기 시트와 함께 `shared/ui`의 `AdaptiveSheetContent`). 버튼 순서 · 문구 · 크기는 `features/auth/ui/LoginOptions.tsx` 한곳에서 정합니다.
 
 - 화면 머리의 `로그인` 버튼이 시트를 엽니다.
-- 로그인해야 하는 화면(명함 · 내 프로필 · 프로필 수정, `features/auth/config.ts`의 `SIGNED_IN_ONLY`. 주소가 글자 그대로 같아야 막으니 새 화면은 여기에 더한다): 로그인하지 않았으면 탭 막대에서 눌러도 이동하지 않고 시트를 엽니다. 로그인하면 그 화면으로 이어 가고, 닫으면 지금 화면에 남습니다. 주소로 바로 열면 내용 대신 로그인 버튼만 두고 그 위에 시트를 띄웁니다. 로그인했는지는 `entities/session`의 상태 하나로 판단합니다.
-- 시트를 닫으면 연 버튼으로, 그 버튼이 없어졌으면(로그인하면 로그아웃 버튼으로 바뀐다) 화면 머리 버튼으로 포커스를 돌립니다.
+- 로그인해야 하는 화면(명함 · 내 프로필 · 프로필 수정, `features/auth/config.ts`의 `SIGNED_IN_ONLY`. 주소가 글자 그대로 같아야 막으니 새 화면은 여기에 더한다. 프로젝트 상세처럼 `/projects/` 아래 주소는 모두 막는다): 로그인하지 않았으면 탭 막대에서 눌러도 이동하지 않고 시트를 엽니다. 로그인하면 그 화면으로 이어 가고, 닫으면 지금 화면에 남습니다. 주소로 바로 열면 내용 대신 로그인 버튼만 두고 그 위에 시트를 띄웁니다. 로그인했는지는 `entities/session`의 상태 하나로 판단합니다.
+- 시트를 닫으면 연 버튼으로, 그 버튼이 없어졌으면(로그인하면 설정 링크로 바뀐다) 화면 머리 버튼으로 포커스를 돌립니다.
 
 | 제공자 | 흐름 | 웹 주소 |
 | --- | --- | --- |
@@ -97,7 +98,11 @@ src/
 - 애플 웹 방식(`apple-web`, 서버 콜백으로 돌아오는 흐름)은 Android 앱용이라 웹은 쓰지 않습니다.
 - 디스코드는 떠나기 전에 verifier · state와 돌아갈 화면을 `sessionStorage`(그 탭에만 남는다)에 두고, 콜백 페이지가 한 번 꺼내 씁니다. 로그인하면 떠났던 화면(메뉴에서 열었으면 가려던 화면)으로 갑니다.
 - 서버가 그 제공자를 꺼 두면(503 `PROVIDER_DISABLED`) 버튼을 숨깁니다. 클라이언트 id 환경 변수가 비어 있어도 숨깁니다.
-- 로그인 응답의 `roles`에 `DELETED`가 있으면 탈퇴 계정 안내와 로그아웃만 보입니다. 복구 흐름은 서버의 탈퇴 보관 결정(dearby-server #22) 뒤에 붙입니다.
+- 로그인 응답의 `roles`에 `DELETED`가 있으면(탈퇴하고 30일 안, 서버 로그인 API "탈퇴와 복구") 같은 시트가 제목 "계정 복구"로 바뀌어 복구할지 묻습니다(`RestoreOptions`, 시안에 없어 로그인 시트 모양을 따른다). 그동안 다른 API는 403이라 로그인하지 않은 것처럼 보입니다(화면 머리는 로그인 버튼, 로그인해야 하는 화면은 막힘).
+  - 복구하기(주 행동이라 청록 채움): `PATCH /v1/users/me {"deleted": false}` 뒤 BFF refresh로 원래 역할의 토큰을 받으면 로그인했을 때처럼 시트를 닫고 가려던 화면으로 갑니다. 닫히는 동안에는 복구 내용을 그대로 둡니다(로그인 버튼을 다시 그리지 않는다).
+  - 복구하지 않기(연결 해제라 빨강 글자): 이 세션을 연 제공자(아래 `dearby_provider`)의 연결만 `DELETE /v1/identities/{provider}`로 끊고(이미 끊겨 404여도) 로그아웃해 로그인 버튼으로 돌아갑니다. 같은 외부 계정으로 다시 로그인하면 새 계정이고, 남은 연결로 로그인하면 다시 이 시트가 뜹니다. 제공자를 모르면(이 쿠키를 두기 전의 로그인) 로그아웃만 둡니다.
+  - 409 `RESTORE_PERIOD_EXPIRED`(30일 지남) · `NO_SIGN_IN_METHOD`(연결이 모두 끊김)면 로그아웃하고 로그인 시트에 안내를 남깁니다(다시 로그인하면 새 계정).
+  - 시트가 닫힌 채 탈퇴 계정으로 로그인하면(홈의 One Tap, 디스코드 콜백) 시트를 엽니다. 새로 고침(첫 refresh)으로 탈퇴 상태를 되찾아도 한 번 엽니다(#48). 첫 refresh는 페이지를 열 때 한 번이라 닫으면 다시 띄우지 않고, 그 뒤에는 로그인 버튼을 누르면 이 시트가 보입니다.
 
 ### 구글 One Tap
 
@@ -118,11 +123,12 @@ src/
 
 | 경로(모두 POST) | 하는 일 |
 | --- | --- |
-| `/api/auth/login/{google\|apple\|discord}` | 본문을 서버 `POST /v1/auth/{provider}`로 넘기고, 받은 refresh token은 쿠키에 넣은 뒤 `{accessToken, user}`만 돌려준다 |
-| `/api/auth/refresh` | 쿠키의 refresh token으로 새 쌍을 받아 쿠키를 바꾼다. 서버가 401이면 쿠키를 지우고, 서버 오류 · 연결 실패면 쿠키를 남긴다 |
-| `/api/auth/logout` | 서버의 refresh token을 무효로 하고 쿠키를 지운다 |
+| `/api/auth/login/{google\|apple\|discord}` | 본문을 서버 `POST /v1/auth/{provider}`로 넘기고, 받은 refresh token과 제공자 이름은 쿠키에 넣은 뒤 `{accessToken, user, provider}`를 돌려준다 |
+| `/api/auth/refresh` | 쿠키의 refresh token으로 새 쌍을 받아 쿠키를 바꾸고, 제공자 쿠키 값을 `provider`로 함께 준다. 서버가 401이면 두 쿠키를 지우고, 서버 오류 · 연결 실패면 쿠키를 남긴다 |
+| `/api/auth/logout` | 서버의 refresh token을 무효로 하고 두 쿠키를 지운다 |
 
 - 쿠키 `dearby_refresh`: httpOnly, SameSite=Lax, Path=`/api/auth`(이 경로에만 실린다), 90일(서버 refresh token 수명), 운영 빌드에서 Secure. 자바스크립트는 refresh token을 보지 못합니다.
+- 쿠키 `dearby_provider`: 이 세션을 연 로그인 제공자(apple · google · discord). 탈퇴 계정의 "복구하지 않기"가 끊을 연결이라, 새로 고쳐도 알 수 있게 `dearby_refresh`와 같은 속성 · 수명으로 두고 함께 지웁니다. 세션(`entities/session`)의 `provider`이고, 쿠키가 없으면(이 쿠키를 두기 전의 로그인) `null`입니다.
 - access token(1분)은 메모리(Zustand, `entities/session`)에만 둡니다. 새로고침하면 사라지고, 처음 열 때 `/api/auth/refresh`로 다시 받습니다.
 - CSRF: 세 경로 모두 POST만 받고, `Origin`이 요청 받은 주소(`Host`, 프록시 뒤면 `X-Forwarded-Host`)와 다르면 403입니다.
 - refresh token은 쓸 때마다 바뀝니다. 같은 브라우저의 탭들이 같은 쿠키로 동시에 refresh하면 늦은 쪽이 401을 받고 쿠키를 지우므로, refresh · 로그인 · 로그아웃은 Web Locks(`navigator.locks`)로 탭 사이에서도 하나씩 돕니다.
@@ -147,8 +153,9 @@ src/
 
 | 주소 | 화면 | API |
 | --- | --- | --- |
-| `/profile` | 내 프로필(㉗-a): 프로필 머리 아래 프로젝트 목록, 우상단 수정. 프로필이 없으면(404 `PROFILE_NOT_FOUND`) 처음 로그인 모달이 뜨고, 닫으면 다시 여는 버튼 | `GET /v1/profiles/me`, `GET /v1/projects/me`, `POST /v1/profiles`, `GET /v1/profiles/handle/{handle}` |
-| `/profile/edit` | 프로필 수정(㉗-b): 핸들(누르면 바꾸기 시트 ㉗-c2) · 이름 · 직업 · 소개 · 연락처 · 소셜 링크 · 링크, 이름 · 핸들 밖의 항목마다 공개 스위치. 우상단 완료로 저장. GitHub 줄(연결 · 공개 · 끊기)과 디스코드 줄(연결 · 공개)은 따로 바로 저장 | `PATCH /v1/profiles/me`, `PATCH · DELETE /v1/social-links/github`, `PATCH /v1/contacts/discord` |
+| `/profile` | 내 프로필(㉗-a): 프로필 머리 아래 프로젝트 목록(누르면 상세), 우상단 수정. 프로필이 없으면(404 `PROFILE_NOT_FOUND`) 처음 로그인 모달이 뜨고, 닫으면 다시 여는 버튼 | `GET /v1/profiles/me`, `GET /v1/projects/me`, `POST /v1/profiles`, `GET /v1/profiles/handle/{handle}` |
+| `/profile/edit` | 프로필 수정(㉗-b): 핸들(누르면 바꾸기 시트 ㉗-c2) · 이름 · 직업 · 소개 · 연락처 · 소셜 링크 · 링크, 이름 · 핸들 밖의 항목마다 공개 스위치. 우상단 완료로 저장. GitHub 줄(연결 · 공개 · 끊기)과 디스코드 줄(연결 · 공개)은 따로 바로 저장. 아래 프로젝트 묶음(㉙-u)은 시트로 만들고 고치며 따로 바로 저장(아래 "프로젝트") | `PATCH /v1/profiles/me`, `PATCH · DELETE /v1/social-links/github`, `PATCH /v1/contacts/discord`, 프로젝트 API |
+| `/projects/{id}` | 프로젝트 상세(㉙-u7): 이름 · 기간 → 관련 앱 → GitHub 저장소, 우상단 수정(고치기 시트). 지금은 주인만 보고 403 · 404는 안내와 내 프로필로 | `GET · PUT · DELETE /v1/projects/{id}`, `GET /v1/related-apps/preview` |
 | `/auth/github/callback` | GitHub 인가 뒤 돌아오는 주소. 연결을 마치면 프로필 수정으로 돌아가고, 실패하면 안내와 돌아가기 | `POST /v1/social-links/github` |
 | `/auth/discord/callback` | 디스코드 로그인과 연락처의 디스코드 연결이 함께 돌아오는 주소(아래 "외부 계정 연결") | `POST /v1/auth/discord`(로그인), `POST /v1/identities/discord`(연결) |
 | `/users/{핸들}` | 다른 사람 프로필(㉗-i 교환 전): 주인이 공개로 켠 항목만. 비로그인도 본다 | `GET /v1/profiles/{handle}`(토큰 없이) |
@@ -158,22 +165,77 @@ src/
 - 소셜 링크는 서버가 사용자 이름만 주고 주소는 웹이 붙입니다(`entities/profile/lib/link.ts`). 수정 화면은 입력 칸 앞에 주소 앞부분(`linkedin.com/in/`)을 보이고 사용자 이름만 받습니다. Notion만 페이지 주소를 받습니다. GitHub는 사용자 이름을 입력받지 않고 아래 "GitHub 연결"로 넣습니다.
 - 고치기는 소셜 링크 · 링크 · 연락처를 통째로 바꾸므로 바꾸지 않은 항목도 지금 공개 여부와 함께 보냅니다. GitHub(소셜 링크)와 디스코드(연락처)는 연결해서 넣는 것이라 고치기에 넣지 않고 따로 부릅니다. 수정 화면의 소셜 링크 · 연락처 입력 줄은 `EntryRow` 하나로 그립니다. 링크 주소에 스킴이 없으면 `https://`를 붙여 보냅니다. 글자 수 · 줄 수는 서버가 보고 400의 안내 문장(detail)을 그대로 보입니다.
 - 불러오는 동안은 항목 스켈레톤을 모아 그립니다: 내 프로필은 `ProfileSummarySkeleton`(디자인 시스템 `ProfileHeaderSkeleton` · `SocialLinksSkeleton`과 `ContactListSkeleton`)과 `ProjectRowSkeleton` 세 줄, 프로필 수정은 `EditProfileFormSkeleton`. 로그인 상태를 되찾는 동안에도 로그인 게이트가 내용을 그려 같은 스켈레톤이 보입니다. 영역마다 `shared/ui`의 `LoadingRegion`이 aria-busy와 화면에 안 보이는 role="status" 글자 하나로 "불러오는 중"을 알립니다(디자인 시스템 README "컴포넌트". status는 비운 채로 그린 뒤 채운다). `/users/{핸들}`은 서버에서 그려 넣지 않습니다.
-- 처음 로그인 모달(`features/create-profile`의 `CreateProfileModal`, 앱 공급자에 하나): 프로필이 없으면 핸들 · 이름을 반응형 시트(좁으면 바텀시트, 넓으면 대화상자)로 받습니다. 로그인 직후(어느 로그인 수단이든 세션이 `signedOut` → `signedIn`)에는 로그인 시트가 닫힌 뒤(300ms, 시트 닫힘 150ms보다 길게) 열고, 프로필이 필요한 화면(내 프로필 · 프로필 수정 · 명함)에는 올 때마다 엽니다. 새로 고침으로 로그인 상태를 되찾은 것(`loading` → `signedIn`)은 로그인 직후가 아니라 이 화면들에서만 뜹니다. "나중에"나 닫기로 닫고, 만들면 닫고 있던 화면 그대로입니다. 로그아웃하거나 탈퇴 계정이면 닫습니다(탈퇴 안내는 로그인 시트). 프로필이 있는지는 로그인 직후와 그 화면들에서만 확인합니다.
+- 처음 로그인 모달(`features/create-profile`의 `CreateProfileModal`, 앱 공급자에 하나): 프로필이 없으면 핸들 · 이름을 반응형 시트(좁으면 바텀시트, 넓으면 대화상자)로 받습니다. 로그인 직후(어느 로그인 수단이든 세션이 `signedOut` → `signedIn`, 탈퇴 계정을 복구한 직후도 같다)에는 로그인 시트가 닫힌 뒤(300ms, 시트 닫힘 150ms보다 길게) 열고, 프로필이 필요한 화면(내 프로필 · 프로필 수정 · 명함)에는 올 때마다 엽니다. 새로 고침으로 로그인 상태를 되찾은 것(`loading` → `signedIn`)은 로그인 직후가 아니라 이 화면들에서만 뜹니다. "나중에"나 닫기로 닫고, 만들면 닫고 있던 화면 그대로입니다. 로그아웃하거나 탈퇴 계정이면 닫습니다(탈퇴 안내는 로그인 시트). 프로필이 있는지는 로그인 직후와 그 화면들에서만 확인합니다.
 - 핸들은 웹이 형식(영문 소문자 · 숫자 · 밑줄 · 마침표 3~20자)을 먼저 보고, 맞을 때만 입력이 0.3초 멈추면 사용 가능 확인을 부릅니다. 입력은 소문자로 바꿔 둡니다.
 - `/users/{핸들}`은 서버 컴포넌트가 불러 링크 미리 보기용 제목(이름 (@핸들)) · 설명(공개된 직업 · 소개)을 넣습니다. 핸들 형식이 아니면 부르지 않고 404입니다. 핸들은 소문자로 저장되므로 대문자가 섞인 주소(`/users/Doyun`)는 소문자 주소로 영구 리다이렉트(308)합니다(소문자로 바꿔 핸들 형식일 때만). 없는 핸들도 상태 404로 나가게 `loading.tsx`를 두지 않습니다(스트리밍이 먼저 시작되면 200이 된다). 페이지에서 `notFound()`를 던지면 Next 16.4는 404 화면을 서버 HTML에 넣지 않고 하이드레이션 뒤 그립니다(상태 404 · `noindex`는 그대로).
 - `/users/{핸들}`은 검색 엔진 수집에서 뺍니다(`<meta name="robots" content="noindex, nofollow">`). 공개로 켠 연락처가 검색에 남지 않게 하려는 것이고, 링크 미리 보기용 제목 · 설명 · og는 그대로 싣습니다(robots 메타는 검색 크롤러에 적용된다고 Google이 밝히고, Meta · 카카오 스크랩 문서는 robots 메타를 다루지 않는다). 링크는 거의 사용자가 넣은 주소라 nofollow도 붙입니다. 없는 핸들 · 오류 화면은 Next가 `noindex`를 넣습니다. robots.txt로 `/users`를 막으면 크롤러가 noindex를 읽지 못하므로 막지 않습니다.
+
+### 프로젝트
+
+서버 [프로젝트 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/project.md) 1단계(내 프로젝트)만 그립니다. 앱 콘솔(App Store Connect · Play Console) 확인, 저장소 확인 표시, 남에게 보이기는 서버 2단계 뒤에 붙입니다(#38).
+
+- 만들기 · 고치기는 화면이 아니라 시트입니다(`features/edit-project`의 `ProjectSheet`, 좁으면 바텀시트, 넓으면 폭 480의 대화상자이고 머리 아래만 스크롤). 시안 ㉙-u2가 프로필 수정 위 시트로 그리고 이 웹은 시안의 화면 · 시트 구분을 따릅니다. 프로필 수정에서 열어도 프로필 수정의 저장하지 않은 입력이 시트 아래 그대로 남습니다. 프로필 수정의 프로젝트 줄 · 프로젝트 추가와 상세의 수정이 같은 시트를 엽니다.
+- 시트 안: 이름 · 작업 기간(시작 필수, 끝을 비우면 진행 중) · 관련 앱 · GitHub 저장소. 저장은 폼 통째(만들기 POST, 고치기 PUT)이고 저장하면 닫힙니다. 관련 앱 · 저장소 추가는 그 위 시트(시안 ㉙-u8)이고, 하위 시트의 폼 제출이 바깥 폼으로 올라가지 않게 폼 밖에 둡니다.
+- 연 · 월은 네이티브 select 두 개(연도는 2000년부터 올해까지, 저장된 값이 범위 밖이면 더함)입니다. `type="month"`는 Safari(macOS) · Firefox가 글자 입력으로 떨어져 쓰지 않습니다. select는 iOS · Android에서 시스템 고르기로 열리고 다크에서는 `color-scheme`을 따릅니다. 끝이 시작보다 앞이면 보내지 않고 알립니다.
+- 관련 앱은 링크를 넣고 입력이 0.4초 멈추면 미리 보기를 부릅니다. App Store에서 찾으면 이름 · 아이콘 · 개발자와 출시, 찾지 못한 앱 · Google Play · 웹은 이름을 받습니다. 같은 앱은 서버가 바꾼 주소(미리 보기의 `url`)로 견줘 막습니다. 틀린 주소(400)는 서버 안내, App Store 조회 실패(502) · 연결 실패는 다시 시도입니다.
+- 저장소는 서버와 같은 `소유자/저장소` 규칙과 대소문자를 무시한 중복을 먼저 보고, 내 역할(소유자 · 기여자)을 고릅니다. 관련 앱 · 저장소는 10개까지입니다.
+- 캡슐은 출시(App Store에서 찾음, 민트)와 직접 입력(링크로 넣은 앱 모두, 흰 바탕 테두리)만입니다. 미출시 · 확인됨은 2단계 확인이 생긴 뒤 붙입니다. 관련 앱 · 저장소 줄은 그 링크(스토어 · 서비스 · GitHub 저장소)를 새 탭으로 엽니다. GitHub 로고는 저장소로 잇는 곳에만 씁니다(디자인 시스템 "서비스 로고").
+- 저장하지 않은 입력이 있으면 닫기 · Esc · 바깥 누르기 모두 앱 시트(`shared/ui`의 `ConfirmSheet`)로 묻습니다. 지우기도 고치기 시트 맨 아래에서 앱 시트로 한 번 묻고, 상세에서 지웠으면 내 프로필로 갑니다. 확인 버튼은 지우기가 빨강 채움(`destructive-fill`), 저장하지 않고 닫기가 빨강 글자(`destructive`)입니다(아래 "확인 시트"). 브라우저 `confirm`은 쓰지 않습니다. 새로 고침 · 브라우저 뒤로 가기는 프로필 수정처럼 막지 않습니다.
+- 불러오는 동안 상세는 `ProjectDetailSkeleton`, 프로필 수정의 프로젝트 묶음은 줄 스켈레톤 두 개, 앱 미리 보기는 카드 스켈레톤을 `LoadingRegion`과 함께 그립니다.
+- 내 프로필의 프로젝트 행(㉙-u0)은 관련 앱 아이콘을 3개까지 보이고 상세로 갑니다. 상세의 403(남의 프로젝트)은 "볼 수 없는 프로젝트예요", 404 · 400(id 모양이 아님)은 "찾을 수 없어요"입니다.
+- 이 시트와 프로젝트 묶음의 누르는 줄(프로젝트 줄 · 앱 추가 · 저장소 추가)은 디자인 시스템 `ListRow`의 `onClick`입니다. 3e4adc4부터 줄(listitem) 안에 button을 둬 버튼으로 읽힙니다(디자인 시스템 #35).
 
 ### 외부 계정 연결(GitHub · 디스코드)
 
 프로필 수정은 GitHub(소셜 링크, 서버 [GitHub 연결](https://github.com/fixabley/dearby-server/blob/main/docs/api/profile.md#github-연결))와 디스코드(연락처, 서버 프로필 API "연락처" · 로그인 API "연결")를 PKCE로 연결합니다. 디스코드 로그인과 같은 짜임이고, 인가 주소 · 쿼리 · 콜백 · API · 409 안내만 제공자마다 두고 나머지는 `features/edit-profile/model/connect.ts` 한 곳에서 합니다. 연결 버튼은 `ConnectButton` 하나입니다.
 
 - 연결 버튼: verifier · state를 만들어 `sessionStorage`(그 탭에만 남는다)에 두고 그 서비스의 인가 화면으로 보냅니다. GitHub는 scope 없이, 로그인돼 있어도 연결할 계정을 고르도록 `prompt=select_account`를 붙입니다. 디스코드는 로그인과 같은 Client ID · scope(`openid identify email`)입니다. 돌아오면 콜백 페이지가 state(디스코드는 `iss`도)를 확인하고, 로그인 상태가 되찾아지기를 기다린 뒤 `{code, codeVerifier, redirectUri}`를 보냅니다.
-- 디스코드는 새 redirect URI를 포털 · 서버에 따로 등록하지 않으려고 로그인과 같은 `/auth/discord/callback`으로 돌아옵니다. 콜백 화면은 돌아온 state가 이 탭의 연결 요청과 같을 때만 연결(`POST /v1/identities/discord`)로 처리하고 프로필 수정으로 돌아가며, 아니면 지금처럼 로그인합니다.
+- 디스코드는 새 redirect URI를 포털 · 서버에 따로 등록하지 않으려고 로그인과 같은 `/auth/discord/callback`으로 돌아옵니다. 콜백 화면은 돌아온 state가 이 탭의 연결 요청과 같을 때만 연결(`POST /v1/identities/discord`)로 처리하고 연결을 시작한 화면(프로필 수정, 설정 › 계정. 떠나기 전 기록의 `returnTo`)으로 돌아가며, 아니면 지금처럼 로그인합니다.
 - 디스코드 연락처는 입력하지 않고 연결한 계정의 사용자 이름을 보입니다. 연결이 없거나 사용자 이름을 아직 받지 못한 계정이면 연결 버튼이고, 같은 계정을 다시 연결하면 이름이 채워집니다. 끊기는 로그인 수단 해제라 수정 화면에 두지 않습니다.
 - 떠나면 저장하지 않은 입력이 사라지므로, 완료로 보낼 본문이 처음과 다를 때만 연결 전에 앱 시트(좁으면 바텀시트, 넓으면 대화상자)로 "저장하지 않은 내용이 사라져요"를 묻습니다. 브라우저 `confirm`은 쓰지 않습니다. 고친 게 없으면 바로 떠납니다.
 - 새로 연결한 GitHub · 디스코드는 비공개로 시작합니다. 공개 스위치와 GitHub 끊기(`DELETE`)는 완료와 따로 바로 저장됩니다. 끊어도 GitHub 쪽 앱 승인은 남습니다(서버 문서 "GitHub 연결").
 - 실패 안내: 취소(`access_denied`), state가 다름, 409(GitHub `SOCIAL_LINK_ALREADY_CONNECTED` 다른 GitHub 계정이 연결됨, 디스코드 `IDENTITY_ALREADY_LINKED` 다른 Dearby 계정에 연결된 디스코드 · `PROVIDER_ALREADY_LINKED` 다른 디스코드 계정이 연결됨), 401(code 만료 등, 처음부터 다시), 400 · 502는 서버 안내 그대로. 503 `PROVIDER_DISABLED`면 그 탭에서 그 서비스의 연결 버튼을 숨깁니다. `NEXT_PUBLIC_GITHUB_CLIENT_ID` · `NEXT_PUBLIC_DISCORD_CLIENT_ID`가 비어 있어도 숨깁니다.
 - 콜백 주소는 서버 `GITHUB_REDIRECT_URIS`와 GitHub OAuth 앱의 Authorization callback URL에 글자 그대로 있어야 합니다: 운영 `https://dearby.wid.io.kr/auth/github/callback`, 로컬 `http://localhost:3000/auth/github/callback`. 디스코드는 로그인의 redirect URI(위 "제공자 설정")를 그대로 씁니다. 그 밖의 주소(미리 보기 배포 등)에서는 연결할 수 없습니다.
+
+## 설정
+
+시안 ㉗-h 설정 · ㉗-c 계정 · ㉗-c2 핸들 바꾸기 · ㉗-d 알림 · ㉗-f 화면 모드를 웹으로 옮겼습니다(#39). 화면은 `views/settings` 한 조각에 모았고, 네 주소 모두 로그인해야 열립니다(`SIGNED_IN_ONLY`). 설정은 프로필 없이도 쓰므로(로그아웃 · 화면 모드) 처음 로그인 모달이 뜨는 화면(`PROFILE_REQUIRED`)에는 넣지 않았습니다.
+
+| 주소 | 화면 | API |
+| --- | --- | --- |
+| `/settings` | 설정(㉗-h): 사진 · 이름 카드(누르면 프로필 수정, 프로필이 없으면 프로필 만들기) → 계정 설정 → 환경설정(알림 · 화면 모드, 지금 값) → 리소스(지원팀 문의하기: `mailto:` 메일 쓰기, 받는 주소는 시안 결정) → 로그아웃 → 바닥 줄 버전과 이용약관(`/terms`) · 개인정보 처리방침(`/privacy`) · 오픈소스 라이선스(`/licenses`) 링크(페이지는 #40) | `GET /v1/profiles/me` |
+| `/settings/account` | 계정(㉗-c): 핸들(누르면 바꾸기 시트 ㉗-c2) → 연결된 로그인 → 계정 삭제 → 가입일(프로필을 만든 날) | `GET /v1/identities/me`, `POST /v1/identities/{apple\|google}`, `DELETE /v1/identities/{provider}`, `PATCH /v1/profiles/me`, `DELETE /v1/users/me` |
+| `/settings/theme` | 화면 모드(㉗-f): 시스템 · 라이트 · 다크 세 칸(미리 보기 · 이름 · 라디오, 디자인 시스템 `RadioGroup`). 고르면 바로 바뀌고 기억한다(위 "상태와 데이터") | 없음 |
+| `/settings/notifications` | 알림(㉗-d): 지금은 브라우저 알림 권한 상태(허용됨 · 차단됨 · 아직 묻지 않음 · 지원하지 않음)만 | 없음 |
+
+- 웹에 두지 않는 것(사용자 결정): 권한(캘린더 · 사용 통계 · 광고 데이터) · 스토어 리뷰는 앱 기능. 패스키는 서버에 없습니다.
+- 알림의 웹 푸시(FCM, 서버 #53) 구독 · 시험 알림 · 화면 안 알림은 서버 API와 Firebase 웹 설정이 생긴 뒤 붙입니다. 구독 없이 권한부터 물으면 한 번뿐인 허락을 쓸데없이 쓰므로 지금은 권한을 묻지 않습니다.
+- 들어가는 곳: 모든 화면 머리 오른쪽 끝의 설정 버튼(로그인했을 때, 위 "구조"의 웹 셸). 옆의 알림 버튼은 알림 목록 `/notifications`(시안 ㉗-g)로 가고, 아직 알림 종류가 없어 빈 상태(㉗-g2: 작은 종 원과 "아직 알림이 없어요" 한 줄)만 그립니다. CTA가 없는 화면이라 시안의 둘째 줄 설명은 두지 않습니다. 이 주소도 로그인해야 열립니다.
+- 줄은 디자인 시스템 `ListRow`입니다(청록 아이콘 · 이름 · 오른쪽 값 · 꺾쇠). 시트를 여는 줄(핸들 · 연결하기 · 프로필 만들기 · 로그아웃)은 `onClick`이고, 다른 화면으로 가는 줄은 `ListRow`가 링크를 받지 않아 `views/settings/ui/rows.tsx`의 `LinkRow`가 누르는 `ListRow`와 같은 짜임(줄 안에 줄 전체를 덮는 요소)으로 링크를 둡니다. 메일처럼 앱 밖으로 나가면 꺾쇠 대신 ↗입니다.
+- 로그아웃은 앱 시트(`ConfirmSheet`, 되돌릴 수 있어 기본 색)로 한 번 묻고, 확인하면 홈으로 옮긴 뒤 설정 화면이 사라질 때 로그아웃합니다. 먼저 로그아웃하면 이 화면의 로그인 막기가 로그인 시트를 띄우기 때문입니다. 서버의 refresh token을 무효로 하는 것은 이 브라우저의 것뿐이라 다른 기기는 그대로입니다.
+- 계정 삭제(탈퇴, 시안 ㉗-c 맨 아래 빨강 줄. 로그아웃 줄처럼 가운데)는 앱 시트(`destructive-fill`)로 한 번 묻고 30일 안에 다시 로그인하면 복구할 수 있다는 것과, 탈퇴해도 지금 핸들은 2년 동안 다시 쓸 수 없다는 것(서버가 지운 프로필 행으로 쥐고 있다, #48)을 알립니다. 지우면(`DELETE /v1/users/me` 204) 로그아웃과 같이 홈으로 옮긴 뒤 이 화면이 사라질 때 로그아웃하고, 실패하면 시트에 안내합니다. 서버가 그 계정의 refresh token을 모두 지우므로 다른 기기도 다음 refresh에서 로그아웃됩니다. 복구는 위 "로그인"의 탈퇴 계정 시트입니다.
+- 버전은 서버 컴포넌트(`src/app/settings/page.tsx`)가 빌드할 때 `package.json`의 `version`을 읽어 넘깁니다(화면 코드에 `package.json`을 싣지 않으려는 것). 뒤에 배포 커밋을 `0.1.0 (abc1234)`처럼 붙이는데, Vercel이 빌드할 때 주는 `VERCEL_GIT_COMMIT_SHA`의 앞 7자리이고 없으면(로컬 빌드) 버전만 보입니다.
+- 불러오는 동안 사진 · 이름 카드, 핸들 줄, 연결된 로그인 세 줄을 스켈레톤으로 그리고 `LoadingRegion`이 "불러오는 중"을 알립니다.
+
+### 확인 시트
+
+한 번 더 묻는 곳은 브라우저 `confirm` 대신 `shared/ui`의 `ConfirmSheet`(좁으면 바텀시트, 넓으면 대화상자)입니다. 확인 버튼 색은 쓰는 쪽이 `variant`로 꼭 정합니다(2026-11-09 사용자 결정, #42).
+
+| 색 | 언제 | 지금 쓰는 곳 |
+| --- | --- | --- |
+| `destructive-fill`(빨강 채움) | 되돌릴 수 없는 동작 | 프로젝트 지우기, 계정 삭제(탈퇴) |
+| `destructive`(빨강 글자) | 입력을 버리는 확인, 다시 할 수 있는 해제 | 저장하지 않고 닫기 · 저장하지 않고 연결, 로그인 수단 해제 |
+| `default` | 되돌릴 수 있는 동작 | 로그아웃 |
+
+### 연결된 로그인
+
+서버 [로그인 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/auth.md) "내 계정"을 씁니다(`entities/identity`). 로그인 시트와 같은 순서(애플 · 구글 · 디스코드)로 줄을 그립니다.
+
+- 연결한 제공자: 체크 · 이메일(없으면 이름) · 연결됨 · 해제. 하나만 연결돼 있으면 해제를 두지 않습니다. 해제는 앱 시트로 묻고, 다른 탭에서 먼저 해제해 서버가 409 `LAST_SIGN_IN_METHOD`를 주면 시트에 "마지막 로그인 수단은 해제할 수 없어요", 이미 해제돼 404면 시트를 닫고 목록을 다시 불러옵니다. 디스코드를 해제하면 프로필 연락처의 디스코드도 사라져 내 프로필도 다시 불러옵니다.
+- 연결하지 않은 제공자: 연결하기 줄. 클라이언트 id가 비었거나 서버가 꺼 둔(503) 디스코드는 숨깁니다.
+- 애플 · 구글은 `features/auth`의 `LinkLoginSheet`(좁으면 바텀시트, 넓으면 대화상자)에 로그인 시트와 같은 그 회사 버튼(Apple JS · GIS)을 그리고, 받은 증표를 로그인과 같은 본문으로 `POST /v1/identities/{provider}`에 보냅니다. GIS `initialize`는 페이지에 하나라 로그인과 같은 설정 · nonce를 쓰고, 연결 버튼(`GoogleButton`의 `onCredential`)이 그려져 있는 동안만 받은 증표를 로그인 대신 연결로 넘깁니다(그때는 로그인한 상태라 One Tap이 뜨지 않는다). 안내: 409 `IDENTITY_ALREADY_LINKED`(다른 Dearby 계정에 연결됨) · `PROVIDER_ALREADY_LINKED`(같은 제공자의 다른 계정이 이미 연결됨), 503(지금은 연결할 수 없음), 401(확인하지 못함, 다시 시도).
+- 디스코드는 프로필 수정의 연락처 연결과 같은 길(위 "외부 계정 연결")로 디스코드 화면을 다녀와 `/settings/account`로 돌아옵니다.
+- 애플은 Return URL로 localhost를 받지 않아 로컬에서는 애플 연결을 끝까지 확인할 수 없습니다(위 "제공자 설정").
 
 ## 약관 · 방침 · 라이선스
 

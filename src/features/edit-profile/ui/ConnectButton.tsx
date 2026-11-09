@@ -1,8 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { Button, Sheet, Text } from '@dearby/design-system';
-import { AdaptiveSheetContent } from '@/shared/ui';
+import { Button } from '@dearby/design-system';
+import { ConfirmSheet } from '@/shared/ui';
 
 /**
  * 외부 계정 연결 버튼. 그 서비스 화면으로 떠나면 저장하지 않은 입력이 사라지므로,
@@ -29,21 +29,15 @@ export function ConnectButton({
       >
         연결
       </Button>
-      <Sheet open={confirming} onOpenChange={setConfirming}>
-        <AdaptiveSheetContent title={`${name} 연결`}>
-          <div className="flex flex-col gap-4 pt-2">
-            <Text variant="body">저장하지 않은 내용이 사라져요</Text>
-            <Button
-              type="button"
-              size="lg"
-              block
-              onClick={() => void onConnect()}
-            >
-              저장하지 않고 연결
-            </Button>
-          </div>
-        </AdaptiveSheetContent>
-      </Sheet>
+      <ConfirmSheet
+        open={confirming}
+        onOpenChange={setConfirming}
+        title={`${name} 연결`}
+        message="저장하지 않은 내용이 사라져요"
+        action="저장하지 않고 연결"
+        variant="destructive"
+        onConfirm={() => void onConnect()}
+      />
     </>
   );
 }
