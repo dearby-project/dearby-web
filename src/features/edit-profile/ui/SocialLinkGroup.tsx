@@ -42,7 +42,8 @@ function itemsOf(profile: MyProfile): Item[] {
 }
 
 /**
- * 프로필 수정의 소셜 링크 묶음(#61): 넣은 것만 줄로(로고 · 이름 · 값 | 비공개면 자물쇠 | 연필), 맨 아래 "소셜 링크 추가" 줄.
+ * 프로필 수정의 소셜 링크 묶음(#61): 넣은 것만 줄로(로고 · 값 | 비공개면 자물쇠 | 연필), 맨 아래 "소셜 링크 추가" 줄.
+ * 로고가 있어 서비스 이름 글자는 보이지 않게 두고(#61 사용자 결정) 로고 · 연필의 화면 읽기 이름으로만 남긴다.
  * 연필은 그 종류의 시트를 고치기로, 추가 줄은 종류 고르기부터 연다. 연결하는 GitHub · 디스코드도 같은 줄이다.
  * 줄 자체는 누르지 않는다. 공개 여부 · 끊기는 시트 안에서 바꾸고(#61 사용자 결정), 시트는 바로 저장된다(화면의 적용하기와 따로)
  */
@@ -86,11 +87,14 @@ export function SocialLinkGroup({
             <ListRow
               key={kind}
               media={
-                <Icon name={socialKindIcon(kind)} className="size-[22px]" />
+                <Icon
+                  name={socialKindIcon(kind)}
+                  label={label}
+                  className="size-[22px]"
+                />
               }
-              title={label}
               // Notion은 받은 페이지 주소라 링크 줄처럼 스킴을 떼어 보인다
-              subtitle={`${socialKindPrefix(kind) ?? ''}${value.replace(/^https?:\/\//i, '')}`}
+              title={`${socialKindPrefix(kind) ?? ''}${value.replace(/^https?:\/\//i, '')}`}
               trailing={
                 <>
                   {!isPublic && <PrivateMark />}

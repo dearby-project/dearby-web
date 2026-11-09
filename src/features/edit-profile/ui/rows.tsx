@@ -7,6 +7,7 @@ import {
   FieldLabel,
   Icon,
   Input,
+  ListRow,
   Switch,
   Text,
 } from '@dearby/design-system';
@@ -45,6 +46,29 @@ export function PublicSwitch({
   );
 }
 
+/**
+ * 시트의 "공개 | 스위치" 줄(#61 사용자 결정 "토글이 뭐하는 토글인지 라벨이 필요해"). 입력 칸 옆이 아니라 따로 한 줄이고,
+ * 디자인 시스템 ListRow라 ItemGroup 안에 둔다(DateTimeField의 "하루 종일" 줄과 같은 모양)
+ */
+export function PublicRow({
+  label,
+  checked,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <ListRow
+      title="공개"
+      trailing={
+        <PublicSwitch label={label} checked={checked} onChange={onChange} />
+      }
+    />
+  );
+}
+
 /** 묶음 안 한 줄: 왼쪽 입력, 오른쪽 공개 스위치 등 */
 export function Row({
   children,
@@ -62,7 +86,7 @@ export function Row({
 }
 
 /**
- * 입력 한 칸 줄(소셜 링크·연락처): 이름, 주소 앞부분(있으면)과 입력 칸, 공개 스위치.
+ * 입력 한 칸 줄(소셜 링크·연락처): 이름, 주소 앞부분(있으면)과 입력 칸, 공개 스위치(시트는 PublicRow로 따로 두어 withPublic=false).
  * 앞부분이 있는 칸에 그 서비스의 프로필 주소를 통째로 붙여 넣으면 사용자 이름만 남긴다
  */
 export function EntryRow({
@@ -71,6 +95,7 @@ export function EntryRow({
   prefix,
   entry,
   onChange,
+  withPublic = true,
   ...input
 }: {
   id: string;
@@ -78,15 +103,18 @@ export function EntryRow({
   prefix?: string;
   entry: Entry;
   onChange: (entry: Entry) => void;
+  withPublic?: boolean;
 } & Omit<ComponentProps<typeof Input>, 'id' | 'value' | 'onChange'>) {
   return (
     <Row
       end={
-        <PublicSwitch
-          label={label}
-          checked={entry.public}
-          onChange={(checked) => onChange({ ...entry, public: checked })}
-        />
+        withPublic && (
+          <PublicSwitch
+            label={label}
+            checked={entry.public}
+            onChange={(checked) => onChange({ ...entry, public: checked })}
+          />
+        )
       }
     >
       <FieldLabel htmlFor={id}>{label}</FieldLabel>

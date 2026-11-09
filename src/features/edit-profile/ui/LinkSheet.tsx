@@ -7,6 +7,7 @@ import {
   FieldGroup,
   FieldLabel,
   Input,
+  ItemGroup,
   Sheet,
   Text,
 } from '@dearby/design-system';
@@ -14,7 +15,7 @@ import { useUpdateProfile, type MyProfile } from '@/entities/profile';
 import { errorMessage } from '@/shared/api';
 import { AdaptiveSheetContent, ChangeActions, ConfirmSheet } from '@/shared/ui';
 import { withLink, type LinkEntry } from '../model/patch';
-import { PublicSwitch, Row } from './rows';
+import { PublicRow } from './rows';
 
 /**
  * 링크 시트(#61, 좁으면 바텀시트, 넓으면 대화상자). index가 없으면 추가, 있으면 그 링크 고치기(바꾼 게 있을 때만 변경 되돌리기 · 적용하기, 지우기는 늘).
@@ -63,17 +64,7 @@ export function LinkSheet({
       <AdaptiveSheetContent title={saved ? '링크 수정' : '링크 추가'}>
         <form onSubmit={submit} className="flex flex-col gap-4 pt-2">
           <FieldGroup>
-            <Row
-              end={
-                <PublicSwitch
-                  label="링크"
-                  checked={entry.public}
-                  onChange={(checked) =>
-                    setEntry({ ...entry, public: checked })
-                  }
-                />
-              }
-            >
+            <Field>
               <FieldLabel htmlFor="sheet-link-url">주소</FieldLabel>
               <Input
                 id="sheet-link-url"
@@ -88,7 +79,7 @@ export function LinkSheet({
                 spellCheck={false}
                 autoFocus
               />
-            </Row>
+            </Field>
             <Field>
               <FieldLabel htmlFor="sheet-link-title">이름</FieldLabel>
               <Input
@@ -102,6 +93,13 @@ export function LinkSheet({
               />
             </Field>
           </FieldGroup>
+          <ItemGroup>
+            <PublicRow
+              label="링크"
+              checked={entry.public}
+              onChange={(checked) => setEntry({ ...entry, public: checked })}
+            />
+          </ItemGroup>
           {save.error && (
             <Text variant="caption" tone="destructive" role="alert">
               {errorMessage(

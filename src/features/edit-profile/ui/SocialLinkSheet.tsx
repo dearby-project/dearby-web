@@ -34,7 +34,7 @@ import {
   type EnteredSocialLink,
   type Entry,
 } from '../model/patch';
-import { EntryRow, PublicSwitch } from './rows';
+import { EntryRow, PublicRow } from './rows';
 
 /** 디스코드가 유일한 로그인 수단일 때의 알림(설정 › 계정의 연결된 로그인과 같은 뜻) */
 const LAST_SIGN_IN_MESSAGE =
@@ -210,8 +210,16 @@ function EntryForm({
             autoCapitalize="none"
             spellCheck={false}
             autoFocus
+            withPublic={false}
           />
         </FieldGroup>
+        <ItemGroup>
+          <PublicRow
+            label={label}
+            checked={entry.public}
+            onChange={(checked) => setEntry({ ...entry, public: checked })}
+          />
+        </ItemGroup>
         {save.error && (
           <Text variant="caption" tone="destructive" role="alert">
             {errorMessage(save.error, '저장하지 못했어요. 다시 시도해 주세요')}
@@ -372,17 +380,16 @@ function Connected({
       <form onSubmit={submit} className="flex flex-col gap-4">
         <ItemGroup>
           <ListRow
-            media={<Icon name={socialKindIcon(kind)} className="size-[22px]" />}
-            title={label}
-            subtitle={name}
-            trailing={
-              <PublicSwitch
+            media={
+              <Icon
+                name={socialKindIcon(kind)}
                 label={label}
-                checked={isPublic}
-                onChange={setPublic}
+                className="size-[22px]"
               />
             }
+            title={name}
           />
+          <PublicRow label={label} checked={isPublic} onChange={setPublic} />
         </ItemGroup>
         {saveError && (
           <Text variant="caption" tone="destructive" role="alert">
