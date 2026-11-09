@@ -25,7 +25,7 @@ export function ProfilePage() {
       title={missing ? '프로필 만들기' : '내 프로필'}
       actions={
         profile && (
-          <Button asChild variant="outline" size="sm">
+          <Button asChild variant="outline" size="sm" icon="edit">
             <Link href="/profile/edit">수정</Link>
           </Button>
         )

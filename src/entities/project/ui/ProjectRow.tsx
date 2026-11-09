@@ -68,7 +68,7 @@ export function ProjectRow({ project }: { project: Project }) {
           className="inline-flex items-center gap-0.5 [&_svg]:size-[13px]"
           aria-label={`GitHub 저장소 ${repositories}개`}
         >
-          <Icon name="githubMark" />
+          <Icon name="github" />
           {repositories}
         </Text>
       )}
