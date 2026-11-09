@@ -379,19 +379,24 @@ export function EditProfileForm({
   );
 }
 
-/** 불러오는 동안의 프로필 수정(EditProfileForm과 같은 묶음): 핸들 한 줄, 기본 세 줄, 연락처 네 줄. 화면 아래 묶음은 첫 화면 밖이라 뺀다 */
+/**
+ * 불러오는 동안의 프로필 수정(EditProfileForm과 같은 묶음): 핸들 한 줄(스위치 없음), 기본 세 줄(이름은 스위치 없음),
+ * 연락처 네 줄. 화면 아래 묶음은 첫 화면 밖이라 뺀다
+ */
 export function EditProfileFormSkeleton() {
   return (
     <div aria-hidden className="flex flex-col gap-6 pt-2">
       <TextSkeleton variant="caption" className="w-48 px-1" />
-      {[1, 3, 4].map((rows, group) => (
+      <FieldGroup className="flex min-h-11 items-center justify-between px-4 py-2">
+        <TextSkeleton variant="bodyLarge" className="w-12" />
+        <TextSkeleton variant="body" className="w-28" />
+      </FieldGroup>
+      {[3, 4].map((rows, group) => (
         <div key={group} className="flex flex-col gap-1.5">
-          {group > 0 && (
-            <TextSkeleton variant="caption" className="w-14 px-4" />
-          )}
+          <TextSkeleton variant="caption" className="w-14 px-4" />
           <FieldGroup>
             {Array.from({ length: rows }, (_, i) => (
-              <RowSkeleton key={i} />
+              <RowSkeleton key={i} toggle={group > 0 || i > 0} />
             ))}
           </FieldGroup>
         </div>
