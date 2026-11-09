@@ -6,10 +6,8 @@ import {
   FieldContent,
   FieldLabel,
   Input,
-  Skeleton,
   Switch,
   Text,
-  TextSkeleton,
 } from '@dearby/design-system';
 
 /** 입력 한 칸의 값과 공개 여부 */
@@ -100,20 +98,5 @@ export function EntryRow({
         />
       </div>
     </Row>
-  );
-}
-
-/** 불러오는 동안의 묶음 안 한 줄(Row와 같은 칸): 이름·값 두 줄과 공개 스위치 자리(이름 줄처럼 스위치가 없으면 toggle={false}) */
-export function RowSkeleton({ toggle = true }: { toggle?: boolean }) {
-  return (
-    <Field className="flex-row items-center gap-3">
-      <FieldContent className="min-w-0 gap-0.5">
-        <TextSkeleton variant="caption" className="w-12" />
-        <TextSkeleton variant="bodyLarge" className="w-40" />
-      </FieldContent>
-      {toggle && (
-        <Skeleton className="h-[31px] w-[51px] shrink-0 rounded-full" />
-      )}
-    </Field>
   );
 }

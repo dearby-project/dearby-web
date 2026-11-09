@@ -11,6 +11,7 @@ import {
 } from '@/entities/project';
 import { ProjectSheet } from '@/features/edit-project';
 import { ApiError } from '@/shared/api';
+import { startNavigation } from '@/shared/lib';
 import { LoadError, LoadingRegion } from '@/shared/ui';
 import { AppShell } from '@/widgets/app-shell';
 
@@ -78,7 +79,9 @@ function Unavailable({ title }: { title: string }) {
         <EmptyTitle>{title}</EmptyTitle>
       </EmptyHeader>
       <Button asChild variant="mint">
-        <Link href="/profile">내 프로필로</Link>
+        <Link href="/profile" onNavigate={() => startNavigation('/profile')}>
+          내 프로필로
+        </Link>
       </Button>
     </Empty>
   );

@@ -10,6 +10,7 @@ import {
   type IconName,
 } from '@dearby/design-system';
 import { isDeletedAccount, useSession } from '@/entities/session';
+import { startNavigation } from '@/shared/lib';
 import { openLogin } from '../model/login-modal';
 import { SESSION_ACTION_ID } from './LoginModal';
 
@@ -56,7 +57,12 @@ function GlassLink({
     <Tooltip>
       <TooltipTrigger asChild>
         <Button asChild variant="plain" size="icon-sm" icon={icon}>
-          <Link id={id} href={href} aria-label={label} />
+          <Link
+            id={id}
+            href={href}
+            aria-label={label}
+            onNavigate={() => startNavigation(href)}
+          />
         </Button>
       </TooltipTrigger>
       <TooltipContent>{label}</TooltipContent>
