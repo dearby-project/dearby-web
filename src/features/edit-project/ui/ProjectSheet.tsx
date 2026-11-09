@@ -306,12 +306,32 @@ function ProjectForm({
           )}
         </div>
       </form>
+      {/* 지우기 확인(아래 줄 휴지통이 열고 앞 실패를 지운다). 앱 시트로 한 번 묻고 지운다 */}
       {project && (
-        <DeleteProject
-          remove={remove}
+        <ConfirmSheet
           open={deleting}
           onOpenChange={setDeleting}
-          onDeleted={onDeleted}
+          title="프로젝트 지우기"
+          message="지운 프로젝트는 되돌릴 수 없어요"
+          action="지우기"
+          variant="destructive-fill"
+          pending={remove.isPending}
+          error={
+            remove.error
+              ? errorMessage(
+                  remove.error,
+                  '지우지 못했어요. 다시 시도해 주세요',
+                )
+              : undefined
+          }
+          onConfirm={() =>
+            remove.mutate(undefined, {
+              onSuccess: () => {
+                setDeleting(false);
+                onDeleted();
+              },
+            })
+          }
         />
       )}
       {/* 하위 시트의 폼 제출이 React 트리를 따라 이 폼까지 올라오지 않게 폼 밖에 둔다 */}
@@ -331,7 +351,7 @@ function ProjectForm({
   );
 }
 
-// 지우는 버튼이라 시트가 닫힐 때 초점을 대신 받을 곳으로 고르지 않는다(AdaptiveSheetContent의 대체)
+// 지우는 버튼이라 시트가 닫힐 때 초점을 대신 받을 곳으로 먼저 고르지 않는다(AdaptiveSheetContent의 대체)
 function RemoveButton({
   label,
   onClick,
@@ -348,44 +368,6 @@ function RemoveButton({
       aria-label={label}
       data-sheet-skip
       onClick={onClick}
-    />
-  );
-}
-
-/** 고치기의 지우기 확인(아래 줄 휴지통이 열고 앞 실패를 지운다). 앱 시트로 한 번 묻고 지운다 */
-function DeleteProject({
-  remove,
-  open,
-  onOpenChange,
-  onDeleted,
-}: {
-  remove: ReturnType<typeof useDeleteProject>;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  onDeleted: () => void;
-}) {
-  return (
-    <ConfirmSheet
-      open={open}
-      onOpenChange={onOpenChange}
-      title="프로젝트 지우기"
-      message="지운 프로젝트는 되돌릴 수 없어요"
-      action="지우기"
-      variant="destructive-fill"
-      pending={remove.isPending}
-      error={
-        remove.error
-          ? errorMessage(remove.error, '지우지 못했어요. 다시 시도해 주세요')
-          : undefined
-      }
-      onConfirm={() =>
-        remove.mutate(undefined, {
-          onSuccess: () => {
-            onOpenChange(false);
-            onDeleted();
-          },
-        })
-      }
     />
   );
 }

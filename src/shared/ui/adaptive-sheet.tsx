@@ -23,9 +23,9 @@ import { useMediaQuery } from '../lib';
  * size="large"는 긴 폼(프로젝트 만들기)용이다: 대화상자 폭을 480으로 넓히고, 내용이 화면보다 길면 머리 아래만 스크롤한다.
  * 닫히면 초점을 연 요소(연필 · 추가 줄 등)로 돌린다. Trigger 없이 열어 Radix가 돌아갈 곳을 모르기 때문이다. 연 요소는 내용이 열리며
  * 처음 그려질 때(OpenerCapture) 잡는다. 이 컴포넌트는 닫혀도 남는 시트가 있고, onOpenAutoFocus는 입력의 autoFocus가 먼저 초점을 가져가면
- * 불리지 않아 둘 다 쓸 수 없다. 연 요소가 사라졌으면(지움, 마지막 종류를 넣어 추가 줄이 빠짐) 연 때의 묶음(fieldset · section)에서 마지막 버튼으로
- * (지우기 · 해제 · 떠나기처럼 data-sheet-skip을 단 버튼은 빼고), 그런 버튼이 없고 시트 안에서 연 시트면 바깥 시트 상자로,
- * 묶음도 없으면 그대로 둔다
+ * 불리지 않아 둘 다 쓸 수 없다. 연 요소가 사라졌거나 누를 수 없으면(지움, 마지막 종류를 넣어 추가 줄이 빠짐, 지우는 동안의 휴지통)
+ * 연 때의 묶음(fieldset · section)에서 data-sheet-skip(빼기 · 해제 · 연결하기)이 아닌 마지막 버튼, 시트 안에서 연 시트면 바깥 시트 상자,
+ * 그다음 묶음의 마지막 버튼(초점을 두는 것은 누르는 것이 아니다) 순으로 고르고, 모두 없으면 그대로 둔다
  */
 export function AdaptiveSheetContent({
   title,
@@ -43,13 +43,18 @@ export function AdaptiveSheetContent({
   const captured = useRef<Captured>({ opener: null, scope: null, sheet: null });
   const restoreFocus = (event: Event) => {
     const { opener, scope, sheet } = captured.current;
-    const target = opener?.isConnected
-      ? opener
-      : (scope?.isConnected &&
-          Array.from(
-            scope.querySelectorAll('button:not([data-sheet-skip])'),
-          ).at(-1)) ||
-        (sheet?.isConnected ? sheet : null);
+    const buttons = scope?.isConnected
+      ? Array.from(scope.querySelectorAll('button'))
+      : [];
+    const target =
+      opener?.isConnected && !opener.matches(':disabled')
+        ? opener
+        : (buttons.findLast(
+            (button) => !button.hasAttribute('data-sheet-skip'),
+          ) ??
+          (sheet?.isConnected ? sheet : null) ??
+          buttons.at(-1) ??
+          null);
     if (!(target instanceof HTMLElement)) return;
     event.preventDefault();
     target.focus();
