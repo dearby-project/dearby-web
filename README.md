@@ -139,7 +139,7 @@ src/
 | `/auth/github/callback` | GitHub 인가 뒤 돌아오는 주소. 연결을 마치면 프로필 수정으로 돌아가고, 실패하면 안내와 돌아가기 | `POST /v1/social-links/github` |
 | `/users/{핸들}` | 다른 사람 프로필(㉗-i 교환 전): 주인이 공개로 켠 항목만. 비로그인도 본다 | `GET /v1/profiles/{handle}`(토큰 없이) |
 
-- 프로필 머리(`entities/profile`의 `ProfileSummary`): 디자인 시스템 `ProfileHeader`의 사진(이름 첫 글자 원) · 이름 · 가입 부품을 쓰고, 3줄까지 자르는 소개와 링크 아이콘 줄(`SocialLinks`)만 직접 그립니다. 디자인 시스템 아이콘에 GitHub 말고는 서비스 로고가 없어 나머지 소셜 링크와 링크는 링크 아이콘과 이름 말풍선으로 보입니다.
+- 프로필 머리(`entities/profile`의 `ProfileSummary`): 디자인 시스템 `ProfileHeader`의 사진(이름 첫 글자 원) · 이름 · 가입 부품을 쓰고, 3줄까지 자르는 소개와 링크 아이콘 줄(`SocialLinks`)만 직접 그립니다. GitHub · LinkedIn · Pinterest는 디자인 시스템의 서비스 로고(라이트 검정 · 다크 흰색으로 고정)로, Notion · Behance와 링크는 링크 아이콘으로 보이고, 말풍선은 이름입니다(Pinterest만 지침의 행동 유도 "Pinterest에서 보기"). 종류마다의 로고 · 말풍선은 `entities/profile/lib/link.ts` 한 곳에 있습니다.
 - 소셜 링크는 서버가 사용자 이름만 주고 주소는 웹이 붙입니다(`entities/profile/lib/link.ts`). 수정 화면은 입력 칸 앞에 주소 앞부분(`linkedin.com/in/`)을 보이고 사용자 이름만 받습니다. Notion만 페이지 주소를 받습니다. GitHub는 사용자 이름을 입력받지 않고 아래 "GitHub 연결"로 넣습니다.
 - 고치기는 소셜 링크 · 링크를 통째로 바꾸므로 바꾸지 않은 항목도 지금 공개 여부와 함께 보냅니다. 링크 주소에 스킴이 없으면 `https://`를 붙여 보냅니다. 글자 수 · 줄 수는 서버가 보고 400의 안내 문장(detail)을 그대로 보입니다.
 - 핸들은 웹이 형식(영문 소문자 · 숫자 · 밑줄 · 마침표 3~20자)을 먼저 보고, 맞을 때만 입력이 0.3초 멈추면 사용 가능 확인을 부릅니다. 입력은 소문자로 바꿔 둡니다.
