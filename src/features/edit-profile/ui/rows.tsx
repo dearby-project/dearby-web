@@ -2,10 +2,10 @@
 
 import type { ComponentProps, ReactNode } from 'react';
 import {
-  cn,
   Field,
   FieldContent,
   FieldLabel,
+  Icon,
   Input,
   Switch,
   Text,
@@ -13,15 +13,15 @@ import {
 import { usernameFromUrl } from '@/entities/profile';
 import type { Entry } from '../model/patch';
 
-/**
- * 묶음 제목 줄(FieldLegend) 오른쪽, 스위치 열(51) 바로 위의 "공개" 한 번(#58). 스위치마다 "이메일 공개" 같은 이름이 있어 화면 읽기에서는 뺀다.
- * edit면 스위치 뒤에 연필 버튼(40 + 간격 8)이 있는 묶음(소셜 링크 · 링크, #61)이라 그만큼 왼쪽에 둔다
- */
-export const publicHead = (edit?: boolean) => (
-  <span aria-hidden className={cn('w-[51px] text-center', edit && 'mr-12')}>
+/** 묶음 제목 줄(FieldLegend) 오른쪽, 스위치 열(51) 바로 위의 "공개" 한 번(#58). 스위치마다 "이메일 공개" 같은 이름이 있어 화면 읽기에서는 뺀다 */
+export const publicHead = () => (
+  <span aria-hidden className="w-[51px] text-center">
     공개
   </span>
 );
+
+/** 소셜 링크 · 링크 줄의 비공개 표시(공개 여부는 시트 안에서 바꾼다, #61 사용자 결정). 공개인 줄에는 아무것도 없다 */
+export const PrivateMark = () => <Icon name="lock" size={16} label="비공개" />;
 
 /**
  * 공개 스위치: 켠 항목은 교환 전 프로필(비로그인 포함)에 보인다. 보이는 "공개"는 묶음 제목 줄 오른쪽에 한 번만 두고(#58),
@@ -31,18 +31,15 @@ export function PublicSwitch({
   label,
   checked,
   onChange,
-  disabled,
 }: {
   label: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
-  disabled?: boolean;
 }) {
   return (
     <Switch
       checked={checked}
       onCheckedChange={onChange}
-      disabled={disabled}
       aria-label={`${label} 공개`}
     />
   );

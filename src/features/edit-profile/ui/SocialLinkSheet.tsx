@@ -20,6 +20,7 @@ import {
   socialKindLabel,
   socialKindPrefix,
   useChangeGitHub,
+  useSetDiscordPublic,
   useUpdateProfile,
   type MyProfile,
   type SocialKind,
@@ -33,7 +34,7 @@ import {
   type EnteredSocialLink,
   type Entry,
 } from '../model/patch';
-import { EntryRow } from './rows';
+import { EntryRow, PublicSwitch } from './rows';
 
 /** 디스코드가 유일한 로그인 수단일 때의 알림(설정 › 계정의 연결된 로그인과 같은 뜻) */
 const LAST_SIGN_IN_MESSAGE =
@@ -42,7 +43,8 @@ const LAST_SIGN_IN_MESSAGE =
 /**
  * 소셜 링크 시트(#61, 좁으면 바텀시트, 넓으면 대화상자). kind가 없으면 추가: 아직 넣지 않은 종류(choices)를 고르고,
  * 입력 종류는 사용자 이름(주소 앞부분 표시, 주소를 붙여 넣으면 이름만 남긴다) · 공개 → 추가, GitHub · 디스코드는 연결 흐름(저장하지 않은 입력이 있으면 한 번 묻는다).
- * kind가 있으면 그 종류 고치기: 입력 종류는 바꾼 게 있을 때만 변경 되돌리기 · 적용하기와 지우기, GitHub · 디스코드는 연결 끊기. 저장은 바로 되고(그 배열만 보낸다) 적용하기와 따로다
+ * kind가 있으면 그 종류 고치기: 값 · 공개를 바꾸면 변경 되돌리기 · 적용하기(#65), 입력 종류는 지우기, GitHub · 디스코드는 공개와 연결 끊기만.
+ * 공개 여부도 줄이 아니라 이 시트에서 바꾼다(#61 사용자 결정). 저장은 바로 되고(그 배열만 보낸다) 화면의 적용하기와 따로다
  */
 export function SocialLinkSheet({
   open,
@@ -283,7 +285,8 @@ function EntryForm({
 }
 
 /**
- * 연결한 GitHub · 디스코드: 이름과 연결 끊기. GitHub는 소셜 링크만 끊는다(DELETE /v1/social-links/github).
+ * 연결한 GitHub · 디스코드: 이름 · 공개 스위치(바꾸면 변경 되돌리기 · 적용하기)와 연결 끊기. 공개는 입력 종류와 달리 따로 부른다
+ * (GitHub PATCH /v1/social-links/github, 디스코드 PATCH /v1/contacts/discord). GitHub 끊기는 소셜 링크만 끊는다(DELETE /v1/social-links/github).
  * 디스코드는 로그인 수단 해제와 같아서(DELETE /v1/identities/discord) 유일한 로그인 수단이면 끊지 않고 알린다:
  * 연결된 로그인을 먼저 보고, 다른 탭에서 바뀌어 서버가 409 LAST_SIGN_IN_METHOD를 주어도 같은 알림이다. 이미 끊겼으면(404) 닫는다
  */
@@ -300,13 +303,23 @@ function Connected({
   const [blocked, setBlocked] = useState(false);
   const github = useChangeGitHub();
   const unlink = useUnlinkIdentity();
+  const githubPublic = useChangeGitHub();
+  const discordPublic = useSetDiscordPublic();
   const { data: identities } = useMyIdentities();
   const label = socialKindLabel(kind);
-  const name =
+  const saved =
     kind === 'github'
-      ? `${socialKindPrefix(kind)}${profile.socialLinks.find((link) => link.type === kind)?.username ?? ''}`
-      : (profile.contacts.find((contact) => contact.type === kind)?.value ??
-        '');
+      ? profile.socialLinks.find((link) => link.type === kind)
+      : profile.contacts.find((contact) => contact.type === kind);
+  const name =
+    saved && 'username' in saved
+      ? `${socialKindPrefix(kind)}${saved.username ?? ''}`
+      : (saved?.value ?? '');
+  // 저장된 공개 여부(되돌리기 기준)
+  const [savedPublic] = useState(saved?.public ?? false);
+  const [isPublic, setPublic] = useState(savedPublic);
+  const saving = githubPublic.isPending || discordPublic.isPending;
+  const saveError = githubPublic.error ?? discordPublic.error;
   const pending = github.isPending || unlink.isPending;
   // 유일한 로그인 수단(409)은 알림으로, 이미 끊김(404)은 닫기로 처리하니 시트에 적지 않는다
   const unlinkError =
@@ -318,6 +331,16 @@ function Connected({
   const finish = () => {
     setConfirming(false);
     onDone();
+  };
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (kind === 'github') githubPublic.mutate(isPublic, { onSuccess: onDone });
+    else discordPublic.mutate(isPublic, { onSuccess: onDone });
+  };
+  const revert = () => {
+    githubPublic.reset();
+    discordPublic.reset();
+    setPublic(savedPublic);
   };
   const disconnect = () => {
     if (kind === 'github') return github.mutate(null, { onSuccess: finish });
@@ -334,13 +357,30 @@ function Connected({
 
   return (
     <div className="flex flex-col gap-4 pt-2">
-      <ItemGroup>
-        <ListRow
-          media={<Icon name={socialKindIcon(kind)} className="size-[22px]" />}
-          title={label}
-          subtitle={name}
-        />
-      </ItemGroup>
+      <form onSubmit={submit} className="flex flex-col gap-4">
+        <ItemGroup>
+          <ListRow
+            media={<Icon name={socialKindIcon(kind)} className="size-[22px]" />}
+            title={label}
+            subtitle={name}
+            trailing={
+              <PublicSwitch
+                label={label}
+                checked={isPublic}
+                onChange={setPublic}
+              />
+            }
+          />
+        </ItemGroup>
+        {saveError && (
+          <Text variant="caption" tone="destructive" role="alert">
+            {errorMessage(saveError, '저장하지 못했어요. 다시 시도해 주세요')}
+          </Text>
+        )}
+        {isPublic !== savedPublic && (
+          <ChangeActions pending={saving} onRevert={revert} />
+        )}
+      </form>
       <Button
         type="button"
         variant="destructive"
