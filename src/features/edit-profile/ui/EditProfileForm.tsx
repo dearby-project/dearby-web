@@ -36,13 +36,10 @@ type ContactType = (typeof ENTERED_CONTACTS)[number];
 type LinkEntry = MyProfile['links'][number];
 
 // 화면의 묶음 줄 순서(#57 사용자 결정 "둘 다 아이콘으로"). Instagram은 API에서는 연락처(contacts)지만 화면에서는
-// 사용자 이름을 입력하는 소셜 링크라 소셜 링크 묶음에서 사용자 이름 종류의 끝(Threads 다음), 페이지 주소를 받는 Notion 앞에 둔다.
-// 연결하는 줄(GitHub · 디스코드)은 그 묶음 맨 위다. 연락처 묶음은 이메일 · 전화만
+// 사용자 이름을 입력하는 소셜 링크라 소셜 링크 묶음에서 사용자 이름 종류의 끝, 페이지 주소를 받는 Notion 앞에 둔다.
+// 입력 종류 목록에서 만들어 소셜 링크 종류가 늘어도 빠지지 않는다. 연결하는 줄(GitHub · 디스코드)은 그 묶음 맨 위다. 연락처 묶음은 이메일 · 전화만
 const SOCIAL_ROWS = [
-  'linkedin',
-  'behance',
-  'pinterest',
-  'threads',
+  ...ENTERED_SOCIAL_LINKS.filter((type) => type !== 'notion'),
   'instagram',
   'notion',
 ] as const;
