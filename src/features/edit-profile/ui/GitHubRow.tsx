@@ -55,7 +55,7 @@ export function GitHubRow({
         GitHub
       </Text>
       {github && (
-        <Text variant="bodyLarge" truncate>
+        <Text variant="bodyLarge" block truncate>
           <Text variant="bodyLarge" tone="muted">
             github.com/
           </Text>
