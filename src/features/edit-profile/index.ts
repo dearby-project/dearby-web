@@ -5,4 +5,4 @@ export {
   isDiscordConnectReturn,
   type ConnectResult,
 } from './model/connect';
-export { EditProfileForm } from './ui/EditProfileForm';
+export { EditProfileForm, EditProfileFormSkeleton } from './ui/EditProfileForm';

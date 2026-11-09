@@ -8,13 +8,19 @@ import {
   useMyProfile,
   useUpdateProfile,
 } from '@/entities/profile';
-import { EditProfileForm } from '@/features/edit-profile';
-import { LoadError } from '@/shared/ui';
+import {
+  EditProfileForm,
+  EditProfileFormSkeleton,
+} from '@/features/edit-profile';
+import { LoadError, LoadingRegion } from '@/shared/ui';
 import { AppShell } from '@/widgets/app-shell';
 
 const FORM_ID = 'edit-profile';
 
-/** 프로필 수정(시안 ㉗-b, 로그인해야 열린다): 우상단 완료로 저장하고 내 프로필로 돌아간다. 프로필이 없으면 내 프로필(만들기)로 보낸다 */
+/**
+ * 프로필 수정(시안 ㉗-b, 로그인해야 열린다): 우상단 완료로 저장하고 내 프로필로 돌아간다. 프로필이 없으면 내 프로필(만들기)로 보낸다.
+ * 불러오는 동안은 수정 폼 스켈레톤을 그린다
+ */
 export function ProfileEditPage() {
   const router = useRouter();
   const { data: profile, error, refetch } = useMyProfile();
@@ -42,26 +48,29 @@ export function ProfileEditPage() {
         )
       }
     >
-      {profile ? (
-        <EditProfileForm
-          id={FORM_ID}
-          profile={profile}
-          error={update.error}
-          onSubmit={(patch) =>
-            update.mutate(patch, {
-              onSuccess: () => router.push('/profile'),
-            })
-          }
-        />
-      ) : (
-        error &&
-        !missing && (
-          <LoadError
-            message="프로필을 불러오지 못했어요"
-            onRetry={() => void refetch()}
+      <LoadingRegion loading={!profile && !error}>
+        {profile ? (
+          <EditProfileForm
+            id={FORM_ID}
+            profile={profile}
+            error={update.error}
+            onSubmit={(patch) =>
+              update.mutate(patch, {
+                onSuccess: () => router.push('/profile'),
+              })
+            }
           />
-        )
-      )}
+        ) : !error ? (
+          <EditProfileFormSkeleton />
+        ) : (
+          !missing && (
+            <LoadError
+              message="프로필을 불러오지 못했어요"
+              onRetry={() => void refetch()}
+            />
+          )
+        )}
+      </LoadingRegion>
     </AppShell>
   );
 }

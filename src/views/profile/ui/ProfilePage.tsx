@@ -5,16 +5,22 @@ import { Button, RowList, Text } from '@dearby/design-system';
 import {
   isProfileMissing,
   ProfileSummary,
+  ProfileSummarySkeleton,
   useMyProfile,
 } from '@/entities/profile';
-import { ProjectRow, useMyProjects } from '@/entities/project';
+import {
+  ProjectRow,
+  ProjectRowSkeleton,
+  useMyProjects,
+} from '@/entities/project';
 import { CreateProfileForm } from '@/features/create-profile';
-import { LoadError } from '@/shared/ui';
+import { LoadError, LoadingRegion } from '@/shared/ui';
 import { AppShell } from '@/widgets/app-shell';
 
 /**
  * 내 프로필(시안 ㉗-a, 로그인해야 열린다): 프로필 머리 아래 프로젝트 목록, 우상단 수정.
  * 활동·팔로우 분할 전환은 서버에 아직 없어 프로젝트만 제목을 달아 둔다. 프로필이 아직 없으면 그 자리에서 만든다.
+ * 불러오는 동안은 프로필 머리·프로젝트 행 스켈레톤을 그린다(로그인 상태를 되찾는 동안도 같다).
  */
 export function ProfilePage() {
   const { data: profile, error, refetch } = useMyProfile();
@@ -31,21 +37,23 @@ export function ProfilePage() {
         )
       }
     >
-      {profile ? (
-        <>
-          <ProfileSummary profile={profile} joinedAt={profile.joinedAt} />
-          <MyProjects />
-        </>
-      ) : missing ? (
-        <CreateProfileForm />
-      ) : (
-        error && (
+      <LoadingRegion loading={!profile && !error}>
+        {profile ? (
+          <>
+            <ProfileSummary profile={profile} joinedAt={profile.joinedAt} />
+            <MyProjects />
+          </>
+        ) : missing ? (
+          <CreateProfileForm />
+        ) : error ? (
           <LoadError
             message="프로필을 불러오지 못했어요"
             onRetry={() => void refetch()}
           />
-        )
-      )}
+        ) : (
+          <ProfileSummarySkeleton joined />
+        )}
+      </LoadingRegion>
     </AppShell>
   );
 }
@@ -58,24 +66,32 @@ function MyProjects() {
       <Text variant="subtitle" as="h2">
         프로젝트
       </Text>
-      {projects &&
-        (projects.length > 0 ? (
+      <LoadingRegion loading={!projects && !error}>
+        {projects ? (
+          projects.length > 0 ? (
+            <RowList inset={0}>
+              {projects.map((project) => (
+                <ProjectRow key={project.id} project={project} />
+              ))}
+            </RowList>
+          ) : (
+            <Text variant="body" tone="muted" className="mt-2">
+              아직 프로젝트가 없어요
+            </Text>
+          )
+        ) : error ? (
+          <LoadError
+            message="프로젝트를 불러오지 못했어요"
+            onRetry={() => void refetch()}
+          />
+        ) : (
           <RowList inset={0}>
-            {projects.map((project) => (
-              <ProjectRow key={project.id} project={project} />
+            {[0, 1, 2].map((i) => (
+              <ProjectRowSkeleton key={i} />
             ))}
           </RowList>
-        ) : (
-          <Text variant="body" tone="muted" className="mt-2">
-            아직 프로젝트가 없어요
-          </Text>
-        ))}
-      {error && (
-        <LoadError
-          message="프로젝트를 불러오지 못했어요"
-          onRetry={() => void refetch()}
-        />
-      )}
+        )}
+      </LoadingRegion>
     </section>
   );
 }

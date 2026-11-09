@@ -30,4 +30,4 @@ export type {
   SocialLinkType,
 } from './model/types';
 export { HandleField } from './ui/HandleField';
-export { ProfileSummary } from './ui/ProfileSummary';
+export { ProfileSummary, ProfileSummarySkeleton } from './ui/ProfileSummary';
