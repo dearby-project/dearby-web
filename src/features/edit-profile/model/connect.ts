@@ -69,7 +69,8 @@ const pendingKey = (p: Provider) => `dearby-${p.key}-connect`;
 const disabledKey = (p: Provider) => `dearby-${p.key}-disabled`;
 const redirectUri = (p: Provider) => location.origin + p.callbackPath;
 
-type Pending = { verifier: string; state: string };
+/** returnTo: 연결을 마치거나 실패 안내에서 돌아갈 화면(연결을 시작한 화면) */
+type Pending = { verifier: string; state: string; returnTo: string };
 
 const readPending = (p: Provider): Pending | null => {
   try {
@@ -94,8 +95,11 @@ export const isConnectReturn = (p: Provider) =>
   completions.has(location.href) ||
   readPending(p)?.state === new URLSearchParams(location.search).get('state');
 
-/** 인가 화면으로 보낸다 */
-export async function startConnect(p: Provider) {
+/** 인가 화면으로 보낸다. 마치면 returnTo(기본 프로필 수정)로 돌아온다 */
+export async function startConnect(
+  p: Provider,
+  returnTo = CONNECT_RETURN_PATH,
+) {
   const verifier = randomToken();
   const state = randomToken(16);
   const params = {
@@ -108,7 +112,7 @@ export async function startConnect(p: Provider) {
   };
   sessionStorage.setItem(
     pendingKey(p),
-    JSON.stringify({ verifier, state } satisfies Pending),
+    JSON.stringify({ verifier, state, returnTo } satisfies Pending),
   );
   // 디스코드 로그인과 같게 공백도 %20으로 인코딩한다
   const url = new URL(p.authorizeUrl);
@@ -118,7 +122,9 @@ export async function startConnect(p: Provider) {
   location.assign(url);
 }
 
-export type ConnectResult = { ok: true } | { ok: false; message: string };
+export type ConnectResult = ({ ok: true } | { ok: false; message: string }) & {
+  returnTo: string;
+};
 
 function failureMessage(p: Provider, error: unknown) {
   if (error instanceof ApiError) {
@@ -141,7 +147,8 @@ async function complete(
 ): Promise<ConnectResult> {
   const pending = readPending(p);
   sessionStorage.removeItem(pendingKey(p));
-  const fail = (message: string) => ({ ok: false, message }) as const;
+  const returnTo = pending?.returnTo ?? CONNECT_RETURN_PATH;
+  const fail = (message: string) => ({ ok: false, message, returnTo }) as const;
   const error = query.get('error');
   if (error === 'access_denied') return fail(`${p.name} 연결을 취소했어요`);
   const code = query.get('code');
@@ -164,7 +171,7 @@ async function complete(
         redirectUri: redirectUri(p),
       },
     });
-    return { ok: true };
+    return { ok: true, returnTo };
   } catch (e) {
     return fail(failureMessage(p, e));
   }
@@ -184,3 +191,8 @@ export function completeConnect(p: Provider): Promise<ConnectResult> {
 export const completeGitHubConnect = () => completeConnect(GITHUB);
 export const completeDiscordConnect = () => completeConnect(DISCORD);
 export const isDiscordConnectReturn = () => isConnectReturn(DISCORD);
+
+/** 설정 › 계정의 디스코드 연결(로그인 수단 연결과 같다). 마치면 returnTo로 돌아온다 */
+export const startDiscordConnect = (returnTo: string) =>
+  startConnect(DISCORD, returnTo);
+export const canConnectDiscord = () => canConnect(DISCORD);
