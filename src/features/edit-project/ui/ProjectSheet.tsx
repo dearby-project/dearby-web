@@ -67,8 +67,10 @@ export function ProjectSheet({
         title={project ? '프로젝트 수정' : '프로젝트 추가'}
         size="large"
       >
-        {/* 닫으면 내용이 사라져 다시 열 때 저장된 값부터 시작한다 */}
+        {/* 닫으면 내용이 사라져 다시 열 때 저장된 값부터 시작한다. 닫히는 동안(150ms) 다른 프로젝트를 열면
+            내용이 남아 있으므로 대상마다 새 폼으로 그린다(앞 프로젝트의 입력으로 저장하지 않게) */}
         <ProjectForm
+          key={project?.id ?? 'new'}
           project={project}
           onUnsavedChange={setUnsaved}
           onSaved={close}
