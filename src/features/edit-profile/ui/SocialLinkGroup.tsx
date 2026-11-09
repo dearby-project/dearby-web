@@ -127,7 +127,8 @@ export function SocialLinkGroup({
                 />
               }
               title={label}
-              subtitle={`${socialKindPrefix(kind) ?? ''}${value}`}
+              // Notion은 받은 페이지 주소라 링크 줄처럼 스킴을 떼어 보인다
+              subtitle={`${socialKindPrefix(kind) ?? ''}${value.replace(/^https?:\/\//i, '')}`}
               trailing={
                 <>
                   <PublicSwitch
