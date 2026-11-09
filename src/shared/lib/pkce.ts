@@ -10,7 +10,7 @@ export function randomToken(bytes = 32) {
   return base64Url(crypto.getRandomValues(new Uint8Array(bytes)));
 }
 
-/** BASE64URL(SHA256(text)), 패딩 없음(43자). 디스코드 code_challenge와 애플 웹 방식 verifierHash에 쓴다. */
+/** BASE64URL(SHA256(text)), 패딩 없음(43자). 디스코드 로그인·GitHub 연결의 code_challenge와 애플 웹 방식 verifierHash에 쓴다. */
 export async function sha256Base64Url(text: string) {
   return base64Url(
     new Uint8Array(

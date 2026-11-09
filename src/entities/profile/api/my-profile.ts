@@ -57,6 +57,39 @@ export function useUpdateProfile() {
   });
 }
 
+/**
+ * 연결한 GitHub의 공개 여부 바꾸기(PATCH)·끊기(DELETE /v1/social-links/github). true·false면 공개 여부를 바꾸고 null이면 끊는다.
+ * GitHub는 고치기의 socialLinks로 바꿀 수 없어 따로 부르고 바로 저장된다. 연결은 GitHub 화면을 다녀오는 흐름이라 features에 있다.
+ */
+export function useChangeGitHub() {
+  const queryKey = useMyProfileKey();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (isPublic: boolean | null) =>
+      isPublic === null
+        ? authorizedFetch<void>('/v1/social-links/github', {
+            method: 'DELETE',
+          }).then(() => null)
+        : authorizedFetch<MyProfile['socialLinks'][number]>(
+            '/v1/social-links/github',
+            { method: 'PATCH', body: { public: isPublic } },
+          ),
+    onSuccess: (github) =>
+      queryClient.setQueryData<MyProfile>(
+        queryKey,
+        (profile) =>
+          profile && {
+            ...profile,
+            // 소셜 링크는 종류 순서로 오고 github가 맨 앞이다
+            socialLinks: [
+              ...(github ? [github] : []),
+              ...profile.socialLinks.filter((link) => link.type !== 'github'),
+            ],
+          },
+      ),
+  });
+}
+
 /** 핸들 확인 결과: 비어 있음·확인 중·쓸 수 있음·쓸 수 없는 까닭·확인 실패 */
 export type HandleCheck =
   'empty' | 'checking' | 'available' | HandleProblem | 'failed';

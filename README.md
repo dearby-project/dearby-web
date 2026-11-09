@@ -41,10 +41,11 @@ npm run dev                   # http://localhost:3000
 | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | 없음 | 구글 웹 OAuth 클라이언트 id(공개 값). 비우면 구글 버튼을 숨긴다 |
 | `NEXT_PUBLIC_APPLE_SERVICES_ID` | 없음 | 애플 Services ID(공개 값, Apple JS의 clientId). 비우면 애플 버튼을 숨긴다 |
 | `NEXT_PUBLIC_DISCORD_CLIENT_ID` | 없음 | 디스코드 앱 Client ID(공개 값). 비우면 디스코드 버튼을 숨긴다 |
+| `NEXT_PUBLIC_GITHUB_CLIENT_ID` | 없음 | GitHub OAuth 앱 Client ID(공개 값). 프로필 수정의 GitHub 연결에 쓰고, 비우면 연결 버튼을 숨긴다(아래 "GitHub 연결") |
 
 - 브라우저는 같은 주소의 `/v1/*`를 부르고 Next가 `API_ORIGIN`으로 넘깁니다(`next.config.ts`의 rewrites). 브라우저가 보기에는 같은 출처라 CORS가 필요 없습니다.
 - rewrites는 `next dev`·`next build`를 시작할 때 값을 읽어 빌드 결과에 넣습니다. 운영에서는 빌드할 때 `API_ORIGIN`을 줘야 하며, `next start` 때 바꾸면 반영되지 않습니다. 로그인 라우트 핸들러(`src/app/api/auth`)는 같은 `API_ORIGIN`을 실행할 때 읽습니다.
-- `NEXT_PUBLIC_` 값도 빌드할 때 화면 코드에 들어갑니다. 비밀 값(디스코드 Client Secret, 애플 키)은 웹에 두지 않고 서버에만 둡니다.
+- `NEXT_PUBLIC_` 값도 빌드할 때 화면 코드에 들어갑니다. 비밀 값(디스코드 · GitHub Client Secret, 애플 키)은 웹에 두지 않고 서버에만 둡니다.
 
 ## 구조(FSD)
 
@@ -54,10 +55,10 @@ src/
   views/      화면. FSD의 pages 계층이며 Next의 pages와 겹치지 않게 views라 부른다
   widgets/    여러 화면이 쓰는 큰 덩어리(app-shell: 사이드바와 화면 머리)
   features/   사용자 행동(theme-mode: 화면 모드 고르기, auth: 로그인 시트와 제공자 흐름,
-              create-profile: 프로필 만들기, edit-profile: 프로필 수정과 핸들 바꾸기)
+              create-profile: 프로필 만들기, edit-profile: 프로필 수정과 핸들 바꾸기 · GitHub 연결)
   entities/   업무 개체(session: 로그인 상태와 refresh·로그인·로그아웃·토큰 붙인 API 호출,
               profile: 프로필 API·핸들 규칙·링크 주소·프로필 머리, project: 내 프로젝트와 행)
-  shared/     공용(api: fetch 감싼 함수·API 주소·오류 문장, lib: 미디어 쿼리,
+  shared/     공용(api: fetch 감싼 함수·API 주소·오류 문장, lib: 미디어 쿼리·PKCE 값,
               ui: 제공자 로고·반응형 시트·불러오기 오류)
 ```
 
@@ -134,14 +135,24 @@ src/
 | 주소 | 화면 | API |
 | --- | --- | --- |
 | `/profile` | 내 프로필(㉗-a): 프로필 머리 아래 프로젝트 목록, 우상단 수정. 프로필이 없으면(404 `PROFILE_NOT_FOUND`) 그 자리에서 핸들 · 이름으로 만든다 | `GET /v1/profiles/me`, `GET /v1/projects/me`, `POST /v1/profiles`, `GET /v1/profiles/handle/{handle}` |
-| `/profile/edit` | 프로필 수정(㉗-b): 핸들(누르면 바꾸기 시트 ㉗-c2) · 이름 · 직업 · 소개 · 소셜 링크 · 링크, 이름 · 핸들 밖의 항목마다 공개 스위치. 우상단 완료로 저장 | `PATCH /v1/profiles/me` |
+| `/profile/edit` | 프로필 수정(㉗-b): 핸들(누르면 바꾸기 시트 ㉗-c2) · 이름 · 직업 · 소개 · 소셜 링크 · 링크, 이름 · 핸들 밖의 항목마다 공개 스위치. 우상단 완료로 저장. GitHub 줄(연결 · 공개 · 끊기)은 따로 바로 저장 | `PATCH /v1/profiles/me`, `PATCH · DELETE /v1/social-links/github` |
+| `/auth/github/callback` | GitHub 인가 뒤 돌아오는 주소. 연결을 마치면 프로필 수정으로 돌아가고, 실패하면 안내와 돌아가기 | `POST /v1/social-links/github` |
 | `/users/{핸들}` | 다른 사람 프로필(㉗-i 교환 전): 주인이 공개로 켠 항목만. 비로그인도 본다 | `GET /v1/profiles/{handle}`(토큰 없이) |
 
 - 프로필 머리(`entities/profile`의 `ProfileSummary`): 디자인 시스템 `ProfileHeader`의 사진(이름 첫 글자 원) · 이름 · 가입 부품을 쓰고, 3줄까지 자르는 소개와 링크 아이콘 줄(`SocialLinks`)만 직접 그립니다. 디자인 시스템 아이콘에 GitHub 말고는 서비스 로고가 없어 나머지 소셜 링크와 링크는 링크 아이콘과 이름 말풍선으로 보입니다.
-- 소셜 링크는 서버가 사용자 이름만 주고 주소는 웹이 붙입니다(`entities/profile/lib/link.ts`). 수정 화면은 입력 칸 앞에 주소 앞부분(`linkedin.com/in/`)을 보이고 사용자 이름만 받습니다. Notion만 페이지 주소를 받습니다. GitHub는 연결(OAuth)해서 넣는 것이라 수정 화면에서 다루지 않고 보이기만 합니다.
+- 소셜 링크는 서버가 사용자 이름만 주고 주소는 웹이 붙입니다(`entities/profile/lib/link.ts`). 수정 화면은 입력 칸 앞에 주소 앞부분(`linkedin.com/in/`)을 보이고 사용자 이름만 받습니다. Notion만 페이지 주소를 받습니다. GitHub는 사용자 이름을 입력받지 않고 아래 "GitHub 연결"로 넣습니다.
 - 고치기는 소셜 링크 · 링크를 통째로 바꾸므로 바꾸지 않은 항목도 지금 공개 여부와 함께 보냅니다. 링크 주소에 스킴이 없으면 `https://`를 붙여 보냅니다. 글자 수 · 줄 수는 서버가 보고 400의 안내 문장(detail)을 그대로 보입니다.
 - 핸들은 웹이 형식(영문 소문자 · 숫자 · 밑줄 · 마침표 3~20자)을 먼저 보고, 맞을 때만 입력이 0.3초 멈추면 사용 가능 확인을 부릅니다. 입력은 소문자로 바꿔 둡니다.
 - `/users/{핸들}`은 서버 컴포넌트가 불러 링크 미리 보기용 제목(이름 (@핸들)) · 설명(공개된 직업 · 소개)을 넣습니다. 핸들 형식이 아니면 부르지 않고 404입니다. 핸들은 소문자로 저장되므로 대문자가 섞인 주소(`/users/Doyun`)는 소문자 주소로 영구 리다이렉트(308)합니다(소문자로 바꿔 핸들 형식일 때만). 없는 핸들도 상태 404로 나가게 `loading.tsx`를 두지 않습니다(스트리밍이 먼저 시작되면 200이 된다). 페이지에서 `notFound()`를 던지면 Next 16.4는 404 화면을 서버 HTML에 넣지 않고 하이드레이션 뒤 그립니다(상태 404 · `noindex`는 그대로).
+
+### GitHub 연결
+
+서버 [GitHub 연결](https://github.com/fixabley/dearby-server/blob/main/docs/api/profile.md#github-연결)(PKCE, scope 없음)을 디스코드 로그인과 같은 짜임으로 합니다(`features/edit-profile/model/github.ts`).
+
+- 프로필 수정의 연결 버튼: verifier · state를 만들어 `sessionStorage`(그 탭에만 남는다)에 두고 GitHub 인가 화면으로 보냅니다. 돌아오면 콜백 페이지가 state를 확인하고, 로그인 상태가 되찾아지기를 기다린 뒤 `{code, codeVerifier, redirectUri}`를 보냅니다. 떠나기 전에 고친 내용은 저장되지 않으니 먼저 완료로 저장합니다.
+- 새로 연결한 GitHub는 비공개로 시작합니다. 공개 스위치(`PATCH`)와 끊기(`DELETE`)는 완료와 따로 바로 저장됩니다. 끊어도 GitHub 쪽 앱 승인은 남습니다(서버 문서 "GitHub 연결").
+- 실패 안내: 취소(`access_denied`), state가 다름, 409 `SOCIAL_LINK_ALREADY_CONNECTED`(다른 GitHub 계정이 연결됨, 끊은 뒤 다시), 401(code 만료 등, 처음부터 다시), 400 · 502는 서버 안내 그대로. 503 `PROVIDER_DISABLED`면 그 탭에서 연결 버튼을 숨깁니다. `NEXT_PUBLIC_GITHUB_CLIENT_ID`가 비어 있어도 숨깁니다.
+- 콜백 주소는 서버 `GITHUB_REDIRECT_URIS`와 GitHub OAuth 앱의 Authorization callback URL에 글자 그대로 있어야 합니다: 운영 `https://dearby.wid.io.kr/auth/github/callback`, 로컬 `http://localhost:3000/auth/github/callback`. 그 밖의 주소(미리 보기 배포 등)에서는 연결할 수 없습니다.
 
 ## 디자인 시스템
 
