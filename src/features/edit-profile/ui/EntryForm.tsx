@@ -115,7 +115,7 @@ export function EntryForm({
         ) : (
           <ChangeActions
             changed={changed}
-            pending={save.isPending}
+            pending={save.isPending || remove.isPending}
             invalid={!entry.value.trim()}
             onRevert={() => {
               save.reset();

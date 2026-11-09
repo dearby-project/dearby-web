@@ -56,9 +56,18 @@ export function ProjectSheet({
 }) {
   const [unsaved, setUnsaved] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  // 변경 되돌리기는 폼을 저장된 값으로 새로 그린다(#65)
+  // 변경 되돌리기는 폼을 저장된 값으로 새로 그린다(#65). 다시 열면 0부터(되돌린 뒤 휴지통에 초점을 주는 것은 그 시트 안에서만)
   const [revision, setRevision] = useState(0);
-  const close = () => onOpenChange(false);
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setRevision(0);
+  }
+  // 저장하는 동안 닫으려다 묻는 시트가 뜬 채 저장이 끝나 닫혀도 다음에 열 때 묻지 않게 함께 내린다
+  const close = () => {
+    setConfirming(false);
+    onOpenChange(false);
+  };
   return (
     <Sheet
       open={open}
@@ -77,6 +86,7 @@ export function ProjectSheet({
           project={project}
           onUnsavedChange={setUnsaved}
           onRevert={() => setRevision((current) => current + 1)}
+          reverted={revision > 0}
           onSaved={close}
           onDeleted={() => {
             close();
@@ -90,10 +100,7 @@ export function ProjectSheet({
           message="저장하지 않은 내용이 사라져요"
           action="저장하지 않고 닫기"
           variant="destructive"
-          onConfirm={() => {
-            setConfirming(false);
-            close();
-          }}
+          onConfirm={close}
         />
       </AdaptiveSheetContent>
     </Sheet>
@@ -108,12 +115,15 @@ function ProjectForm({
   project,
   onUnsavedChange,
   onRevert,
+  reverted,
   onSaved,
   onDeleted,
 }: {
   project?: Project;
   onUnsavedChange: (unsaved: boolean) => void;
   onRevert: () => void;
+  /** 되돌리기로 새로 그린 폼이면 휴지통에 초점을 준다(눌렀던 되돌리기가 사라져 시트 상자로 가지 않게) */
+  reverted: boolean;
   onSaved: () => void;
   onDeleted: () => void;
 }) {
@@ -128,6 +138,8 @@ function ProjectForm({
   const [deleting, setDeleting] = useState(false);
   const [years] = useState(() => yearOptions([from.year, to.year]));
   const save = useSaveProject(project?.id);
+  // 지우기는 휴지통 줄과 확인 시트가 함께 본다: 지우는 동안(목록 다시 받기까지) 휴지통을 막아 진행 중인 지우기를 reset하지 않게 한다
+  const remove = useDeleteProject(project?.id ?? '');
 
   const body: ProjectBody = {
     name: name.trim(),
@@ -279,20 +291,24 @@ function ProjectForm({
           ) : (
             <ChangeActions
               changed={unsaved}
-              pending={save.isPending}
+              pending={save.isPending || remove.isPending}
               invalid={!body.name || !body.from || backwards}
               onRevert={onRevert}
               remove={{
                 label: '프로젝트 지우기',
-                onClick: () => setDeleting(true),
+                onClick: () => {
+                  remove.reset();
+                  setDeleting(true);
+                },
               }}
+              autoFocusRemove={reverted}
             />
           )}
         </div>
       </form>
       {project && (
         <DeleteProject
-          id={project.id}
+          remove={remove}
           open={deleting}
           onOpenChange={setDeleting}
           onDeleted={onDeleted}
@@ -315,6 +331,7 @@ function ProjectForm({
   );
 }
 
+// 지우는 버튼이라 시트가 닫힐 때 초점을 대신 받을 곳으로 고르지 않는다(AdaptiveSheetContent의 대체)
 function RemoveButton({
   label,
   onClick,
@@ -329,29 +346,24 @@ function RemoveButton({
       size="icon-sm"
       icon="close"
       aria-label={label}
+      data-sheet-skip
       onClick={onClick}
     />
   );
 }
 
-/** 고치기의 지우기 확인(아래 줄 휴지통이 연다). 앱 시트로 한 번 묻고 지운다 */
+/** 고치기의 지우기 확인(아래 줄 휴지통이 열고 앞 실패를 지운다). 앱 시트로 한 번 묻고 지운다 */
 function DeleteProject({
-  id,
+  remove,
   open,
   onOpenChange,
   onDeleted,
 }: {
-  id: string;
+  remove: ReturnType<typeof useDeleteProject>;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onDeleted: () => void;
 }) {
-  const remove = useDeleteProject(id);
-  // 휴지통으로 다시 열면 앞 실패 안내를 지운다(이 컴포넌트는 고치기 시트가 열린 동안 남는다)
-  const { reset } = remove;
-  useEffect(() => {
-    if (open) reset();
-  }, [open, reset]);
   return (
     <ConfirmSheet
       open={open}

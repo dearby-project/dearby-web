@@ -76,6 +76,7 @@ export function LoginMethods() {
                           variant="destructive"
                           size="sm"
                           aria-label={`${name} 연결 해제`}
+                          data-sheet-skip
                           onClick={() => {
                             setUnlinkTarget(provider);
                             setUnlinking(true);
@@ -91,6 +92,7 @@ export function LoginMethods() {
               return (
                 <ListRow
                   key={provider}
+                  asChild
                   add
                   icon="addCircle"
                   title={name}
@@ -100,13 +102,19 @@ export function LoginMethods() {
                       <Icon name="chevronRight" className="size-4" />
                     </>
                   }
-                  onClick={() => {
-                    if (provider === 'discord')
-                      return void startDiscordConnect(RETURN_PATH);
-                    setLinkTarget(provider);
-                    setLinking(true);
-                  }}
-                />
+                >
+                  {/* 해제 · 연결하기는 시트가 닫힐 때 초점을 대신 받을 곳으로 고르지 않는다(디스코드 연결은 화면을 떠난다) */}
+                  <button
+                    type="button"
+                    data-sheet-skip
+                    onClick={() => {
+                      if (provider === 'discord')
+                        return void startDiscordConnect(RETURN_PATH);
+                      setLinkTarget(provider);
+                      setLinking(true);
+                    }}
+                  />
+                </ListRow>
               );
             })}
           </ListGroup>

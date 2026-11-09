@@ -121,7 +121,7 @@ export function LinkSheet({
           ) : (
             <ChangeActions
               changed={changed}
-              pending={save.isPending}
+              pending={save.isPending || remove.isPending}
               invalid={!entry.url.trim()}
               onRevert={() => {
                 save.reset();

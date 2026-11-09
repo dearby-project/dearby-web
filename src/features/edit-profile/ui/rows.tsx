@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import {
   Button,
   Field,
@@ -33,10 +33,13 @@ export function PublicRow({
   label,
   checked,
   onChange,
+  toggleRef,
 }: {
   label: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
+  /** 자물쇠 토글(LockToggle은 props를 Radix Switch.Root에 넘겨 ref가 통한다) */
+  toggleRef?: Ref<HTMLButtonElement>;
 }) {
   return (
     <ListRow
@@ -67,6 +70,7 @@ export function PublicRow({
             </PopoverContent>
           </Popover>
           <LockToggle
+            ref={toggleRef}
             checked={checked}
             onCheckedChange={onChange}
             aria-label={`${label} 공개`}

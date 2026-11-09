@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent, type RefObject } from 'react';
 import {
   Button,
   Dialog,
@@ -25,6 +25,7 @@ import {
 } from '@/entities/profile';
 import { ApiError, errorMessage } from '@/shared/api';
 import { AdaptiveSheetContent, ChangeActions, ConfirmSheet } from '@/shared/ui';
+import { useBackFocus } from '../lib/back-focus';
 import { DISCORD, GITHUB, startConnect } from '../model/connect';
 import {
   withContacts,
@@ -62,6 +63,7 @@ export function SocialLinkSheet({
   unsaved: boolean;
 }) {
   const [chosen, setChosen] = useState(kind);
+  const { listRef, markBack } = useBackFocus(chosen === null);
   const close = () => onOpenChange(false);
   const label = chosen && socialKindLabel(chosen);
   const title = kind
@@ -74,6 +76,7 @@ export function SocialLinkSheet({
       <AdaptiveSheetContent title={title}>
         {!chosen ? (
           <KindChoice
+            listRef={listRef}
             choices={choices}
             unsaved={unsaved}
             onChoose={setChosen}
@@ -107,7 +110,10 @@ export function SocialLinkSheet({
                 ? undefined
                 : {
                     label: '다른 서비스 고르기',
-                    onClick: () => setChosen(null),
+                    onClick: () => {
+                      markBack();
+                      setChosen(null);
+                    },
                   }
             }
             onDone={close}
@@ -134,6 +140,7 @@ function savedEntry(
 
 /** 추가에서 종류 고르기: 로고 · 이름 줄. 연결 종류를 고르면 그 서비스 화면으로 떠난다 */
 function KindChoice({
+  listRef,
   choices,
   unsaved,
   onChoose,
@@ -141,6 +148,7 @@ function KindChoice({
   choices: SocialKind[];
   unsaved: boolean;
   onChoose: (kind: SocialKind) => void;
+  listRef: RefObject<HTMLDivElement | null>;
 }) {
   // 묻는 시트가 닫히는 동안에도 제목이 남게 고른 종류와 열림을 따로 둔다
   const [leaving, setLeaving] = useState<'github' | 'discord'>('github');
@@ -148,7 +156,7 @@ function KindChoice({
   const connect = (kind: 'github' | 'discord') =>
     void startConnect(kind === 'github' ? GITHUB : DISCORD);
   return (
-    <div className="min-h-0 overflow-y-auto pt-2">
+    <div ref={listRef} className="min-h-0 overflow-y-auto pt-2">
       <ItemGroup>
         {choices.map((kind) => {
           const linked = kind === 'github' || kind === 'discord';
@@ -242,7 +250,10 @@ function Connected({
     event.preventDefault();
     publicSave.mutate(isPublic, { onSuccess: onDone });
   };
+  // 되돌리면 눌렀던 버튼이 사라지므로 바꾼 요소인 자물쇠 토글로 초점을 옮긴다(휴지통이 없는 시트)
+  const toggleRef = useRef<HTMLButtonElement>(null);
   const revert = () => {
+    toggleRef.current?.focus();
     publicSave.reset();
     setPublic(savedPublic);
   };
@@ -273,7 +284,12 @@ function Connected({
             }
             title={name}
           />
-          <PublicRow label={label} checked={isPublic} onChange={setPublic} />
+          <PublicRow
+            label={label}
+            checked={isPublic}
+            onChange={setPublic}
+            toggleRef={toggleRef}
+          />
         </ItemGroup>
         {publicSave.error && isPublic !== savedPublic && (
           <Text variant="caption" tone="destructive" role="alert">

@@ -8,6 +8,7 @@ import {
   type MyProfile,
 } from '@/entities/profile';
 import { AdaptiveSheetContent } from '@/shared/ui';
+import { useBackFocus } from '../lib/back-focus';
 import { withContacts } from '../model/patch';
 import { EntryForm } from './EntryForm';
 
@@ -40,6 +41,7 @@ export function ContactSheet({
   choices: ContactKind[];
 }) {
   const [chosen, setChosen] = useState(kind);
+  const { listRef, markBack } = useBackFocus(chosen === null);
   const label = chosen && contactLabel(chosen);
   const saved = chosen && profile.contacts.find((item) => item.type === chosen);
   return (
@@ -50,7 +52,7 @@ export function ContactSheet({
         }
       >
         {!chosen ? (
-          <div className="min-h-0 overflow-y-auto pt-2">
+          <div ref={listRef} className="min-h-0 overflow-y-auto pt-2">
             <ItemGroup>
               {choices.map((choice) => (
                 <ListRow
@@ -84,7 +86,10 @@ export function ContactSheet({
                 ? undefined
                 : {
                     label: '다른 연락처 고르기',
-                    onClick: () => setChosen(null),
+                    onClick: () => {
+                      markBack();
+                      setChosen(null);
+                    },
                   }
             }
             onDone={() => onOpenChange(false)}
