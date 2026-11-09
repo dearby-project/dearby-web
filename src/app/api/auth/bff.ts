@@ -1,13 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { API_ORIGIN } from '@/shared/api';
 
 // 로그인 BFF: 브라우저 대신 API 서버의 로그인·refresh·로그아웃을 부르고 refresh token을 httpOnly 쿠키로 둔다.
 // 브라우저 자바스크립트는 refresh token을 보지 못하고, access token만 응답 본문으로 받아 메모리에 둔다.
-
-// API 서버 주소(/v1 앞까지). next.config.ts의 rewrites와 같은 값을 실행할 때 읽는다
-const apiOrigin = (process.env.API_ORIGIN ?? 'http://localhost:8080').replace(
-  /\/$/,
-  '',
-);
 
 const REFRESH_COOKIE = 'dearby_refresh';
 // 쿠키는 이 BFF 경로에만 실려 간다. 수명은 서버 refresh token(90일)과 같다
@@ -54,7 +49,7 @@ export async function callApi(
   body: unknown,
 ): Promise<Response | null> {
   try {
-    return await fetch(`${apiOrigin}${path}`, {
+    return await fetch(`${API_ORIGIN}${path}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),

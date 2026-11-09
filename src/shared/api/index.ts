@@ -10,6 +10,14 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * API 서버 주소(/v1 앞까지). 서버(라우트 핸들러·서버 컴포넌트)에서만 쓴다: NEXT_PUBLIC_ 값이 아니라 브라우저에서는 비어 있다.
+ * next.config.ts의 rewrites와 같은 값을 실행할 때 읽는다.
+ */
+export const API_ORIGIN = (
+  process.env.API_ORIGIN ?? 'http://localhost:8080'
+).replace(/\/$/, '');
+
 type ApiPath = `/v1/${string}` | `/api/${string}`;
 
 /**

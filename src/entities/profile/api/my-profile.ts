@@ -1,0 +1,78 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  authorizedFetch,
+  isDeletedAccount,
+  useSession,
+} from '@/entities/session';
+import { ApiError } from '@/shared/api';
+import { isHandleFormat } from '../lib/handle';
+import type { HandleProblem, MyProfile, ProfilePatch } from '../model/types';
+
+// 내 프로필은 로그인한 사용자마다 따로 둔다(다른 계정으로 다시 로그인하면 새로 불러온다)
+function useMyProfileKey() {
+  const userId = useSession((state) =>
+    state.status === 'signedIn' && !isDeletedAccount(state.user)
+      ? (state.user?.id ?? null)
+      : null,
+  );
+  return ['profile', 'me', userId] as const;
+}
+
+/** 내 프로필. 아직 만들지 않았으면 404 PROFILE_NOT_FOUND 오류다(isProfileMissing) */
+export function useMyProfile() {
+  const queryKey = useMyProfileKey();
+  return useQuery({
+    queryKey,
+    queryFn: () => authorizedFetch<MyProfile>('/v1/profiles/me'),
+    enabled: queryKey[2] !== null,
+  });
+}
+
+/** 프로필을 아직 만들지 않았는지. 이때 만들기 화면을 띄운다 */
+export const isProfileMissing = (error: unknown) =>
+  error instanceof ApiError && error.code === 'PROFILE_NOT_FOUND';
+
+/** 만들기(POST /v1/profiles). 핸들과 이름만 넣고 나머지는 고치기에서 넣는다 */
+export function useCreateProfile() {
+  const queryKey = useMyProfileKey();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { handle: string; name: string }) =>
+      authorizedFetch<MyProfile>('/v1/profiles', { method: 'POST', body }),
+    onSuccess: (profile) => queryClient.setQueryData(queryKey, profile),
+  });
+}
+
+/** 고치기(PATCH /v1/profiles/me). 프로필 수정의 완료와 핸들 바꾸기가 함께 쓴다 */
+export function useUpdateProfile() {
+  const queryKey = useMyProfileKey();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: ProfilePatch) =>
+      authorizedFetch<MyProfile>('/v1/profiles/me', { method: 'PATCH', body }),
+    onSuccess: (profile) => queryClient.setQueryData(queryKey, profile),
+  });
+}
+
+/**
+ * 핸들을 쓸 수 있는지(GET /v1/profiles/handle/{handle}). 형식이 맞을 때만, 입력이 0.3초 멈추면 묻는다.
+ * 내 지금 핸들은 쓸 수 있다고 온다.
+ */
+export function useHandleAvailability(handle: string) {
+  const [settled, setSettled] = useState(handle);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(handle), 300);
+    return () => clearTimeout(timer);
+  }, [handle]);
+  return useQuery({
+    queryKey: ['profile', 'handle', handle],
+    queryFn: () =>
+      authorizedFetch<{ available: boolean; reason: HandleProblem | null }>(
+        `/v1/profiles/handle/${encodeURIComponent(handle)}`,
+      ),
+    enabled: settled === handle && isHandleFormat(handle),
+  });
+}
