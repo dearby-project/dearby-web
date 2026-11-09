@@ -1,18 +1,13 @@
 'use client';
 
-import type { ComponentProps, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import {
   Field,
   FieldContent,
-  FieldLabel,
   Icon,
-  Input,
   ListRow,
   Switch,
-  Text,
 } from '@dearby/design-system';
-import { usernameFromUrl } from '@/entities/profile';
-import type { Entry } from '../model/patch';
 
 /** 묶음 제목 줄(FieldLegend) 오른쪽, 스위치 열(51) 바로 위의 "공개" 한 번(#58). 스위치마다 "이메일 공개" 같은 이름이 있어 화면 읽기에서는 뺀다 */
 export const publicHead = () => (
@@ -83,60 +78,5 @@ export function Row({
       <FieldContent className="min-w-0 gap-0.5">{children}</FieldContent>
       {end}
     </Field>
-  );
-}
-
-/**
- * 입력 한 칸 줄(소셜 링크·연락처): 이름, 주소 앞부분(있으면)과 입력 칸, 공개 스위치(시트는 PublicRow로 따로 두어 withPublic=false).
- * 앞부분이 있는 칸에 그 서비스의 프로필 주소를 통째로 붙여 넣으면 사용자 이름만 남긴다
- */
-export function EntryRow({
-  id,
-  label,
-  prefix,
-  entry,
-  onChange,
-  withPublic = true,
-  ...input
-}: {
-  id: string;
-  label: string;
-  prefix?: string;
-  entry: Entry;
-  onChange: (entry: Entry) => void;
-  withPublic?: boolean;
-} & Omit<ComponentProps<typeof Input>, 'id' | 'value' | 'onChange'>) {
-  return (
-    <Row
-      end={
-        withPublic && (
-          <PublicSwitch
-            label={label}
-            checked={entry.public}
-            onChange={(checked) => onChange({ ...entry, public: checked })}
-          />
-        )
-      }
-    >
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <div className="flex min-w-0 items-baseline">
-        {prefix && (
-          <Text variant="bodyLarge" tone="muted" className="shrink-0">
-            {prefix}
-          </Text>
-        )}
-        <Input
-          id={id}
-          value={entry.value}
-          onChange={({ target: { value } }) =>
-            onChange({
-              ...entry,
-              value: prefix ? usernameFromUrl(value, prefix) : value,
-            })
-          }
-          {...input}
-        />
-      </div>
-    </Row>
   );
 }

@@ -14,30 +14,20 @@ import {
   Text,
   Textarea,
 } from '@dearby/design-system';
-import {
-  contactLabel,
-  type MyProfile,
-  type ProfilePatch,
-} from '@/entities/profile';
+import { type MyProfile, type ProfilePatch } from '@/entities/profile';
 import { errorMessage } from '@/shared/api';
-import { withContacts, type Entry } from '../model/patch';
+import type { Entry } from '../model/patch';
+import { ContactGroup } from './ContactGroup';
 import { HandleSheet } from './HandleSheet';
-import { EntryRow, PublicSwitch, publicHead, Row } from './rows';
 import { LinkGroup } from './LinkGroup';
+import { PublicSwitch, publicHead, Row } from './rows';
 import { SocialLinkGroup } from './SocialLinkGroup';
-
-// 연락처 묶음은 이메일 · 전화(Instagram · 디스코드는 소셜 링크 묶음, #57). 휴대전화 키보드와 자동 완성을 종류에 맞춘다
-const CONTACT_INPUTS = {
-  email: { type: 'email', autoComplete: 'email', placeholder: '이메일 주소' },
-  phone: { type: 'tel', autoComplete: 'tel', placeholder: '전화번호' },
-} as const;
-type ContactRow = keyof typeof CONTACT_INPUTS;
 
 /**
  * 프로필 수정(시안 ㉗-b 중 서버에 있는 항목): 핸들(누르면 바꾸기 시트) · 이름·직업·소개 · 연락처(이메일·전화) · 소셜 링크 · 링크.
  * 이름·핸들 밖의 항목은 공개를 켜고 끈다(새로 넣은 항목은 꺼진 채 시작한다). 사진 바꾸기는 업로드가 생긴 뒤 붙인다.
- * 소셜 링크 묶음(Instagram · 디스코드 포함) · 링크 묶음은 공개 여부까지 시트로 바로 저장된다(#61). 나머지는 바꾸면 탭 막대 위로 올라오는 적용하기
- * (form 속성으로 이 폼을 보낸다)가 저장한다. 연락처는 배열 통째라 적용하기는 보내는 순간의 캐시에 있는 Instagram을 함께 보낸다.
+ * 이 폼은 이름·직업·소개(와 공개)만 맡고, 바꾸면 탭 막대 위로 올라오는 적용하기(form 속성으로 이 폼을 보낸다)가 그 칸만 보낸다.
+ * 연락처 · 소셜 링크(Instagram · 디스코드 포함) · 링크 묶음은 공개 여부까지 시트로 바로 저장된다(#61 · #69).
  */
 export function EditProfileForm({
   id,
@@ -49,10 +39,7 @@ export function EditProfileForm({
   id: string;
   profile: MyProfile;
   /** onSaved는 저장에 성공했을 때 부른다: 보낸 값이 새 기준이 된다(폼을 새로 그리지 않아 초점 · 키보드가 남는다) */
-  onSubmit: (
-    patch: (latest: MyProfile) => ProfilePatch,
-    onSaved: () => void,
-  ) => void;
+  onSubmit: (patch: ProfilePatch, onSaved: () => void) => void;
   /** 적용하기가 맡는 칸에 저장하지 않은 입력이 있는지(화면 아래 되돌리기 · 적용하기 막대, #65) */
   onUnsavedChange: (unsaved: boolean) => void;
   error: Error | null;
@@ -66,18 +53,6 @@ export function EditProfileForm({
     value: profile.bio ?? '',
     public: profile.bioPublic,
   });
-  const [contacts, setContacts] = useState(
-    () =>
-      Object.fromEntries(
-        (Object.keys(CONTACT_INPUTS) as ContactRow[]).map((type) => {
-          const contact = profile.contacts.find((item) => item.type === type);
-          return [
-            type,
-            { value: contact?.value ?? '', public: contact?.public ?? false },
-          ];
-        }),
-      ) as Record<ContactRow, Entry>,
-  );
   const [handleOpen, setHandleOpen] = useState(false);
   const topRef = useRef<HTMLDivElement>(null);
 
@@ -94,17 +69,14 @@ export function EditProfileForm({
     bio: bio.value,
     bioPublic: bio.public,
   };
-  const snapshot = JSON.stringify([fields, contacts]);
+  const snapshot = JSON.stringify(fields);
   const [initial, setInitial] = useState(snapshot);
   const unsaved = snapshot !== initial;
   useEffect(() => onUnsavedChange(unsaved), [unsaved, onUnsavedChange]);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    onSubmit(
-      (latest) => ({ ...fields, ...withContacts(latest, contacts) }),
-      () => setInitial(snapshot),
-    );
+    onSubmit(fields, () => setInitial(snapshot));
   };
 
   return (
@@ -197,29 +169,10 @@ export function EditProfileForm({
             </Row>
           </FieldGroup>
         </FieldSet>
-
-        <FieldSet className="min-w-0">
-          <FieldLegend className="flex w-full justify-between">
-            연락처{publicHead()}
-          </FieldLegend>
-          <FieldGroup>
-            {(Object.keys(CONTACT_INPUTS) as ContactRow[]).map((type) => (
-              <EntryRow
-                key={type}
-                id={`contact-${type}`}
-                label={contactLabel(type)}
-                entry={contacts[type]}
-                onChange={(entry) =>
-                  setContacts({ ...contacts, [type]: entry })
-                }
-                {...CONTACT_INPUTS[type]}
-              />
-            ))}
-          </FieldGroup>
-        </FieldSet>
       </form>
-      {/* 소셜 링크 · 링크는 시트로 바로 저장한다. 시트의 폼 제출이 React 트리를 따라 위 폼까지 올라오지 않게 폼 밖에 둔다 */}
+      {/* 연락처 · 소셜 링크 · 링크는 시트로 바로 저장한다. 시트의 폼 제출이 React 트리를 따라 위 폼까지 올라오지 않게 폼 밖에 둔다 */}
       <div className="mt-6 flex flex-col gap-6">
+        <ContactGroup profile={profile} />
         <SocialLinkGroup profile={profile} unsaved={unsaved} />
         <LinkGroup profile={profile} />
       </div>
