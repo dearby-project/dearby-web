@@ -18,6 +18,7 @@ const SIGNED_IN_ONLY = [
   '/settings/account',
   '/settings/theme',
   '/settings/notifications',
+  '/notifications',
 ];
 
 export const needsSignIn = (path: string) => {
