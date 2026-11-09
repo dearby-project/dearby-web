@@ -13,13 +13,14 @@ import {
   ProjectRowSkeleton,
   useMyProjects,
 } from '@/entities/project';
-import { CreateProfileForm } from '@/features/create-profile';
+import { openCreateProfile } from '@/features/create-profile';
 import { LoadError, LoadingRegion } from '@/shared/ui';
 import { AppShell } from '@/widgets/app-shell';
 
 /**
  * 내 프로필(시안 ㉗-a, 로그인해야 열린다): 프로필 머리 아래 프로젝트 목록, 우상단 수정.
- * 활동·팔로우 분할 전환은 서버에 아직 없어 프로젝트만 제목을 달아 둔다. 프로필이 아직 없으면 그 자리에서 만든다.
+ * 활동·팔로우 분할 전환은 서버에 아직 없어 프로젝트만 제목을 달아 둔다. 프로필이 아직 없으면 처음 로그인 모달(프로필 만들기)이 뜨고,
+ * 닫으면 그 자리에 다시 여는 버튼을 둔다.
  * 불러오는 동안은 프로필 머리·프로젝트 행 스켈레톤을 그린다(로그인 상태를 되찾는 동안도 같다).
  */
 export function ProfilePage() {
@@ -28,7 +29,7 @@ export function ProfilePage() {
   return (
     <AppShell
       active="profile"
-      title={missing ? '프로필 만들기' : '내 프로필'}
+      title="내 프로필"
       actions={
         profile && (
           <Button asChild variant="outline" size="sm" icon="edit">
@@ -44,7 +45,12 @@ export function ProfilePage() {
             <MyProjects />
           </>
         ) : missing ? (
-          <CreateProfileForm />
+          <div className="flex flex-col items-start gap-3 py-6">
+            <Text variant="body">아직 프로필이 없어요</Text>
+            <Button variant="mint" size="sm" onClick={openCreateProfile}>
+              프로필 만들기
+            </Button>
+          </div>
         ) : error ? (
           <LoadError
             message="프로필을 불러오지 못했어요"

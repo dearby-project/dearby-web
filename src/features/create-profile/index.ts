@@ -1,1 +1,2 @@
-export { CreateProfileForm } from './ui/CreateProfileForm';
+export { openCreateProfile } from './model/onboarding';
+export { CreateProfileModal } from './ui/CreateProfileModal';
