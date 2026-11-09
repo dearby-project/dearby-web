@@ -198,6 +198,16 @@ src/
 - 실패 안내: 취소(`access_denied`), state가 다름, 409(GitHub `SOCIAL_LINK_ALREADY_CONNECTED` 다른 GitHub 계정이 연결됨, 디스코드 `IDENTITY_ALREADY_LINKED` 다른 Dearby 계정에 연결된 디스코드 · `PROVIDER_ALREADY_LINKED` 다른 디스코드 계정이 연결됨), 401(code 만료 등, 처음부터 다시), 400 · 502는 서버 안내 그대로. 503 `PROVIDER_DISABLED`면 그 탭에서 그 서비스의 연결 버튼을 숨깁니다. `NEXT_PUBLIC_GITHUB_CLIENT_ID` · `NEXT_PUBLIC_DISCORD_CLIENT_ID`가 비어 있어도 숨깁니다.
 - 콜백 주소는 서버 `GITHUB_REDIRECT_URIS`와 GitHub OAuth 앱의 Authorization callback URL에 글자 그대로 있어야 합니다: 운영 `https://dearby.wid.io.kr/auth/github/callback`, 로컬 `http://localhost:3000/auth/github/callback`. 디스코드는 로그인의 redirect URI(위 "제공자 설정")를 그대로 씁니다. 그 밖의 주소(미리 보기 배포 등)에서는 연결할 수 없습니다.
 
+### 디스코드 프로필 열기
+
+프로필 머리 링크 아이콘 줄의 디스코드 아이콘은 웹 프로필 `https://discord.com/users/{사용자 id}`로 잇습니다(#66, `ProfileSummary`와 `entities/profile/lib/contact.ts`의 `discordAppHref`).
+
+- 휴대폰 · 태블릿: 웹 주소를 그대로 엽니다. discord.com의 유니버설 링크 · 앱 링크로 앱이 있으면 앱이 열립니다.
+- PC(Chromium 계열 브라우저, macOS · Windows · Linux): 누르면 앱 주소 `discord://-/users/{id}`를 먼저 열고(브라우저가 "Discord을(를) 여시겠습니까?"를 묻는다) "디스코드 앱으로 열어요" 토스트에 "브라우저에서 열기"(웹 프로필을 새 탭) · "닫기"를 둡니다. 행동 버튼이 있는 토스트라 스스로 닫히지 않습니다(Material 3 스낵바 접근성 "Snackbars with actions shouldn't auto-dismiss"). 앱이 설치됐는지는 알 수 없어(브라우저가 막는다) 보지 않습니다.
+- `discord://-/…`는 디스코드가 문서로 밝힌 형식이 아닙니다(커뮤니티 패키지 discordprotocolurls의 설명). 앱이 없거나 형식이 바뀌어 열리지 않으면 Chromium은 열기 창 없이 콘솔 오류만 남기고(Chromium `external_protocol_handler.cc`) 토스트의 브라우저 열기가 남습니다.
+- Firefox · Safari는 웹 주소 그대로입니다. Firefox는 처리기가 없는 프로토콜이면 오류 화면으로 바뀔 수 있고(`unknownProtocolFound`), Safari는 확인하지 못했습니다. 브라우저 · 기기는 User-Agent Client Hints(`navigator.userAgentData`의 Chromium 브랜드 · mobile · platform)로 가립니다. iPadOS는 Mac으로 보이지만 브라우저가 모두 WebKit이라 이 정보가 없어 휴대폰처럼 웹 주소를 엽니다.
+- 링크 주소는 웹 주소 그대로라 보조키(⌘ · Ctrl · Shift · Alt)와 함께 누르기, 가운데 누르기, 오른쪽 메뉴는 새 탭으로 엽니다. 화면 읽기 이름은 디자인 시스템 `SocialLinks.Link`가 붙이는 "디스코드 (새 탭)" 그대로입니다(웹 주소가 실제 도착지이고 앱 열기는 토스트가 알린다. 디자인 시스템에 누르기 · 이름 바꾸기 자리가 생기면 다시 본다).
+
 ## 설정
 
 시안 ㉗-h 설정 · ㉗-c 계정 · ㉗-c2 핸들 바꾸기 · ㉗-d 알림 · ㉗-f 화면 모드를 웹으로 옮겼습니다(#39). 화면은 `views/settings` 한 조각에 모았고, 네 주소 모두 로그인해야 열립니다(`SIGNED_IN_ONLY`). 설정은 프로필 없이도 쓰므로(로그아웃 · 화면 모드) 처음 로그인 모달이 뜨는 화면(`PROFILE_REQUIRED`)에는 넣지 않았습니다.
