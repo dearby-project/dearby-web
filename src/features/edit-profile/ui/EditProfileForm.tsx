@@ -36,6 +36,19 @@ type EnteredType = (typeof ENTERED_SOCIAL_LINKS)[number];
 type ContactType = (typeof ENTERED_CONTACTS)[number];
 type LinkEntry = MyProfile['links'][number];
 
+// 화면의 묶음 줄 순서(#57 사용자 결정 "둘 다 아이콘으로"). Instagram은 API에서는 연락처(contacts)지만 화면에서는
+// 사용자 이름을 입력하는 소셜 링크라 소셜 링크 묶음에서 사용자 이름 종류의 끝(Threads 다음), 페이지 주소를 받는 Notion 앞에 둔다.
+// 연결하는 줄(GitHub · 디스코드)은 그 묶음 맨 위다. 연락처 묶음은 이메일 · 전화만
+const SOCIAL_ROWS = [
+  'linkedin',
+  'behance',
+  'pinterest',
+  'threads',
+  'instagram',
+  'notion',
+] as const;
+const CONTACT_ROWS = ['email', 'phone'] as const;
+
 // 연락처 입력 칸: 휴대전화 키보드와 자동 완성을 종류에 맞춘다
 const CONTACT_INPUTS = {
   email: { type: 'email', autoComplete: 'email', placeholder: '이메일 주소' },
@@ -153,6 +166,36 @@ export function EditProfileForm({
   const [initialPatch] = useState(() => JSON.stringify(patch));
   const unsaved = JSON.stringify(patch) !== initialPatch;
 
+  // 입력 줄 하나(연락처는 contacts, 소셜 링크는 socialLinks 상태에 넣는다. 저장 본문도 API대로 그 둘로 나뉜다)
+  const contactRow = (type: ContactType) => (
+    <EntryRow
+      key={type}
+      id={`contact-${type}`}
+      label={contactLabel(type)}
+      prefix={type === 'instagram' ? INSTAGRAM_PREFIX : undefined}
+      entry={contacts[type]}
+      onChange={(entry) => setContacts({ ...contacts, [type]: entry })}
+      {...CONTACT_INPUTS[type]}
+    />
+  );
+  const socialRow = (type: EnteredType) => {
+    const prefix = socialLinkPrefix(type);
+    return (
+      <EntryRow
+        key={type}
+        id={`social-${type}`}
+        label={socialLinkLabel(type)}
+        prefix={prefix}
+        entry={social[type]}
+        onChange={(entry) => setSocial({ ...social, [type]: entry })}
+        placeholder={prefix ? '사용자 이름' : '페이지 주소'}
+        inputMode={prefix ? undefined : 'url'}
+        autoCapitalize="none"
+        spellCheck={false}
+      />
+    );
+  };
+
   const submit = (event: FormEvent) => {
     event.preventDefault();
     onSubmit(patch);
@@ -248,28 +291,7 @@ export function EditProfileForm({
 
         <FieldSet>
           <FieldLegend>연락처</FieldLegend>
-          <FieldGroup>
-            {/* 연결하는 줄은 묶음 맨 위(#57, 소셜 링크의 GitHub와 같다) */}
-            <DiscordRow
-              discord={profile.contacts.find(
-                (contact) => contact.type === 'discord',
-              )}
-              unsaved={unsaved}
-            />
-            {ENTERED_CONTACTS.map((type) => (
-              <EntryRow
-                key={type}
-                id={`contact-${type}`}
-                label={contactLabel(type)}
-                prefix={type === 'instagram' ? INSTAGRAM_PREFIX : undefined}
-                entry={contacts[type]}
-                onChange={(entry) =>
-                  setContacts({ ...contacts, [type]: entry })
-                }
-                {...CONTACT_INPUTS[type]}
-              />
-            ))}
-          </FieldGroup>
+          <FieldGroup>{CONTACT_ROWS.map(contactRow)}</FieldGroup>
         </FieldSet>
 
         <FieldSet>
@@ -281,23 +303,15 @@ export function EditProfileForm({
               )}
               unsaved={unsaved}
             />
-            {ENTERED_SOCIAL_LINKS.map((type) => {
-              const prefix = socialLinkPrefix(type);
-              return (
-                <EntryRow
-                  key={type}
-                  id={`social-${type}`}
-                  label={socialLinkLabel(type)}
-                  prefix={prefix}
-                  entry={social[type]}
-                  onChange={(entry) => setSocial({ ...social, [type]: entry })}
-                  placeholder={prefix ? '사용자 이름' : '페이지 주소'}
-                  inputMode={prefix ? undefined : 'url'}
-                  autoCapitalize="none"
-                  spellCheck={false}
-                />
-              );
-            })}
+            <DiscordRow
+              discord={profile.contacts.find(
+                (contact) => contact.type === 'discord',
+              )}
+              unsaved={unsaved}
+            />
+            {SOCIAL_ROWS.map((type) =>
+              type === 'instagram' ? contactRow(type) : socialRow(type),
+            )}
           </FieldGroup>
         </FieldSet>
 
@@ -382,7 +396,7 @@ export function EditProfileForm({
 
 /**
  * 불러오는 동안의 프로필 수정(EditProfileForm과 같은 묶음): 핸들 한 줄(스위치 없음), 기본 세 줄(이름은 스위치 없음),
- * 연락처 네 줄. 화면 아래 묶음은 첫 화면 밖이라 뺀다
+ * 연락처 두 줄(이메일 · 전화). 화면 아래 묶음은 첫 화면 밖이라 뺀다
  */
 export function EditProfileFormSkeleton() {
   return (
@@ -392,7 +406,7 @@ export function EditProfileFormSkeleton() {
         <TextSkeleton variant="bodyLarge" className="w-12" />
         <TextSkeleton variant="body" className="w-28" />
       </FieldGroup>
-      {[3, 4].map((rows, group) => (
+      {[3, 2].map((rows, group) => (
         <div key={group} className="flex flex-col gap-1.5">
           <TextSkeleton variant="caption" className="w-14 px-4" />
           <FieldGroup>
