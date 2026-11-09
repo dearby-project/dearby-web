@@ -38,20 +38,16 @@ export function LoginOptions({ onSignedIn }: { onSignedIn: () => void }) {
     else setError(signInErrorMessage(e));
   };
 
-  const goApple = async () => {
+  // 성공하면 제공자 화면으로 떠난다. 떠나지 못하면(서버 503, 안전하지 않은 주소라 crypto.subtle이 없을 때 등) 안내한다
+  const go = async (provider: 'apple' | 'discord', start: () => Promise<void>) => {
     setBusy(true);
     setError(null);
     try {
-      await startAppleSignIn(); // 성공하면 애플 화면으로 떠난다
+      await start();
     } catch (e) {
       setBusy(false);
-      fail('apple', e);
+      fail(provider, e);
     }
-  };
-
-  const goDiscord = () => {
-    setBusy(true);
-    void startDiscordSignIn();
   };
 
   const onGoogle = async (idToken: string, nonce: string) => {
@@ -78,14 +74,14 @@ export function LoginOptions({ onSignedIn }: { onSignedIn: () => void }) {
   return (
     <div className="flex flex-col gap-3 pt-2">
       {shown.includes('apple') && (
-        <Button variant="plain" disabled={busy} onClick={goApple} className={`${providerButton} bg-black text-white dark:bg-white dark:text-black`}>
+        <Button variant="plain" disabled={busy} onClick={() => go('apple', startAppleSignIn)} className={`${providerButton} bg-black text-white dark:bg-white dark:text-black`}>
           <AppleLogo />
           Apple로 계속하기
         </Button>
       )}
       {shown.includes('google') && <GoogleButton key={googleKey} onCredential={onGoogle} onUnavailable={onGoogleUnavailable} />}
       {shown.includes('discord') && (
-        <Button variant="plain" disabled={busy} onClick={goDiscord} className={`${providerButton} bg-[#5865F2] text-white`}>
+        <Button variant="plain" disabled={busy} onClick={() => go('discord', startDiscordSignIn)} className={`${providerButton} bg-[#5865F2] text-white`}>
           <DiscordLogo />
           Discord로 계속하기
         </Button>
