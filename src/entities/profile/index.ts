@@ -18,6 +18,7 @@ export {
   ENTERED_SOCIAL_LINKS,
   socialLinkLabel,
   socialLinkPrefix,
+  usernameFromUrl,
 } from './lib/link';
 export type {
   Contact,
