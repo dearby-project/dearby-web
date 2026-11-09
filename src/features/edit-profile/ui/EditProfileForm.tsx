@@ -16,20 +16,36 @@ import {
   Textarea,
 } from '@dearby/design-system';
 import {
+  contactLabel,
+  ENTERED_CONTACTS,
   ENTERED_SOCIAL_LINKS,
+  INSTAGRAM_PREFIX,
   socialLinkLabel,
   socialLinkPrefix,
   type MyProfile,
   type ProfilePatch,
 } from '@/entities/profile';
 import { errorMessage } from '@/shared/api';
+import { DiscordRow } from './DiscordRow';
 import { GitHubRow } from './GitHubRow';
 import { HandleSheet } from './HandleSheet';
-import { PublicSwitch, Row } from './rows';
+import { EntryRow, PublicSwitch, Row, type Entry } from './rows';
 
 type EnteredType = (typeof ENTERED_SOCIAL_LINKS)[number];
-type Entry = { value: string; public: boolean };
+type ContactType = (typeof ENTERED_CONTACTS)[number];
 type LinkEntry = MyProfile['links'][number];
+
+// 연락처 입력 칸: 휴대전화 키보드와 자동 완성을 종류에 맞춘다
+const CONTACT_INPUTS = {
+  email: { type: 'email', autoComplete: 'email', placeholder: '이메일 주소' },
+  phone: { type: 'tel', autoComplete: 'tel', placeholder: '전화번호' },
+  instagram: {
+    autoComplete: 'off',
+    autoCapitalize: 'none',
+    spellCheck: false,
+    placeholder: '사용자 이름',
+  },
+} as const;
 
 /** 링크는 5개까지(서버 규칙) */
 const MAX_LINKS = 5;
@@ -39,10 +55,10 @@ const withScheme = (url: string) =>
   !url || /^[a-z][a-z\d+.-]*:\/\//i.test(url) ? url : `https://${url}`;
 
 /**
- * 프로필 수정(시안 ㉗-b 중 서버에 있는 항목): 핸들(누르면 바꾸기 시트) · 이름·직업·소개 · 소셜 링크 · 링크.
+ * 프로필 수정(시안 ㉗-b 중 서버에 있는 항목): 핸들(누르면 바꾸기 시트) · 이름·직업·소개 · 연락처 · 소셜 링크 · 링크.
  * 이름·핸들 밖의 항목은 공개를 켜고 끈다(새로 넣은 항목은 꺼진 채 시작한다). 사진 바꾸기는 업로드가 생긴 뒤 붙인다.
- * GitHub 줄(연결·공개·끊기)은 따로 바로 저장된다. 나머지 저장은 화면 머리의 완료(form 속성으로 이 폼을 보낸다)가 하고,
- * 소셜 링크·링크는 통째로 바뀌므로 바꾸지 않은 항목도 지금 공개 여부와 함께 보낸다.
+ * GitHub·디스코드 줄(연결·공개 등)은 따로 바로 저장된다. 나머지 저장은 화면 머리의 완료(form 속성으로 이 폼을 보낸다)가 하고,
+ * 소셜 링크·링크·연락처는 통째로 바뀌므로 바꾸지 않은 항목도 지금 공개 여부와 함께 보낸다.
  */
 export function EditProfileForm({
   id,
@@ -74,6 +90,18 @@ export function EditProfileForm({
         }),
       ) as Record<EnteredType, Entry>,
   );
+  const [contacts, setContacts] = useState(
+    () =>
+      Object.fromEntries(
+        ENTERED_CONTACTS.map((type) => {
+          const contact = profile.contacts.find((item) => item.type === type);
+          return [
+            type,
+            { value: contact?.value ?? '', public: contact?.public ?? false },
+          ];
+        }),
+      ) as Record<ContactType, Entry>,
+  );
   const [links, setLinks] = useState(profile.links);
   const [handleOpen, setHandleOpen] = useState(false);
   const topRef = useRef<HTMLDivElement>(null);
@@ -88,7 +116,7 @@ export function EditProfileForm({
       current.map((link, i) => (i === index ? { ...link, ...change } : link)),
     );
 
-  // 완료로 보낼 본문. 처음 본문과 다르면 저장하지 않은 입력이 있는 것이다(GitHub 연결 전에 확인한다)
+  // 완료로 보낼 본문. 처음 본문과 다르면 저장하지 않은 입력이 있는 것이다(GitHub·디스코드 연결 전에 확인한다)
   const patch: ProfilePatch = {
     name: name.trim(),
     job: job.value,
@@ -113,6 +141,13 @@ export function EditProfileForm({
         title: link.title?.trim() || null,
         public: link.public,
       })),
+    contacts: ENTERED_CONTACTS.filter((type) =>
+      contacts[type].value.trim(),
+    ).map((type) => ({
+      type,
+      value: contacts[type].value.trim(),
+      public: contacts[type].public,
+    })),
   };
   const [initialPatch] = useState(() => JSON.stringify(patch));
   const unsaved = JSON.stringify(patch) !== initialPatch;
@@ -211,6 +246,31 @@ export function EditProfileForm({
         </FieldSet>
 
         <FieldSet>
+          <FieldLegend>연락처</FieldLegend>
+          <FieldGroup>
+            {ENTERED_CONTACTS.map((type) => (
+              <EntryRow
+                key={type}
+                id={`contact-${type}`}
+                label={contactLabel(type)}
+                prefix={type === 'instagram' ? INSTAGRAM_PREFIX : undefined}
+                entry={contacts[type]}
+                onChange={(entry) =>
+                  setContacts({ ...contacts, [type]: entry })
+                }
+                {...CONTACT_INPUTS[type]}
+              />
+            ))}
+            <DiscordRow
+              discord={profile.contacts.find(
+                (contact) => contact.type === 'discord',
+              )}
+              unsaved={unsaved}
+            />
+          </FieldGroup>
+        </FieldSet>
+
+        <FieldSet>
           <FieldLegend>소셜 링크</FieldLegend>
           <FieldGroup>
             <GitHubRow
@@ -220,46 +280,20 @@ export function EditProfileForm({
               unsaved={unsaved}
             />
             {ENTERED_SOCIAL_LINKS.map((type) => {
-              const label = socialLinkLabel(type);
               const prefix = socialLinkPrefix(type);
-              const entry = social[type];
-              const change = (next: Partial<Entry>) =>
-                setSocial({ ...social, [type]: { ...entry, ...next } });
               return (
-                <Row
+                <EntryRow
                   key={type}
-                  end={
-                    <PublicSwitch
-                      label={label}
-                      checked={entry.public}
-                      onChange={(checked) => change({ public: checked })}
-                    />
-                  }
-                >
-                  <FieldLabel htmlFor={`social-${type}`}>{label}</FieldLabel>
-                  <div className="flex min-w-0 items-baseline">
-                    {prefix && (
-                      <Text
-                        variant="bodyLarge"
-                        tone="muted"
-                        className="shrink-0"
-                      >
-                        {prefix}
-                      </Text>
-                    )}
-                    <Input
-                      id={`social-${type}`}
-                      value={entry.value}
-                      onChange={(event) =>
-                        change({ value: event.target.value })
-                      }
-                      placeholder={prefix ? '사용자 이름' : '페이지 주소'}
-                      inputMode={prefix ? undefined : 'url'}
-                      autoCapitalize="none"
-                      spellCheck={false}
-                    />
-                  </div>
-                </Row>
+                  id={`social-${type}`}
+                  label={socialLinkLabel(type)}
+                  prefix={prefix}
+                  entry={social[type]}
+                  onChange={(entry) => setSocial({ ...social, [type]: entry })}
+                  placeholder={prefix ? '사용자 이름' : '페이지 주소'}
+                  inputMode={prefix ? undefined : 'url'}
+                  autoCapitalize="none"
+                  spellCheck={false}
+                />
               );
             })}
           </FieldGroup>
