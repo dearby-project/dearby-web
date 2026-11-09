@@ -1,9 +1,36 @@
 'use client';
 
-import { ProfileHeader, SocialLinks, Text } from '@dearby/design-system';
+import type { MouseEvent } from 'react';
+import { ProfileHeader, SocialLinks, Text, toast } from '@dearby/design-system';
+import { discordAppHref } from '../lib/contact';
 import { linkLabel, profileLinkItems } from '../lib/link';
 import type { PublicProfile } from '../model/types';
 import { ContactList } from './ContactList';
+
+/**
+ * PC에서 디스코드 아이콘을 누르면 앱 주소를 먼저 열고(Chrome은 "Discord을(를) 여시겠습니까?" 창), 웹 프로필을 여는 토스트를 띄운다(#66).
+ * 앱이 있는지는 알 수 없어 보지 않는다. 링크는 웹 주소 그대로라 보조키 · 가운데 누르기 · 오른쪽 메뉴 · 휴대폰은 새 탭으로 연다.
+ * 토스트는 행동 버튼이 있어 스스로 닫히지 않는다(Material 3 스낵바 접근성 "Snackbars with actions shouldn't auto-dismiss").
+ * 같은 id라 여러 번 눌러도 하나만 남는다
+ */
+function openDiscordApp(event: MouseEvent<HTMLElement>) {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey) return;
+  if (event.shiftKey || event.altKey) return;
+  const link = (event.target as Element).closest('a');
+  const app = link && discordAppHref(link.href);
+  if (!app) return;
+  event.preventDefault();
+  window.location.href = app;
+  toast('디스코드 앱으로 열어요', {
+    id: 'discord-app',
+    duration: Infinity,
+    cancel: { label: '닫기', onClick: () => {} },
+    action: {
+      label: '브라우저에서 열기',
+      onClick: () => window.open(link.href, '_blank', 'noopener'),
+    },
+  });
+}
 
 const joinedMonth = new Intl.DateTimeFormat('ko-KR', {
   year: 'numeric',
@@ -54,11 +81,13 @@ export function ProfileSummary({
       )}
       {joinedAt && <ProfileHeader.Joined />}
       {items.length > 0 && (
-        <SocialLinks className="mt-3 flex-wrap">
-          {items.map((item, index) => (
-            <SocialLinks.Link key={index} {...item} />
-          ))}
-        </SocialLinks>
+        <div className="contents" onClick={openDiscordApp}>
+          <SocialLinks className="mt-3 flex-wrap">
+            {items.map((item, index) => (
+              <SocialLinks.Link key={index} {...item} />
+            ))}
+          </SocialLinks>
+        </div>
       )}
       <ContactList contacts={profile.contacts} />
     </ProfileHeader>

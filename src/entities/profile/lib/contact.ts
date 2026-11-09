@@ -20,6 +20,9 @@ export const contactLabel = (type: ContactType) => LABELS[type];
 /** Instagram 입력 칸 앞에 보이는 주소 앞부분 */
 export const INSTAGRAM_PREFIX = 'instagram.com/';
 
+/** 디스코드 웹 프로필 주소 앞부분(뒤에 사용자 id를 붙인다) */
+const DISCORD_PROFILE = 'https://discord.com/users/';
+
 /**
  * 누르면 갈 주소: 이메일은 메일 쓰기, 전화는 걸기(숫자와 +만 남긴다), Instagram은 프로필 주소.
  * 디스코드는 사용자 이름 주소가 없어 사용자 id(externalId)로 프로필 주소를 만든다(서버 docs/api/profile.md "연락처"). id가 없으면 null
@@ -29,5 +32,33 @@ export function contactHref({ type, value, externalId }: Contact) {
   if (type === 'phone') return `tel:${value.replace(/[^\d+]/g, '')}`;
   if (type === 'instagram')
     return `https://www.instagram.com/${encodeURIComponent(value)}`;
-  return externalId ? `https://discord.com/users/${externalId}` : null;
+  return externalId ? DISCORD_PROFILE + externalId : null;
+}
+
+/** 브라우저가 알려 주는 기기 정보(User-Agent Client Hints). Chromium 계열에만 있다 */
+type UserAgentData = {
+  brands: { brand: string }[];
+  mobile: boolean;
+  platform: string;
+};
+const PC_PLATFORMS = ['macOS', 'Windows', 'Linux'];
+
+/**
+ * 디스코드 웹 프로필 주소(href)를 PC 디스코드 앱으로 열 앱 주소(#66). 앱 열기를 시도하지 않을 곳이면 null이고 웹 주소를 그대로 연다.
+ * - discord://-/users/{id}는 디스코드가 문서로 밝힌 형식이 아니다(커뮤니티 패키지 discordprotocolurls의 설명). 바뀌어도 웹 열기가 남는다.
+ * - Chromium 계열 PC(macOS·Windows·Linux)만 시도한다. Chromium은 처리기가 없으면 열기 창 없이 콘솔 오류만 남기고(external_protocol_handler.cc)
+ *   페이지는 그대로다. Firefox는 알 수 없는 프로토콜이면 오류 화면으로 바뀔 수 있고(unknownProtocolFound), Safari는 확인하지 못해 빼둔다.
+ * - 휴대폰·태블릿은 웹 주소가 유니버설 링크·앱 링크로 앱을 연다. iPadOS는 Mac으로 보이지만 브라우저가 모두 WebKit이라 기기 정보가 없어 빠진다
+ */
+export function discordAppHref(href: string) {
+  const agent = (navigator as Navigator & { userAgentData?: UserAgentData })
+    .userAgentData;
+  const pc =
+    agent &&
+    !agent.mobile &&
+    agent.brands.some(({ brand }) => brand === 'Chromium') &&
+    PC_PLATFORMS.includes(agent.platform);
+  return pc && href.startsWith(DISCORD_PROFILE)
+    ? `discord://-/users/${href.slice(DISCORD_PROFILE.length)}`
+    : null;
 }
