@@ -52,3 +52,7 @@ export function apiPost<T>(path: ApiPath, body?: unknown): Promise<T> {
     }),
   });
 }
+
+/** 화면에 보일 오류 문장: 서버가 준 안내(detail)가 있으면 그것, 없으면(연결 실패 등) fallback */
+export const errorMessage = (error: unknown, fallback: string) =>
+  (error instanceof ApiError && error.detail) || fallback;
