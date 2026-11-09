@@ -40,10 +40,12 @@ export function ProjectRow({ project }: { project: Project }) {
           variant="caption"
           tone="muted"
           className="inline-flex items-center gap-0.5 [&_svg]:size-[13px]"
-          aria-label={`GitHub 저장소 ${repositories}개`}
         >
+          {/* 역할 없는 요소의 aria-label은 ARIA 1.2에서 금지라, 읽을 이름은 화면에 안 보이는 글자로 둔다 */}
           <Icon name="github" />
+          <span className="sr-only">GitHub 저장소</span>
           {repositories}
+          <span className="sr-only">개</span>
         </Text>
       )}
       <Icon
