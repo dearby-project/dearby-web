@@ -6,6 +6,8 @@ import { SessionBootstrap, useSession } from '@/entities/session';
 import { CreateProfileModal } from '@/features/create-profile';
 import { ThemeModeSync } from '@/features/theme-mode';
 import { ApiError } from '@/shared/api';
+import { PendingScreens } from '@/widgets/app-shell';
+import { pendingScreenOf } from './pending-screens';
 
 // 4xx(404 PROFILE_NOT_FOUND 등)는 다시 불러도 같으니 바로 오류로 보이고, 연결 실패·5xx만 두 번 더 해 본다
 const retry = (failures: number, error: Error) =>
@@ -18,6 +20,7 @@ const staleTime = 60_000;
 /**
  * 앱 전체 공급자, 화면 모드 동기화, 로그인 상태 되찾기, 처음 로그인 모달(프로필 만들기). QueryClient는 서버 요청끼리 나눠 쓰지 않게 컴포넌트 안에서 한 번만 만든다.
  * 처음 로그인 모달은 셸 밖(디스코드 콜백 등)에서 로그인해도 이어지도록 여기에 둔다.
+ * 셸이 가는 중에 그릴 도착 화면(PendingScreens)은 화면(views)의 스켈레톤을 쓰므로 여기서 준다.
  */
 export function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(
@@ -35,10 +38,12 @@ export function Providers({ children }: { children: ReactNode }) {
   );
   return (
     <QueryClientProvider client={queryClient}>
-      <ThemeModeSync />
-      <SessionBootstrap />
-      {children}
-      <CreateProfileModal />
+      <PendingScreens value={pendingScreenOf}>
+        <ThemeModeSync />
+        <SessionBootstrap />
+        {children}
+        <CreateProfileModal />
+      </PendingScreens>
     </QueryClientProvider>
   );
 }

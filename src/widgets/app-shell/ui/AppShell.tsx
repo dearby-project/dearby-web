@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, type ReactNode } from 'react';
-import { useRouter } from 'next/navigation';
+import { createContext, useContext, useEffect, type ReactNode } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import { TabBar, TopBar, type NavKey } from '@dearby/design-system';
 import {
   AuthAction,
@@ -9,6 +9,12 @@ import {
   SignInGate,
   useSignedInNavigate,
 } from '@/features/auth';
+import {
+  clearNavigation,
+  useDelayed,
+  usePendingNavigation,
+} from '@/shared/lib';
+import { LoadingRegion } from '@/shared/ui';
 
 // 메뉴가 가는 주소(웹 시안 "주소 규칙"). 발견은 아직 화면이 없다
 const PATHS: Record<NavKey, string | null> = {
@@ -17,6 +23,22 @@ const PATHS: Record<NavKey, string | null> = {
   cards: '/cards/mine',
   profile: '/profile',
 };
+
+/** 가는 중인 화면(#50): 그 화면의 제목 · 고른 탭 · 불러오는 동안의 모양(없으면 빈 내용) */
+export type PendingScreen = {
+  title: ReactNode;
+  active?: NavKey;
+  skeleton?: ReactNode;
+};
+
+/** 주소 → 가는 중인 화면. 화면(views)의 스켈레톤을 쓰므로 app 계층의 공급자가 준다 */
+export const PendingScreens = createContext<
+  (href: string) => PendingScreen | null
+>(() => null);
+
+// 이동을 시작하고 이만큼 지나도 도착하지 않을 때만 도착 화면을 그린다(#50). 미리 받은 이동(약 13ms)은 같은 프레임에 도착해
+// 지연이 없어도 안 보이지만, 몇 프레임 걸리는 이동에서 스켈레톤이 잠깐 번쩍이지 않게 한다. 0.1초 안의 반응은 바로 된 것으로 느낀다
+const PENDING_DELAY = 100;
 
 /**
  * 웹 셸: 모든 폭에서 화면 머리와 내용을 가운데 한 열(최대 680, 안쪽 좌우 24)로 두고, 탭 막대는 아래 가운데에 떠 있다.
@@ -30,6 +52,8 @@ const PATHS: Record<NavKey, string | null> = {
  * 화면 머리 오른쪽 끝은 모든 화면에서 같은 고정 자리다(AuthAction: 로그인했으면 설정 · 알림, 아니면 로그인).
  * actions는 그 왼쪽의 화면 액션(수정·완료)이고 사이에 구분선을 둔다(시안 ㉗-a). active가 없으면(다른 사람 프로필·알림) 고른 메뉴가 없다.
  * 화면 액션은 버튼 하나까지다. 둘 이상이면 버튼을 모두 빼고 ⋯ 버튼 하나의 드롭다운(디자인 시스템 DropdownMenu)에 넣는다(#52 사용자 결정, 아직 그런 화면 없음).
+ * 미리 받지 못한 화면으로 가는 동안(가는 중인 주소가 PENDING_DELAY보다 오래 남으면)은 이전 화면에 멈춰 있지 않고 도착 화면의 제목 · 탭 · 스켈레톤을 그린다.
+ * Suspense 대체 화면(loading.tsx)은 React가 한 번 보이면 300ms를 붙잡아 쓰지 않는다(#50).
  */
 export function AppShell({
   active,
@@ -43,7 +67,14 @@ export function AppShell({
   children: ReactNode;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
   const navigate = useSignedInNavigate();
+  const screenOf = useContext(PendingScreens);
+  const href = usePendingNavigation((state) => state.href);
+  const waiting = useDelayed(href !== null && href !== pathname, PENDING_DELAY);
+  const pending = waiting && href ? screenOf(href) : null;
+  // 화면마다 셸을 새로 그리므로, 셸이 그려졌다는 것은 도착했다는 뜻이다
+  useEffect(clearNavigation, [pathname]);
   // 탭은 링크가 아니라 router.push로 가서 Next가 스스로 미리 받지 않는다. 받아 두지 않으면 누를 때마다 그 경로를 받는 동안 이전 화면에 멈춘다(#50).
   // 탭 경로는 모두 정적이고 사용자 데이터는 화면에서 따로 불러오므로, 로그인해야 하는 경로도 미리 받아도 남의 내용이 실리지 않는다
   useEffect(() => {
@@ -57,10 +88,10 @@ export function AppShell({
     <div className="flex min-h-dvh flex-col [--bar-bottom:max(24px,env(safe-area-inset-bottom))]">
       <div className="sticky top-0 z-20 mx-auto w-full max-w-[680px] bg-background/82 backdrop-blur-[16px] dark:bg-transparent dark:bg-linear-to-b dark:from-background dark:from-78% dark:to-transparent dark:backdrop-blur-none">
         <TopBar
-          title={title}
+          title={pending ? pending.title : title}
           right={
             <div className="flex items-center gap-3">
-              {actions && (
+              {actions && !pending && (
                 <>
                   {actions}
                   <span aria-hidden className="h-5 w-px bg-border" />
@@ -72,14 +103,21 @@ export function AppShell({
         />
       </div>
       <main className="mx-auto flex w-full max-w-[680px] flex-1 flex-col px-6 pb-[calc(var(--bar-bottom)+96px)]">
-        <SignInGate>{children}</SignInGate>
+        {pending && <LoadingRegion loading>{pending.skeleton}</LoadingRegion>}
+        {/* 가는 동안 지금 화면은 숨기기만 한다(입력 같은 상태가 남게 내리지 않는다) */}
+        <div className={pending ? 'hidden' : 'contents'}>
+          <SignInGate>{children}</SignInGate>
+        </div>
       </main>
       <nav
         aria-label="탐색"
         className="fixed inset-x-[18px] bottom-(--bar-bottom) z-30 mx-auto max-w-[440px]"
       >
         {/* 고른 탭이 없으면 TabBar는 민트 면을 그리지 않는다 */}
-        <TabBar active={active as NavKey} onNavigate={go} />
+        <TabBar
+          active={(pending ? pending.active : active) as NavKey}
+          onNavigate={go}
+        />
       </nav>
       <LoginModal />
     </div>

@@ -6,3 +6,4 @@ export {
   startNavigation,
   usePendingNavigation,
 } from './pending-navigation';
+export { useDelayed } from './use-delayed';
