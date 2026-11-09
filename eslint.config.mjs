@@ -1,3 +1,4 @@
+import stylistic from '@stylistic/eslint-plugin';
 import { defineConfig } from 'eslint/config';
 import nextVitals from 'eslint-config-next/core-web-vitals';
 import nextTs from 'eslint-config-next/typescript';
@@ -17,5 +18,14 @@ const layerRules = layers.slice(0, -1).map((layer, i) => {
   };
 });
 
+// 따옴표는 디자인 시스템과 같다: 문자열은 작은따옴표(이스케이프를 피할 때만 큰따옴표), JSX 속성은 큰따옴표
+const quotes = {
+  plugins: { '@stylistic': stylistic },
+  rules: {
+    '@stylistic/quotes': ['error', 'single', { avoidEscape: true }],
+    '@stylistic/jsx-quotes': ['error', 'prefer-double'],
+  },
+};
+
 // eslint-config-next가 .next·out·build·next-env.d.ts를 이미 뺀다
-export default defineConfig([...nextVitals, ...nextTs, ...layerRules]);
+export default defineConfig([...nextVitals, ...nextTs, ...layerRules, quotes]);
