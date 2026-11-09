@@ -1,7 +1,10 @@
 'use client';
 
+import { useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { Sheet } from '@dearby/design-system';
+import { isDeletedAccount, useSession } from '@/entities/session';
+import { useGoogleOneTap } from '../model/google';
 import { closeLogin, useLoginModal } from '../model/login-modal';
 import { LoginSheet } from './LoginSheet';
 
@@ -9,19 +12,25 @@ import { LoginSheet } from './LoginSheet';
 export const SESSION_ACTION_ID = 'session-action';
 
 /**
- * 화면에 하나 있는 로그인 시트. 로그인하면 닫고, 명함·내 프로필을 눌러 열었으면 그곳으로 이어 간다.
+ * 화면에 하나 있는 로그인 시트. 로그인하면(탈퇴 계정 아님) 닫고, 명함·내 프로필을 눌러 열었으면 그곳으로 이어 간다.
  * 닫으면 연 버튼으로, 그 버튼이 없어졌으면 화면 머리 버튼으로 포커스를 돌린다.
+ * 로그인하지 않았으면 홈에서, 그리고 시트를 열 때 구글 One Tap도 띄운다.
  */
 export function LoginModal() {
   const open = useLoginModal((state) => state.open);
+  const signedIn = useSession(
+    (state) => state.status === 'signedIn' && !isDeletedAccount(state.user),
+  );
   const router = useRouter();
   const pathname = usePathname();
+  useGoogleOneTap(pathname === '/' || open);
 
-  const onSignedIn = () => {
+  useEffect(() => {
+    if (!open || !signedIn) return;
     const { next } = useLoginModal.getState();
     closeLogin();
     if (next && next !== pathname) router.push(next);
-  };
+  }, [open, signedIn, pathname, router]);
 
   const restoreFocus = (event: Event) => {
     event.preventDefault();
@@ -34,7 +43,7 @@ export function LoginModal() {
 
   return (
     <Sheet open={open} onOpenChange={(next) => !next && closeLogin()}>
-      <LoginSheet onSignedIn={onSignedIn} onCloseAutoFocus={restoreFocus} />
+      <LoginSheet onCloseAutoFocus={restoreFocus} />
     </Sheet>
   );
 }

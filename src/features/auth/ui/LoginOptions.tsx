@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from 'react';
 import { Button, Text } from '@dearby/design-system';
-import { isDeletedAccount, signIn, useSession } from '@/entities/session';
+import { isDeletedAccount, useSession } from '@/entities/session';
 import { DiscordLogo } from '@/shared/ui';
 import {
   APPLE_SERVICES_ID,
@@ -13,6 +13,7 @@ import { appleDisplayName, type AppleSignInData } from '../lib/apple-id';
 import { isProviderDisabled, signInErrorMessage } from '../model/errors';
 import { useLoginModal } from '../model/login-modal';
 import { startDiscordSignIn } from '../model/redirect';
+import { signInWithCredential } from '../model/sign-in';
 import { AppleButton } from './AppleButton';
 import { DeletedAccountNotice } from './DeletedAccountNotice';
 import { GoogleButton } from './GoogleButton';
@@ -39,15 +40,18 @@ const APPLE_CANCEL = new Set([
   'user_cancelled_authorize',
 ]);
 
+const setBusy = (busy: boolean) => useLoginModal.setState({ busy });
+const setError = (error: string | null) => useLoginModal.setState({ error });
+
 /** 로그인 시트 안: 애플·구글·디스코드 버튼. 꺼진 제공자(id 없음, 서버 503 PROVIDER_DISABLED)는 숨긴다. */
-export function LoginOptions({ onSignedIn }: { onSignedIn: () => void }) {
+export function LoginOptions() {
   const user = useSession((state) => state.user);
+  const busy = useLoginModal((state) => state.busy);
+  const error = useLoginModal((state) => state.error);
   // 서버가 꺼 둔 제공자(503 PROVIDER_DISABLED)
   const [hidden, setHidden] = useState<ReadonlySet<Provider>>(new Set());
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  // 애플·구글 nonce는 한 번만 쓰므로 실패하면 버튼을 새로 그려 새 nonce를 받는다
-  const [retry, setRetry] = useState({ apple: 0, google: 0 });
+  // 애플 nonce는 한 번만 쓰므로 실패하면 버튼을 새로 그려 새 nonce를 받는다(구글은 model/google이 새로 받는다)
+  const [appleRetry, setAppleRetry] = useState(0);
 
   if (isDeletedAccount(user)) return <DeletedAccountNotice />;
 
@@ -58,28 +62,17 @@ export function LoginOptions({ onSignedIn }: { onSignedIn: () => void }) {
     if (!isProviderDisabled(e)) setError('로그인 버튼을 불러오지 못했어요');
   };
 
-  const exchange = async (provider: 'apple' | 'google', credential: object) => {
-    setBusy(true);
-    setError(null);
-    try {
-      const session = await signIn(provider, credential);
-      if (!isDeletedAccount(session.user)) onSignedIn();
-    } catch (e) {
-      if (isProviderDisabled(e)) hide(provider);
-      else setError(signInErrorMessage(e));
-      setRetry((prev) => ({ ...prev, [provider]: prev[provider] + 1 }));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const onApple = (data: AppleSignInData, nonce: string) =>
-    exchange('apple', {
+  const onApple = async (data: AppleSignInData, nonce: string) => {
+    const failure = await signInWithCredential('apple', {
       idToken: data.authorization.id_token,
       nonce,
       code: data.authorization.code,
       displayName: appleDisplayName(data.user),
     });
+    if (!failure) return;
+    if (isProviderDisabled(failure)) hide('apple');
+    setAppleRetry((prev) => prev + 1);
+  };
 
   const onAppleFailure = (code: string) => {
     if (!APPLE_CANCEL.has(code))
@@ -102,7 +95,7 @@ export function LoginOptions({ onSignedIn }: { onSignedIn: () => void }) {
   const buttons: Record<Provider, ReactNode> = {
     apple: (
       <AppleButton
-        key={`apple-${retry.apple}`}
+        key={`apple-${appleRetry}`}
         onSignIn={onApple}
         onFailure={onAppleFailure}
         onUnavailable={(e) => unavailable('apple', e)}
@@ -110,10 +103,7 @@ export function LoginOptions({ onSignedIn }: { onSignedIn: () => void }) {
     ),
     google: (
       <GoogleButton
-        key={`google-${retry.google}`}
-        onCredential={(idToken, nonce) =>
-          exchange('google', { idToken, nonce })
-        }
+        key="google"
         onUnavailable={(e) => unavailable('google', e)}
       />
     ),
