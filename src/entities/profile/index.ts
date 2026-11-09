@@ -1,16 +1,11 @@
 export {
   isProfileMissing,
   useCreateProfile,
-  useHandleAvailability,
+  useHandleCheck,
   useMyProfile,
   useUpdateProfile,
 } from './api/my-profile';
 export { getPublicProfile } from './api/public-profile';
-export {
-  HANDLE_HINT,
-  HANDLE_PROBLEM_MESSAGE,
-  isHandleFormat,
-} from './lib/handle';
 export {
   ENTERED_SOCIAL_LINKS,
   socialLinkLabel,
@@ -24,4 +19,5 @@ export type {
   SocialLink,
   SocialLinkType,
 } from './model/types';
+export { HandleField } from './ui/HandleField';
 export { ProfileSummary } from './ui/ProfileSummary';

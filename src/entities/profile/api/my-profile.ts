@@ -57,22 +57,31 @@ export function useUpdateProfile() {
   });
 }
 
+/** 핸들 확인 결과: 비어 있음·확인 중·쓸 수 있음·쓸 수 없는 까닭·확인 실패 */
+export type HandleCheck =
+  'empty' | 'checking' | 'available' | HandleProblem | 'failed';
+
 /**
- * 핸들을 쓸 수 있는지(GET /v1/profiles/handle/{handle}). 형식이 맞을 때만, 입력이 0.3초 멈추면 묻는다.
+ * 핸들을 쓸 수 있는지(GET /v1/profiles/handle/{handle}). 형식은 웹이 먼저 보고, 맞을 때만 입력이 0.3초 멈추면 묻는다.
  * 내 지금 핸들은 쓸 수 있다고 온다.
  */
-export function useHandleAvailability(handle: string) {
+export function useHandleCheck(handle: string): HandleCheck {
   const [settled, setSettled] = useState(handle);
   useEffect(() => {
     const timer = setTimeout(() => setSettled(handle), 300);
     return () => clearTimeout(timer);
   }, [handle]);
-  return useQuery({
+  const formatted = isHandleFormat(handle);
+  const { data, isError } = useQuery({
     queryKey: ['profile', 'handle', handle],
     queryFn: () =>
       authorizedFetch<{ available: boolean; reason: HandleProblem | null }>(
         `/v1/profiles/handle/${encodeURIComponent(handle)}`,
       ),
-    enabled: settled === handle && isHandleFormat(handle),
+    enabled: formatted && settled === handle,
   });
+  if (!handle) return 'empty';
+  if (!formatted) return 'HANDLE_INVALID';
+  if (data) return data.available ? 'available' : (data.reason ?? 'failed');
+  return isError ? 'failed' : 'checking';
 }
