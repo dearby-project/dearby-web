@@ -7,6 +7,10 @@ import { UserProfilePage } from '@/views/user-profile';
 // 메타데이터와 페이지가 같은 주소를 불러 Next가 요청 하나로 합친다. 없는 핸들은 not-found.tsx(404)
 // loading.tsx를 두지 않는다: 스트리밍이 먼저 시작되면 없는 핸들도 404가 아니라 200으로 나간다(소문자로 넘기기도 308이 아니게 된다)
 
+// 검색 엔진 수집에서 뺀다(#24): 공개로 켠 연락처가 검색에 남지 않게 한다. robots 메타는 검색 크롤러에 적용되고
+// 링크 미리 보기용 og는 그대로 싣는다. 이 페이지의 링크는 거의 사용자가 넣은 주소라 따라가지도 않게 한다(nofollow).
+// 없는 핸들(404)·API 오류는 Next가 noindex를 스스로 넣는다. robots.txt로 막으면 크롤러가 noindex를 읽지 못하므로 /users는 막지 않는다
+
 export async function generateMetadata({
   params,
 }: PageProps<'/users/[handle]'>): Promise<Metadata> {
@@ -21,6 +25,7 @@ export async function generateMetadata({
   return {
     title: `${title} · Dearby`,
     description,
+    robots: { index: false, follow: false },
     openGraph: {
       type: 'profile',
       siteName: 'Dearby',
