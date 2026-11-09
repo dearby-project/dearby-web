@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { Button, RowList, Text } from '@dearby/design-system';
 import {
@@ -67,10 +68,46 @@ export function ProfilePage() {
             onRetry={() => void refetch()}
           />
         ) : (
-          <ProfileSummarySkeleton joined />
+          <ProfileContentSkeleton />
         )}
       </LoadingRegion>
     </AppShell>
+  );
+}
+
+/**
+ * 불러오는 동안의 내 프로필: 프로필 머리와 프로젝트 묶음의 스켈레톤.
+ * 이 화면이 불러올 때와 이 화면으로 가는 동안(AppShell의 도착 화면) 함께 쓴다
+ */
+export function ProfileContentSkeleton() {
+  return (
+    <>
+      <ProfileSummarySkeleton joined />
+      <ProjectsSection>
+        <ProjectRowsSkeleton />
+      </ProjectsSection>
+    </>
+  );
+}
+
+function ProjectsSection({ children }: { children: ReactNode }) {
+  return (
+    <section className="mt-8">
+      <Text variant="subtitle" as="h2">
+        프로젝트
+      </Text>
+      {children}
+    </section>
+  );
+}
+
+function ProjectRowsSkeleton() {
+  return (
+    <RowList inset={0}>
+      {[0, 1, 2].map((i) => (
+        <ProjectRowSkeleton key={i} />
+      ))}
+    </RowList>
   );
 }
 
@@ -78,10 +115,7 @@ export function ProfilePage() {
 function MyProjects() {
   const { data: projects, error, refetch } = useMyProjects();
   return (
-    <section className="mt-8">
-      <Text variant="subtitle" as="h2">
-        프로젝트
-      </Text>
+    <ProjectsSection>
       <LoadingRegion loading={!projects && !error}>
         {projects ? (
           projects.length > 0 ? (
@@ -101,13 +135,9 @@ function MyProjects() {
             onRetry={() => void refetch()}
           />
         ) : (
-          <RowList inset={0}>
-            {[0, 1, 2].map((i) => (
-              <ProjectRowSkeleton key={i} />
-            ))}
-          </RowList>
+          <ProjectRowsSkeleton />
         )}
       </LoadingRegion>
-    </section>
+    </ProjectsSection>
   );
 }

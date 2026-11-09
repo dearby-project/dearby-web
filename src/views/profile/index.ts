@@ -1,1 +1,1 @@
-export { ProfilePage } from './ui/ProfilePage';
+export { ProfileContentSkeleton, ProfilePage } from './ui/ProfilePage';
