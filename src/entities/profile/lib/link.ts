@@ -8,16 +8,16 @@ import type {
   SocialLink,
   SocialLinkType,
 } from '../model/types';
-import { contactHref } from './contact';
+import { contactHref, contactLabel, INSTAGRAM_PREFIX } from './contact';
 
 // 소셜 링크 종류마다 이름, 웹이 붙이는 주소 앞부분(서버 docs/api/profile.md "소셜 링크"), 링크 아이콘 줄의 로고와 말풍선.
-// Notion은 받은 페이지 주소를 그대로 쓴다. Notion·Behance는 로고를 쓰지 않아 링크 아이콘이다(디자인 시스템 #23).
-// Threads도 로고가 들어오기 전(디자인 시스템 #43, Meta 자료 대기)이라 링크 아이콘이다. 들어오면 icon만 더한다.
-// TikTok · Facebook · X도 같다(디자인 시스템 #48). Facebook은 사용자 이름이 없으면 숫자 사용자 ID가 온다(같은 주소 꼴).
+// 로고는 모두 디자인 시스템 서비스 로고(SNS 버튼이라 흑백 기본)다. X · Instagram · Threads · Facebook · TikTok · Notion · Behance는
+// 디자인 시스템 #49 · #51(simple-icons 무료 SVG, 사용자 결정). 링크 아이콘(↗)은 사용자가 직접 넣은 링크에만 남는다.
+// Notion은 받은 페이지 주소를 그대로 쓴다. Facebook은 사용자 이름이 없으면 숫자 사용자 ID가 온다(같은 주소 꼴).
 // Threads · TikTok은 주소의 사용자 이름 앞에 @가 붙는다(저장한 값에는 없다). Pinterest 말풍선은 Pinterest 지침의 행동 유도 문구다
 const SOCIAL_LINKS: Record<
   SocialLinkType,
-  { label: string; base?: string; icon?: IconName; tooltip?: string }
+  { label: string; base?: string; icon: IconName; tooltip?: string }
 > = {
   github: { label: 'GitHub', base: 'https://github.com/', icon: 'github' },
   linkedin: {
@@ -25,18 +25,30 @@ const SOCIAL_LINKS: Record<
     base: 'https://www.linkedin.com/in/',
     icon: 'linkedin',
   },
-  behance: { label: 'Behance', base: 'https://www.behance.net/' },
+  behance: {
+    label: 'Behance',
+    base: 'https://www.behance.net/',
+    icon: 'behance',
+  },
   pinterest: {
     label: 'Pinterest',
     base: 'https://www.pinterest.com/',
     icon: 'pinterest',
     tooltip: 'Pinterest에서 보기',
   },
-  threads: { label: 'Threads', base: 'https://www.threads.com/@' },
-  tiktok: { label: 'TikTok', base: 'https://www.tiktok.com/@' },
-  facebook: { label: 'Facebook', base: 'https://www.facebook.com/' },
-  x: { label: 'X', base: 'https://x.com/' },
-  notion: { label: 'Notion' },
+  threads: {
+    label: 'Threads',
+    base: 'https://www.threads.com/@',
+    icon: 'threads',
+  },
+  tiktok: { label: 'TikTok', base: 'https://www.tiktok.com/@', icon: 'tiktok' },
+  facebook: {
+    label: 'Facebook',
+    base: 'https://www.facebook.com/',
+    icon: 'facebook',
+  },
+  x: { label: 'X', base: 'https://x.com/', icon: 'x' },
+  notion: { label: 'Notion', icon: 'notion' },
 };
 
 /** 사용자가 입력하는 종류(github는 연결해서 넣는다) */
@@ -94,7 +106,7 @@ export function usernameFromUrl(value: string, prefix: string) {
 
 /** 링크 아이콘 줄의 한 칸. 라틴 외 글자가 든 LinkedIn 이름도 있어 사용자 이름은 인코딩해 붙인다 */
 function socialLinkItem({ type, username, url }: SocialLink): SocialLinkItem {
-  const { label, base, icon = 'link', tooltip = label } = SOCIAL_LINKS[type];
+  const { label, base, icon, tooltip = label } = SOCIAL_LINKS[type];
   return {
     icon,
     href: base ? base + encodeURIComponent(username ?? '') : (url ?? ''),
@@ -102,24 +114,49 @@ function socialLinkItem({ type, username, url }: SocialLink): SocialLinkItem {
   };
 }
 
-// 링크 아이콘 줄에 함께 넣는 연락처(#51 사용자 결정 "둘 다 아이콘으로"). API에서는 연락처지만 프로필로 잇는 것이라
-// GitHub처럼 아이콘 버튼으로 보인다. 디스코드는 공식 로고(SNS 버튼이라 흑백 기본), Instagram은 로고가 없어 링크 아이콘이다
-const CONTACT_LINKS: Partial<
-  Record<Contact['type'], { icon: IconName; label: string }>
-> = {
-  instagram: { icon: 'link', label: 'Instagram' },
-  discord: { icon: 'discord', label: '디스코드' },
+/**
+ * 소셜 링크 종류와 프로필로 잇는 연락처(Instagram · 디스코드, #51 사용자 결정 "둘 다 아이콘으로").
+ * API에서는 연락처지만 화면에서는 GitHub처럼 링크 아이콘 줄과 프로필 수정의 소셜 링크 묶음에 함께 보인다
+ */
+export type SocialKind = SocialLinkType | 'instagram' | 'discord';
+
+// 연락처 종류의 로고(SNS 버튼이라 흑백 기본). 디스코드는 공식 심볼, Instagram은 디자인 시스템 #51
+const CONTACT_ICONS: Record<'instagram' | 'discord', IconName> = {
+  instagram: 'instagram',
+  discord: 'discord',
 };
 
-// 링크 아이콘 줄의 순서: 연결한 계정(GitHub · 디스코드) 먼저, 사용자 이름을 입력하는 종류(서버 순서, Instagram은 그 끝), 페이지 주소를 받는 Notion.
-// 입력 종류 목록(ENTERED_SOCIAL_LINKS)에서 만들어 소셜 링크 종류가 늘어도 아이콘 줄에서 빠지지 않는다. 프로필 수정의 소셜 링크 묶음과 같은 순서다(#57)
-const ICON_ORDER = [
+/**
+ * 종류의 순서: 연결한 계정(GitHub · 디스코드) 먼저, 사용자 이름을 입력하는 종류(서버 순서, Instagram은 그 끝), 페이지 주소를 받는 Notion.
+ * 링크 아이콘 줄과 프로필 수정의 소셜 링크 묶음 · 추가 시트가 함께 쓴다. 입력 종류 목록(ENTERED_SOCIAL_LINKS)에서 만들어 종류가 늘어도 빠지지 않는다
+ */
+export const SOCIAL_KINDS: SocialKind[] = [
   'github',
   'discord',
   ...ENTERED_SOCIAL_LINKS.filter((type) => type !== 'notion'),
   'instagram',
   'notion',
 ];
+
+/** 종류의 이름 */
+export const socialKindLabel = (kind: SocialKind) =>
+  kind === 'instagram' || kind === 'discord'
+    ? contactLabel(kind)
+    : socialLinkLabel(kind);
+
+/** 입력 칸 앞에 보이는 주소 앞부분(Instagram은 instagram.com/). 디스코드 · Notion은 없다 */
+export const socialKindPrefix = (kind: SocialKind) =>
+  kind === 'instagram'
+    ? INSTAGRAM_PREFIX
+    : kind === 'discord'
+      ? undefined
+      : socialLinkPrefix(kind);
+
+/** 종류의 로고. 아이콘 줄 · 프로필 수정의 줄 · 시트 · 추가 줄이 모두 이것을 본다 */
+export const socialKindIcon = (kind: SocialKind) =>
+  kind === 'instagram' || kind === 'discord'
+    ? CONTACT_ICONS[kind]
+    : SOCIAL_LINKS[kind].icon;
 
 /** 링크 아이콘 줄의 칸들: 소셜 링크와 프로필로 잇는 연락처(Instagram · 디스코드)를 위 순서로. 주소가 없는 디스코드(사용자 id 없음)는 뺀다 */
 export function profileLinkItems(
@@ -128,12 +165,17 @@ export function profileLinkItems(
 ): SocialLinkItem[] {
   const items = new Map<string, SocialLinkItem>();
   for (const link of socialLinks) items.set(link.type, socialLinkItem(link));
-  for (const contact of contacts) {
-    const kind = CONTACT_LINKS[contact.type];
-    const href = contactHref(contact);
-    if (kind && href) items.set(contact.type, { ...kind, href });
+  for (const { type, value, externalId } of contacts) {
+    if (type !== 'instagram' && type !== 'discord') continue;
+    const href = contactHref({ type, value, externalId });
+    if (href)
+      items.set(type, {
+        icon: socialKindIcon(type),
+        href,
+        label: socialKindLabel(type),
+      });
   }
-  return ICON_ORDER.flatMap((type) => items.get(type) ?? []);
+  return SOCIAL_KINDS.flatMap((type) => items.get(type) ?? []);
 }
 
 /** 링크 이름: 넣은 제목, 없으면 주소의 호스트(서버가 스킴과 호스트가 있는 주소만 받는다) */

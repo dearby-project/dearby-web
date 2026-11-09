@@ -16,9 +16,15 @@ export {
 export { isHandleFormat } from './lib/handle';
 export {
   ENTERED_SOCIAL_LINKS,
+  linkLabel,
+  SOCIAL_KINDS,
+  socialKindIcon,
+  socialKindLabel,
+  socialKindPrefix,
   socialLinkLabel,
   socialLinkPrefix,
   usernameFromUrl,
+  type SocialKind,
 } from './lib/link';
 export type {
   Contact,

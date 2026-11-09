@@ -20,7 +20,7 @@ import { ProjectSheet } from './ProjectSheet';
 
 /**
  * 프로필 수정의 프로젝트 묶음(시안 ㉙-u): 내 프로젝트 줄과 프로젝트 추가. 줄을 누르면 고치기, 추가를 누르면 만들기 시트가 열린다.
- * 시트는 바로 저장되고 프로필 수정의 완료와 따로다(시트가 화면 위에 떠서 프로필 수정의 저장하지 않은 입력도 그대로 남는다)
+ * 시트는 바로 저장되고 프로필 수정의 적용하기와 따로다(시트가 화면 위에 떠서 프로필 수정의 저장하지 않은 입력도 그대로 남는다)
  */
 export function EditProjectList() {
   const { data: projects, error, refetch } = useMyProjects();
