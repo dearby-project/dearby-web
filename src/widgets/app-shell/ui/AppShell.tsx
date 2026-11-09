@@ -43,7 +43,7 @@ export function AppShell({
   };
   return (
     <div className="flex h-dvh flex-col bg-background text-foreground">
-      <div className="mx-auto w-full max-w-[680px] shrink-0">
+      <div className="mx-auto w-full max-w-[680px]">
         <TopBar
           title={title}
           right={
