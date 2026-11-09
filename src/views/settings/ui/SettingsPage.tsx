@@ -9,16 +9,16 @@ import {
   ItemGroup,
   ListGroup,
   ListRow,
-  Skeleton,
   Text,
-  TextSkeleton,
 } from '@dearby/design-system';
 import { isProfileMissing, useMyProfile } from '@/entities/profile';
 import { signOut } from '@/entities/session';
 import { openCreateProfile } from '@/features/create-profile';
 import { THEME_MODE_LABEL, useThemeMode } from '@/features/theme-mode';
+import { startNavigation } from '@/shared/lib';
 import { ConfirmSheet, LoadError, LoadingRegion, MoonIcon } from '@/shared/ui';
 import { AppShell } from '@/widgets/app-shell';
+import { ProfileCardSkeleton } from './skeletons';
 
 /** 지원팀 문의 받는 주소(시안 ㉗-h 2026-11-05 결정) */
 const SUPPORT_EMAIL = 'fixabley@naver.com';
@@ -46,12 +46,18 @@ export function SettingsPage({ version }: { version: string }) {
         <ProfileCard />
         <ListGroup className="mt-5">
           <ListRow asChild icon="profile" title="계정 설정" trailing={chevron}>
-            <Link href="/settings/account" />
+            <Link
+              href="/settings/account"
+              onNavigate={() => startNavigation('/settings/account')}
+            />
           </ListRow>
         </ListGroup>
         <ListGroup title="환경설정">
           <ListRow asChild icon="bell" title="알림" trailing={chevron}>
-            <Link href="/settings/notifications" />
+            <Link
+              href="/settings/notifications"
+              onNavigate={() => startNavigation('/settings/notifications')}
+            />
           </ListRow>
           <ListRow
             asChild
@@ -64,7 +70,10 @@ export function SettingsPage({ version }: { version: string }) {
               </>
             }
           >
-            <Link href="/settings/theme" />
+            <Link
+              href="/settings/theme"
+              onNavigate={() => startNavigation('/settings/theme')}
+            />
           </ListRow>
         </ListGroup>
         <ListGroup title="리소스">
@@ -122,7 +131,10 @@ function ProfileCard() {
             trailing={chevron}
             className="gap-3.5 p-3.5"
           >
-            <Link href="/profile/edit" />
+            <Link
+              href="/profile/edit"
+              onNavigate={() => startNavigation('/profile/edit')}
+            />
           </ListRow>
         </ItemGroup>
       ) : isProfileMissing(error) ? (
@@ -141,16 +153,7 @@ function ProfileCard() {
           onRetry={() => void refetch()}
         />
       ) : (
-        <div
-          aria-hidden
-          className="flex items-center gap-3.5 rounded-md bg-muted p-3.5"
-        >
-          <Skeleton className="size-14 shrink-0 rounded-full" />
-          <div className="flex flex-col gap-1">
-            <TextSkeleton variant="rowTitle" className="w-24" />
-            <TextSkeleton variant="caption" className="w-16" />
-          </div>
-        </div>
+        <ProfileCardSkeleton />
       )}
     </LoadingRegion>
   );

@@ -4,8 +4,6 @@ import {
   Button,
   ListGroup,
   ListRow,
-  Skeleton,
-  TextSkeleton,
   toast,
   type IconName,
 } from '@dearby/design-system';
@@ -69,21 +67,4 @@ async function copy(text: string) {
     return;
   }
   toast('복사했어요');
-}
-
-/** 불러오는 동안의 연락처 목록(ContactList와 같은 줄 높이·여백): 아이콘 자리와 값. 몇 줄인지 모르니 두 줄로 둔다 */
-export function ContactListSkeleton({ rows = 2 }: { rows?: number }) {
-  return (
-    <div aria-hidden>
-      <ListGroup className="mt-4">
-        {Array.from({ length: rows }, (_, i) => (
-          <ListRow
-            key={i}
-            media={<Skeleton className="size-[22px] rounded-full" />}
-            title={<TextSkeleton variant="bodyLarge" className="w-48" />}
-          />
-        ))}
-      </ListGroup>
-    </div>
-  );
 }

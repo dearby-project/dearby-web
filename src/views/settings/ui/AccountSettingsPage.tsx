@@ -11,7 +11,7 @@ import { errorMessage } from '@/shared/api';
 import { ConfirmSheet, LoadError, LoadingRegion } from '@/shared/ui';
 import { AppShell } from '@/widgets/app-shell';
 import { LoginMethods } from './LoginMethods';
-import { SettingsRowSkeleton } from './rows';
+import { HandleRowSkeleton } from './skeletons';
 
 const joinedDay = new Intl.DateTimeFormat('ko-KR', {
   year: 'numeric',
@@ -46,9 +46,7 @@ export function AccountSettingsPage() {
               />
             </ListGroup>
           ) : !error ? (
-            <div aria-hidden className="rounded-md bg-muted">
-              <SettingsRowSkeleton />
-            </div>
+            <HandleRowSkeleton />
           ) : (
             !isProfileMissing(error) && (
               <LoadError
