@@ -47,7 +47,7 @@ export function loadAppleId(): Promise<AppleId> {
 }
 
 /** 첫 허락 때만 오는 이름. 한글 이름은 성+이름을 붙여 쓴다(서버 애플 웹 방식과 같은 규칙) */
-export function appleDisplayName(user: AppleSignInData['user']) {
+function appleDisplayName(user: AppleSignInData['user']) {
   const first = user?.name?.firstName?.trim() ?? '';
   const last = user?.name?.lastName?.trim() ?? '';
   if (!first && !last) return undefined;
@@ -55,3 +55,15 @@ export function appleDisplayName(user: AppleSignInData['user']) {
     ? last + first
     : [first, last].filter(Boolean).join(' ');
 }
+
+/** 팝업을 사용자가 닫거나 취소했을 때 오는 오류 코드인지(그때는 안내하지 않는다) */
+export const isAppleCancel = (code: string) =>
+  code === 'popup_closed_by_user' || code === 'user_cancelled_authorize';
+
+/** 팝업 로그인 성공 자료를 서버 본문({idToken, nonce, code, displayName})으로 바꾼다. 로그인과 연결이 같은 본문이다 */
+export const appleCredential = (data: AppleSignInData, nonce: string) => ({
+  idToken: data.authorization.id_token,
+  nonce,
+  code: data.authorization.code,
+  displayName: appleDisplayName(data.user),
+});

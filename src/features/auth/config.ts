@@ -10,7 +10,16 @@ export const DISCORD_CLIENT_ID =
 export const DISCORD_CALLBACK_PATH = '/auth/discord/callback';
 
 /** 로그인해야 들어가는 화면. 메뉴에서 누르면 이동하지 않고 로그인 시트를 열고, 주소로 바로 열면 그 위에 띄운다. */
-const SIGNED_IN_ONLY = ['/cards/mine', '/profile', '/profile/edit'];
+const SIGNED_IN_ONLY = [
+  '/cards/mine',
+  '/profile',
+  '/profile/edit',
+  '/settings',
+  '/settings/account',
+  '/settings/theme',
+  '/settings/notifications',
+  '/notifications',
+];
 
 export const needsSignIn = (path: string) => {
   const pathname = path.split(/[?#]/)[0];
