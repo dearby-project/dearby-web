@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import { Button, Text } from '@dearby/design-system';
 import { useChangeGitHub, type MyProfile } from '@/entities/profile';
 import { errorMessage } from '@/shared/api';
@@ -17,27 +16,7 @@ export function GitHubRow({
   github: MyProfile['socialLinks'][number] | undefined;
 }) {
   const change = useChangeGitHub();
-  const [leaving, setLeaving] = useState(false);
-  const [startError, setStartError] = useState<string | null>(null);
-
   if (!github && !canConnectGitHub()) return null;
-
-  // 떠나지 못하면(안전하지 않은 주소라 crypto.subtle이 없을 때 등) 안내한다
-  const connect = async () => {
-    setLeaving(true);
-    setStartError(null);
-    try {
-      await startGitHubConnect();
-    } catch {
-      setLeaving(false);
-      setStartError('연결하지 못했어요. 다시 시도해 주세요');
-    }
-  };
-
-  const message =
-    startError ??
-    (change.error &&
-      errorMessage(change.error, '바꾸지 못했어요. 다시 시도해 주세요'));
 
   return (
     <Row
@@ -65,8 +44,7 @@ export function GitHubRow({
             type="button"
             variant="mint"
             size="sm"
-            disabled={leaving}
-            onClick={() => void connect()}
+            onClick={() => void startGitHubConnect()}
           >
             연결
           </Button>
@@ -84,9 +62,9 @@ export function GitHubRow({
           {github.username}
         </Text>
       )}
-      {message && (
+      {change.error && (
         <Text variant="caption" tone="destructive" role="alert">
-          {message}
+          {errorMessage(change.error, '바꾸지 못했어요. 다시 시도해 주세요')}
         </Text>
       )}
     </Row>
