@@ -3,11 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button, Text } from '@dearby/design-system';
-import {
-  completeDiscordSignIn,
-  DeletedAccountNotice,
-  type RedirectResult,
-} from '@/features/auth';
+import { completeDiscordSignIn, type RedirectResult } from '@/features/auth';
 import {
   completeDiscordConnect,
   isDiscordConnectReturn,
@@ -15,6 +11,7 @@ import {
 
 /**
  * 디스코드 화면에서 돌아오는 페이지. 로그인을 마치면 떠났던 화면(또는 가려던 화면)으로 가고, 실패하면 안내와 돌아가기 버튼을 보인다.
+ * 탈퇴 계정이면 돌아간 화면의 로그인 시트가 복구할지 묻는다.
  * 디스코드 연결(프로필 수정의 연락처, 설정 › 계정의 연결된 로그인)도 같은 주소로 돌아온다(디스코드 포털·서버에 등록한 redirect URI가 하나라서).
  * 이 탭의 연결 요청에 대한 답이면 연결을 마치고 연결을 시작한 화면으로 돌아간다.
  */
@@ -25,13 +22,11 @@ export function DiscordCallbackPage() {
   useEffect(() => {
     let active = true;
     const finish: Promise<RedirectResult> = isDiscordConnectReturn()
-      ? completeDiscordConnect().then((done) =>
-          done.ok ? { ...done, deleted: false } : done,
-        )
+      ? completeDiscordConnect()
       : completeDiscordSignIn();
     void finish.then((done) => {
       if (!active) return;
-      if (done.ok && !done.deleted) {
+      if (done.ok) {
         router.replace(done.returnTo);
         return;
       }
@@ -53,7 +48,6 @@ export function DiscordCallbackPage() {
             디스코드 계정을 확인하는 중이에요
           </Text>
         )}
-        {result?.ok && <DeletedAccountNotice onSignedOut={back} />}
         {result && !result.ok && (
           <>
             <Text variant="body" role="alert">

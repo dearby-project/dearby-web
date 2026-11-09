@@ -101,3 +101,18 @@ export async function signOut() {
   );
   clearSession();
 }
+
+/**
+ * 탈퇴 계정 복구(PATCH /v1/users/me). 토큰의 역할은 그대로라 이어서 refresh로 원래 역할의 토큰을 받는다.
+ * refresh가 서버에 닿지 못해 아직 탈퇴 계정이면 던진다(다시 누르면 복구부터 다시 한다. 이미 복구했으면 서버가 그대로 200이다).
+ * 409 RESTORE_PERIOD_EXPIRED(30일 지남)·NO_SIGN_IN_METHOD(연결이 모두 끊김)는 ApiError 그대로 던진다
+ */
+export async function restoreAccount() {
+  await authorizedFetch<unknown>('/v1/users/me', {
+    method: 'PATCH',
+    body: { deleted: false },
+  });
+  await refreshSession();
+  if (isDeletedAccount(useSession.getState().user))
+    throw new Error('복구한 뒤 새 토큰을 받지 못했다');
+}
