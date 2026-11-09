@@ -17,7 +17,7 @@ const RESTORE_CLOSED: Record<string, string> = {
 
 /**
  * 탈퇴한 계정(roles에 DELETED)으로 로그인했을 때 로그인 시트 안(서버 #22, docs/api/auth.md "탈퇴와 복구").
- * 복구하기: 복구한 뒤 refresh로 원래 역할이 되면 LoginModal이 로그인했을 때처럼 시트를 닫고 가려던 화면으로 간다.
+ * 복구하기(주 행동이라 청록 채움, #48): 복구한 뒤 refresh로 원래 역할이 되면 LoginModal이 로그인했을 때처럼 시트를 닫고 가려던 화면으로 간다.
  * 복구하지 않기: 방금 로그인한 그 연결만 끊고 로그아웃해 로그인 버튼으로 돌아간다. 같은 외부 계정으로 다시 로그인하면 새 계정이다.
  * 복구 기간이 지났거나 연결이 모두 끊겼으면(409) 로그아웃하고 로그인 시트에 알린다.
  * 세션을 연 제공자를 모르면(BFF가 제공자를 기억하기 전의 로그인) 끊을 연결을 몰라 로그아웃만 둔다
@@ -75,7 +75,7 @@ export function RestoreOptions() {
           같은 계정으로 다시 로그인하면 새 계정으로 시작해요.
         </Text>
       )}
-      <Button variant="mint" block disabled={busy} onClick={restore}>
+      <Button block disabled={busy} onClick={restore}>
         복구하기
       </Button>
       <Button

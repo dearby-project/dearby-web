@@ -79,6 +79,7 @@ export function AccountSettingsPage() {
 
 /**
  * 계정 삭제 줄(시안 ㉗-c .prow.del: 로그아웃 줄처럼 가운데, 빨강 글자)과 확인 시트(탈퇴라 빨강 채움, 서버 #22).
+ * 안내는 30일 안 복구와, 탈퇴한 계정의 핸들을 2년 동안 다시 쓸 수 없다는 것(#48 사용자 결정).
  * 지우면 홈으로 옮기고 이 화면이 사라질 때 로그아웃한다. 먼저 로그아웃하면 이 화면의 로그인 막기가 로그인 시트를 띄운다(설정의 로그아웃과 같다)
  */
 function DeleteAccountRow() {
@@ -111,7 +112,10 @@ function DeleteAccountRow() {
         open={confirming}
         onOpenChange={close}
         title="계정 삭제"
-        message="프로필과 프로젝트가 더 이상 보이지 않아요. 30일 안에 다시 로그인하면 복구할 수 있고, 그 뒤에는 모두 지워져요"
+        message={
+          '프로필과 프로젝트가 더 이상 보이지 않아요. 30일 안에 다시 로그인하면 복구할 수 있고, 그 뒤에는 모두 지워져요\n' +
+          '탈퇴해도 지금 핸들은 2년 동안 다시 쓸 수 없어요'
+        }
         action="계정 삭제"
         variant="destructive-fill"
         pending={remove.isPending || leaving}
