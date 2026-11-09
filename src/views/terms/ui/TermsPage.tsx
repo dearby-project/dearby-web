@@ -1,10 +1,6 @@
 import Link from 'next/link';
-import {
-  DocumentList,
-  DocumentParagraph,
-  LegalDocument,
-  type DocumentPart,
-} from '@/shared/ui';
+import { Text } from '@dearby/design-system';
+import { DocumentList, LegalDocument, type DocumentPart } from '@/shared/ui';
 import { AppShell } from '@/widgets/app-shell';
 
 // 이용약관(/terms, 설정 바닥 줄 ㉗-h). 내용은 서버 동작에 맞췄다(dearby-server docs/api: auth.md 계정 · 연결 · 탈퇴,
@@ -18,11 +14,11 @@ const PARTS: DocumentPart[] = [
     id: 'article-1',
     title: '제1조 목적',
     body: (
-      <DocumentParagraph>
+      <Text>
         이 약관은 [확인 필요: 운영자 이름](이하 &quot;운영자&quot;)이 제공하는
         Dearby(이하 &quot;서비스&quot;)를 이용하는 조건과 절차, 운영자와
         이용자의 권리와 의무를 정합니다.
-      </DocumentParagraph>
+      </Text>
     ),
   },
   {
@@ -120,7 +116,7 @@ const PARTS: DocumentPart[] = [
     id: 'article-8',
     title: '제8조 개인정보 보호',
     body: (
-      <DocumentParagraph>
+      <Text>
         운영자는 이용자의 개인정보를{' '}
         <Link
           href="/privacy"
@@ -129,7 +125,7 @@ const PARTS: DocumentPart[] = [
           개인정보 처리방침
         </Link>
         에 따라 처리합니다.
-      </DocumentParagraph>
+      </Text>
     ),
   },
   {
@@ -223,17 +219,17 @@ const PARTS: DocumentPart[] = [
     id: 'article-15',
     title: '제15조 준거법과 분쟁 해결',
     body: (
-      <DocumentParagraph>
+      <Text>
         이 약관은 대한민국 법에 따라 해석합니다. 서비스 이용으로 생긴 분쟁은
         민사소송법에 따른 관할 법원에서 다룹니다.
-      </DocumentParagraph>
+      </Text>
     ),
   },
   {
     id: 'article-16',
     title: '제16조 문의',
     body: (
-      <DocumentParagraph>
+      <Text>
         서비스와 이 약관에 관한 문의는{' '}
         <a
           href={`mailto:${CONTACT}`}
@@ -242,17 +238,13 @@ const PARTS: DocumentPart[] = [
           {CONTACT}
         </a>
         로 보내 주세요.
-      </DocumentParagraph>
+      </Text>
     ),
   },
   {
     id: 'addendum',
     title: '부칙',
-    body: (
-      <DocumentParagraph>
-        이 약관은 [확인 필요: 시행일]부터 시행합니다.
-      </DocumentParagraph>
-    ),
+    body: <Text>이 약관은 [확인 필요: 시행일]부터 시행합니다.</Text>,
   },
 ];
 

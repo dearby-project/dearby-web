@@ -6,7 +6,6 @@ export { MoonIcon, SunIcon } from './theme-icon';
 export {
   DocumentFields,
   DocumentList,
-  DocumentParagraph,
   DocumentSection,
   LegalDocument,
   type DocumentPart,

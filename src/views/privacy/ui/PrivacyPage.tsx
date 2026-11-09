@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
+import { Text } from '@dearby/design-system';
 import {
   DocumentFields,
   DocumentList,
-  DocumentParagraph,
   LegalDocument,
   type DocumentPart,
 } from '@/shared/ui';
@@ -47,10 +47,10 @@ const PARTS: DocumentPart[] = [
     title: '1. 개인정보의 처리 목적',
     body: (
       <>
-        <DocumentParagraph>
+        <Text>
           운영자는 다음 목적으로만 개인정보를 처리하고, 목적이 바뀌면 법에 따라
           미리 알리고 필요한 동의를 받습니다.
-        </DocumentParagraph>
+        </Text>
         <DocumentList
           ordered
           items={[
@@ -71,11 +71,11 @@ const PARTS: DocumentPart[] = [
     title: '2. 처리하는 개인정보의 항목',
     body: (
       <>
-        <DocumentParagraph>
+        <Text>
           운영자는 외부 계정 회사가 로그인 동의 화면을 거쳐 보내 준 정보,
           이용자가 화면에 직접 넣은 정보, 서비스를 이용하는 동안 만들어지는
           정보를 처리합니다.
-        </DocumentParagraph>
+        </Text>
         <DocumentFields
           title="로그인과 계정(필수)"
           fields={[
@@ -159,10 +159,10 @@ const PARTS: DocumentPart[] = [
     id: 'children',
     title: '3. 만 14세 미만 아동의 개인정보 처리',
     body: (
-      <DocumentParagraph>
+      <Text>
         서비스는 가입할 때 나이를 묻지 않습니다. [확인 필요: 만 14세 미만 아동의
         가입을 받는지, 받는다면 법정대리인의 동의를 받고 확인하는 방법]
-      </DocumentParagraph>
+      </Text>
     ),
   },
   {
@@ -181,9 +181,7 @@ const PARTS: DocumentPart[] = [
             '문의 메일: [확인 필요: 문의 메일 보관 기간]',
           ]}
         />
-        <DocumentParagraph>
-          [확인 필요: 탈퇴한 계정의 보관 기간과 복구 방식]
-        </DocumentParagraph>
+        <Text>[확인 필요: 탈퇴한 계정의 보관 기간과 복구 방식]</Text>
       </>
     ),
   },
@@ -205,11 +203,11 @@ const PARTS: DocumentPart[] = [
     id: 'third-party',
     title: '6. 개인정보의 제3자 제공',
     body: (
-      <DocumentParagraph>
+      <Text>
         운영자는 이용자의 개인정보를 제3자에게 제공하지 않습니다. 법령에 특별한
         규정이 있는 경우는 예외입니다. 핸들과 이름, 이용자가 공개로 켠 프로필
         항목은 이용자의 선택에 따라 로그인하지 않은 사람에게도 보입니다.
-      </DocumentParagraph>
+      </Text>
     ),
   },
   {
@@ -217,10 +215,10 @@ const PARTS: DocumentPart[] = [
     title: '7. 개인정보 처리업무의 위탁',
     body: (
       <>
-        <DocumentParagraph>
+        <Text>
           운영자는 서비스를 제공하려고 다음 업무를 맡깁니다. 두 곳 모두 국외에
           있어 이전에 관한 사항은 8번에 적습니다.
-        </DocumentParagraph>
+        </Text>
         <DocumentFields
           fields={[
             [
@@ -238,18 +236,18 @@ const PARTS: DocumentPart[] = [
     title: '8. 개인정보의 국외 이전',
     body: (
       <>
-        <DocumentParagraph>
+        <Text>
           운영자는 「개인정보 보호법」 제28조의8 제1항 제3호(계약 이행을 위한
           국외 처리위탁 · 보관)에 따라 아래 사항을 이 처리방침에 공개하고
           개인정보를 국외로 옮깁니다. API 서버와 데이터베이스는 국내에 있는
           운영자의 장비에서 운영합니다.
-        </DocumentParagraph>
-        <DocumentParagraph>
+        </Text>
+        <Text>
           거부 방법과 효과: 웹 화면은 모두 Vercel을 거치므로, Vercel로의 이전을
           원하지 않으면 웹 서비스를 이용하지 않거나 탈퇴해야 합니다. Google로의
           이전은 브라우저 알림을 켜지 않거나 끄면 일어나지 않으며, 이때는 알림을
           받지 못합니다. 거부나 문의는 {mail}로 보내 주세요.
-        </DocumentParagraph>
+        </Text>
         <DocumentFields
           title="Vercel Inc."
           fields={[
@@ -341,10 +339,10 @@ const PARTS: DocumentPart[] = [
             '외부 로그인 스크립트: 로그인 창을 열면 애플과 구글의 로그인 스크립트를 부르고, 로그인하지 않은 방문자가 첫 화면에 오면 구글 로그인 안내(One Tap)를 위해 구글 스크립트를 부릅니다. 이때 브라우저는 각 회사 서버에 접속하며, 각 회사의 개인정보 처리방침이 적용됩니다.',
           ]}
         />
-        <DocumentParagraph>
+        <Text>
           거부 방법: 브라우저 설정에서 쿠키를 막을 수 있습니다. 막으면 페이지를
           새로 열 때마다 다시 로그인해야 합니다.
-        </DocumentParagraph>
+        </Text>
       </>
     ),
   },
@@ -372,10 +370,10 @@ const PARTS: DocumentPart[] = [
     title: '12. 개인정보 보호책임자와 고충 처리',
     body: (
       <>
-        <DocumentParagraph>
+        <Text>
           개인정보 처리에 관한 문의, 열람 청구, 불만 처리와 피해 구제는 아래
           보호책임자에게 해 주세요.
-        </DocumentParagraph>
+        </Text>
         <DocumentFields
           fields={[
             ['개인정보 보호책임자', '[확인 필요: 이름과 직책]'],
@@ -391,10 +389,10 @@ const PARTS: DocumentPart[] = [
     title: '13. 정보주체의 권익침해에 대한 구제 방법',
     body: (
       <>
-        <DocumentParagraph>
+        <Text>
           개인정보 침해에 대한 상담이나 분쟁 조정이 필요하면 아래 기관에 문의할
           수 있습니다.
-        </DocumentParagraph>
+        </Text>
         <DocumentList
           items={[
             <>

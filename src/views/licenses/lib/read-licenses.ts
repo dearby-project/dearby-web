@@ -51,19 +51,13 @@ export function readPackageLicenses(): LicenseGroup[] {
     const text = licenseText(dir);
     const key = `${license}\n${text}`;
     const group = groups.get(key) ?? { license, packages: [], text };
-    if (
-      !group.packages.some(
-        (p) => p.name === name && p.version === entry.version,
-      )
-    )
-      group.packages.push({ name, version: entry.version });
+    group.packages.push({ name, version: entry.version });
     groups.set(key, group);
   }
-  const byName = (a: { name: string }, b: { name: string }) =>
-    a.name.localeCompare(b.name);
-  return [...groups.values()]
-    .map((g) => ({ ...g, packages: g.packages.sort(byName) }))
-    .sort((a, b) => byName(a.packages[0], b.packages[0]));
+  // lock은 경로 순이라 묶음 안은 이미 이름 순이다. 묶음만 첫 이름 순으로(next 아래에 중첩된 postcss가 있다)
+  return [...groups.values()].sort((a, b) =>
+    a.packages[0].name.localeCompare(b.packages[0].name),
+  );
 }
 
 /** 디자인 시스템이 싣는 글꼴 Pretendard의 SIL OFL 1.1 전문(디자인 시스템 패키지의 파일 그대로) */

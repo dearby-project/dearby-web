@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { Text } from '@dearby/design-system';
 
-// 읽는 문서(이용약관 · 개인정보처리방침 · 오픈소스 라이선스)의 조각. 화면 제목은 AppShell 머리(h1)가 맡고 절 제목은 h2다.
+// 읽는 문서(이용약관 · 개인정보 처리방침 · 오픈소스 라이선스)의 조각. 화면 제목은 AppShell 머리(h1)가 맡고 절 제목은 h2다.
+// 문단은 디자인 시스템 Text(기본이 본문 p)를 그대로 쓴다.
 
 export type DocumentPart = { id: string; title: string; body: ReactNode };
 
@@ -68,11 +69,6 @@ export function DocumentSection({
       {children}
     </section>
   );
-}
-
-/** 본문 문단 */
-export function DocumentParagraph({ children }: { children: ReactNode }) {
-  return <Text variant="body">{children}</Text>;
 }
 
 /**
