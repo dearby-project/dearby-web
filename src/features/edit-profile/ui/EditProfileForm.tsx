@@ -48,6 +48,13 @@ const SOCIAL_ROWS = [
 ] as const;
 const CONTACT_ROWS = ['email', 'phone'] as const;
 
+// 묶음 제목 줄 오른쪽, 스위치 열(51) 바로 위의 "공개" 한 번(#58). 스위치마다 "이메일 공개" 같은 이름이 있어 화면 읽기에서는 뺀다
+const publicHead = (
+  <span aria-hidden className="w-[51px] text-center">
+    공개
+  </span>
+);
+
 // 연락처 입력 칸: 휴대전화 키보드와 자동 완성을 종류에 맞춘다
 const CONTACT_INPUTS = {
   email: { type: 'email', autoComplete: 'email', placeholder: '이메일 주소' },
@@ -234,7 +241,9 @@ export function EditProfileForm({
 
         {/* fieldset은 기본 최소 폭이 내용 폭이라 긴 줄(연결한 GitHub 이름 · 공개 · 끊기 등)이 화면 밖으로 넘친다(프로젝트 시트와 같다) */}
         <FieldSet className="min-w-0">
-          <FieldLegend>기본</FieldLegend>
+          <FieldLegend className="flex w-full justify-between">
+            기본{publicHead}
+          </FieldLegend>
           <FieldGroup>
             <Field>
               <FieldLabel htmlFor="profile-name">이름 *</FieldLabel>
@@ -290,12 +299,16 @@ export function EditProfileForm({
         </FieldSet>
 
         <FieldSet className="min-w-0">
-          <FieldLegend>연락처</FieldLegend>
+          <FieldLegend className="flex w-full justify-between">
+            연락처{publicHead}
+          </FieldLegend>
           <FieldGroup>{CONTACT_ROWS.map(contactRow)}</FieldGroup>
         </FieldSet>
 
         <FieldSet className="min-w-0">
-          <FieldLegend>소셜 링크</FieldLegend>
+          <FieldLegend className="flex w-full justify-between">
+            소셜 링크{publicHead}
+          </FieldLegend>
           <FieldGroup>
             <GitHubRow
               github={profile.socialLinks.find(
@@ -316,7 +329,9 @@ export function EditProfileForm({
         </FieldSet>
 
         <FieldSet className="min-w-0">
-          <FieldLegend>링크</FieldLegend>
+          <FieldLegend className="flex w-full justify-between">
+            링크{links.length > 0 && publicHead}
+          </FieldLegend>
           {links.length > 0 && (
             <FieldGroup>
               {links.map((link, index) => (
@@ -324,13 +339,7 @@ export function EditProfileForm({
                   key={index}
                   end={
                     <>
-                      <PublicSwitch
-                        label={`링크 ${index + 1}`}
-                        checked={link.public}
-                        onChange={(checked) =>
-                          setLink(index, { public: checked })
-                        }
-                      />
+                      {/* 스위치는 줄 맨 오른쪽(묶음 제목의 "공개" 아래, #58)이라 지우기는 그 왼쪽 */}
                       <Button
                         type="button"
                         variant="plain"
@@ -339,6 +348,13 @@ export function EditProfileForm({
                         aria-label={`링크 ${index + 1} 지우기`}
                         onClick={() =>
                           setLinks(links.filter((_, i) => i !== index))
+                        }
+                      />
+                      <PublicSwitch
+                        label={`링크 ${index + 1}`}
+                        checked={link.public}
+                        onChange={(checked) =>
+                          setLink(index, { public: checked })
                         }
                       />
                     </>
