@@ -38,11 +38,11 @@ import {
 import { EntryRow } from './rows';
 
 /** 디스코드가 유일한 로그인 수단일 때의 알림(설정 › 계정의 연결된 로그인과 같은 뜻) */
-export const LAST_SIGN_IN_MESSAGE =
+const LAST_SIGN_IN_MESSAGE =
   '디스코드가 유일한 로그인 수단이라 끊을 수 없어요. 설정 › 계정에서 다른 로그인 수단을 먼저 연결해 주세요';
 
 /**
- * 소셜 링크 시트(#61, 좁으면 바텀시트, 넓으면 대화상자). kind가 없으면 추가: 아직 넣지 않은 종류(added 밖)를 고르고,
+ * 소셜 링크 시트(#61, 좁으면 바텀시트, 넓으면 대화상자). kind가 없으면 추가: 아직 넣지 않은 종류(choices)를 고르고,
  * 입력 종류는 사용자 이름(주소 앞부분 표시, 주소를 붙여 넣으면 이름만 남긴다) · 공개 → 추가, GitHub · 디스코드는 연결 흐름(저장하지 않은 입력이 있으면 한 번 묻는다).
  * kind가 있으면 그 종류 고치기: 입력 종류는 저장 · 지우기, GitHub · 디스코드는 연결 끊기. 저장은 바로 되고(그 배열만 보낸다) 완료와 따로다
  */
@@ -131,13 +131,12 @@ function KindChoice({
                   <Icon name="chevronRight" className="size-4" />
                 </>
               }
-              onClick={() =>
-                !linked
-                  ? onChoose(kind)
-                  : unsaved
-                    ? (setLeaving(kind), setAsking(true))
-                    : connect(kind)
-              }
+              onClick={() => {
+                if (!linked) return onChoose(kind);
+                if (!unsaved) return connect(kind);
+                setLeaving(kind);
+                setAsking(true);
+              }}
             />
           );
         })}
