@@ -1,6 +1,7 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
 import { TabBar, TopBar, type NavKey } from '@dearby/design-system';
 import {
   AuthAction,
@@ -41,7 +42,13 @@ export function AppShell({
   actions?: ReactNode;
   children: ReactNode;
 }) {
+  const router = useRouter();
   const navigate = useSignedInNavigate();
+  // 탭은 링크가 아니라 router.push로 가서 Next가 스스로 미리 받지 않는다. 받아 두지 않으면 누를 때마다 그 경로를 받는 동안 이전 화면에 멈춘다(#50).
+  // 탭 경로는 모두 정적이고 사용자 데이터는 화면에서 따로 불러오므로, 로그인해야 하는 경로도 미리 받아도 남의 내용이 실리지 않는다
+  useEffect(() => {
+    for (const path of Object.values(PATHS)) if (path) router.prefetch(path);
+  }, [router]);
   const go = (key: string) => {
     const path = PATHS[key as NavKey];
     if (path) void navigate(path);
