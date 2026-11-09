@@ -142,10 +142,10 @@ src/
 | --- | --- | --- | --- |
 | 구글 | Google Cloud 콘솔 › API 및 서비스 › 사용자 인증 정보 › OAuth 클라이언트 ID(웹 애플리케이션) › 승인된 JavaScript 원본: `http://localhost`, `http://localhost:3000`, `https://<웹 도메인>`. 팝업 방식이라 리디렉션 URI는 쓰지 않는다 | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` = 그 웹 클라이언트 id | `GOOGLE_CLIENT_IDS`에 같은 id(iOS · Android id와 쉼표로 함께) |
 | 디스코드 | 개발자 포털 › 앱 › OAuth2 › Redirects: `http://localhost:3000/auth/discord/callback`, `https://<웹 도메인>/auth/discord/callback` | `NEXT_PUBLIC_DISCORD_CLIENT_ID` = Client ID | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `DISCORD_REDIRECT_URIS`(위 Redirects와 글자 그대로 같은 값, 앱 scheme과 쉼표로 함께) |
-| 애플 | Apple Developer › Identifiers › Services IDs › Sign in with Apple › Configure: Domains and Subdomains에 웹 도메인, Return URLs에 `https://<웹 도메인>/`(웹이 Apple JS에 넣는 redirectURI. https와 도메인만 되고 localhost · IP는 안 됨) | `NEXT_PUBLIC_APPLE_SERVICES_ID` = 그 Services ID | `APPLE_CLIENT_IDS`에 Services ID(웹에서 받은 identity token의 aud가 Services ID다. iOS 번들 ID와 쉼표로 함께), `APPLE_TEAM_ID` · `APPLE_KEY_ID` · `APPLE_PRIVATE_KEY_PATH`(.p8 키, 애플 토큰 보관 · 폐기용) |
+| 애플 | Apple Developer › Identifiers › Services IDs › Sign in with Apple › Configure: Domains and Subdomains에 웹 도메인, Return URLs에 `https://<웹 도메인>/`(웹이 Apple JS에 넣는 redirectURI. https와 도메인만 되고 localhost · IP는 안 됨) | `NEXT_PUBLIC_APPLE_SERVICES_ID` = 그 Services ID | `APPLE_CLIENT_IDS`에 Services ID(웹에서 받은 identity token의 aud가 Services ID다. iOS 번들 ID와 쉼표로 함께), `APPLE_REDIRECT_URIS`에 Return URLs와 같은 `https://<웹 도메인>/`, `APPLE_TEAM_ID` · `APPLE_KEY_ID` · `APPLE_PRIVATE_KEY_PATH`(.p8 키, 애플 토큰 보관 · 폐기용) |
 
 - 애플은 Return URL로 localhost를 받지 않아 로컬에서 실제 애플 로그인을 끝까지 하려면 https 터널(도메인)이 필요합니다.
-- 서버는 Services ID로 받은 code를 애플 토큰으로 바꿀 때 `redirect_uri`로 서버 콜백 주소(`APPLE_CALLBACK_URL`, Android 웹 방식용)를 보냅니다. 애플 문서는 처음 인가 요청에 보낸 `redirect_uri`와 같아야 한다고 해서, 웹 팝업에서 받은 code는 바꾸지 못할 수 있습니다. 그래도 로그인은 되지만 애플 refresh token이 저장되지 않아 연결 해제 · 계정 삭제 때 애플 토큰을 폐기하지 못합니다. 서버에서 웹 redirect URI로 바꾸는 길이 필요합니다.
+- 애플은 code를 애플 토큰으로 바꿀 때 처음 인가 요청과 같은 `redirect_uri`를 요구합니다. 그래서 로그인 · 연결 본문에 Apple JS `init`의 `redirectURI`와 같은 값(`appleRedirectUri()`, `https://<웹 도메인>/`)을 `redirectUri`로 함께 보내고(#68), 서버는 그 값이 `APPLE_REDIRECT_URIS`에 있으면 교환에 씁니다(서버 #44). 목록에 없으면 400이라 서버에 환경 변수를 먼저 넣은 뒤 이 웹을 배포합니다. 교환이 실패해도 로그인은 되지만 애플 refresh token이 저장되지 않아 연결 해제 · 계정 삭제 때 애플 토큰을 폐기하지 못합니다.
 - 구글 버튼이 출처를 확인할 수 있게 `Referrer-Policy`는 `strict-origin-when-cross-origin`(구글 권장, 브라우저 기본값)입니다.
 
 ## 프로필

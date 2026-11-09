@@ -4,7 +4,11 @@ import { useEffect, useEffectEvent, useState } from 'react';
 import { apiPost } from '@/shared/api';
 import { useIsDark } from '@/shared/lib';
 import { APPLE_SERVICES_ID } from '../config';
-import { loadAppleId, type AppleSignInData } from '../lib/apple-id';
+import {
+  appleRedirectUri,
+  loadAppleId,
+  type AppleSignInData,
+} from '../lib/apple-id';
 
 /**
  * 애플이 그리는 로그인 버튼(Apple JS 팝업, "Apple로 계속하기", 높이 40 캡슐). 애플 로고·글자 비율 규칙은 Apple JS가 지킨다.
@@ -35,11 +39,10 @@ export function AppleButton({
     ])
       .then(([appleId, issued]) => {
         if (!active) return;
-        // 팝업이 결과를 이 화면으로 보내도록 같은 출처 주소를 쓴다. Services ID의 Return URLs에 등록한다
         appleId.auth.init({
           clientId: APPLE_SERVICES_ID,
           scope: 'name email',
-          redirectURI: `${location.origin}/`,
+          redirectURI: appleRedirectUri(),
           nonce: issued.nonce,
           usePopup: true,
         });
