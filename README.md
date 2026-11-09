@@ -64,16 +64,19 @@ src/
 
 - `src/app/globals.css`는 Tailwind 다음에 `@dearby/design-system/styles.css`(토큰 · Pretendard · 다크 · 기본 스타일)를 부르고, `@source`로 `node_modules/@dearby/design-system/dist`의 클래스 이름을 찾게 합니다.
 - `allowScripts`: npm 11.19부터 git 의존성의 `prepare`도 허용 목록으로 확인해서 적어 둡니다. 커밋 없이 적었으니 버전을 올려도 고칠 필요가 없습니다.
+- 글꼴은 Pretendard 다이나믹 서브셋(woff2 92개)이고 빌드하면 `.next/static/media`로 나갑니다. SIL OFL 1.1에 따라 라이선스 전문을 `public/licenses/Pretendard-LICENSE.txt`(주소 `/licenses/Pretendard-LICENSE.txt`)로 함께 냅니다. 디자인 시스템의 `static/fonts/pretendard/LICENSE.txt`를 그대로 복사한 파일입니다.
 
 ### 버전 올리기
 
 ```sh
 npm install github:fixabley/dearby-design-system#<커밋>
+cmp node_modules/@dearby/design-system/static/fonts/pretendard/LICENSE.txt public/licenses/Pretendard-LICENSE.txt
 ```
 
 1. 디자인 시스템 `main`에서 쓸 커밋을 고릅니다.
 2. 위 명령으로 package.json의 커밋과 package-lock.json을 함께 바꿉니다.
-3. `npm run lint` · `npm run typecheck` · `npm run build`를 돌리고 화면을 확인한 뒤 두 파일을 함께 커밋합니다.
+3. `cmp`가 다르다고 하면 라이선스 파일을 다시 복사합니다.
+4. `npm run lint` · `npm run typecheck` · `npm run build`를 돌리고 화면을 확인한 뒤 함께 커밋합니다.
 
 ## 예시 화면
 
