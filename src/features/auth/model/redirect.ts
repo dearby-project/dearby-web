@@ -1,6 +1,6 @@
 import { isDeletedAccount, signIn } from '@/entities/session';
+import { randomToken, sha256Base64Url } from '@/shared/lib';
 import { DISCORD_CALLBACK_PATH, DISCORD_CLIENT_ID } from '../config';
-import { randomToken, sha256Base64Url } from '../lib/pkce';
 import { signInErrorMessage } from './errors';
 
 // 디스코드 로그인(PKCE): 디스코드 화면으로 이동했다가 콜백 페이지로 돌아온다.
