@@ -151,7 +151,7 @@ function KindChoice({
   );
 }
 
-/** 입력 종류(사용자 이름 · Notion 페이지 주소): 값 · 공개, 추가 또는 저장 · 지우기 */
+/** 입력 종류(사용자 이름 · Notion 페이지 주소): 값 · 공개. 추가는 추가 하나, 고치기는 바꾼 게 있을 때 변경 되돌리기 · 적용하기와 늘 지우기 */
 function EntryForm({
   kind,
   profile,
@@ -191,6 +191,8 @@ function EntryForm({
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
+    // 입력 칸이 하나라 바꾼 게 없어도 Enter가 폼을 보낸다
+    if (editing && !changed) return;
     save.mutate(body(entry), { onSuccess: onDone });
   };
 
@@ -220,7 +222,7 @@ function EntryForm({
             onChange={(checked) => setEntry({ ...entry, public: checked })}
           />
         </ItemGroup>
-        {save.error && (
+        {save.error && (!editing || changed) && (
           <Text variant="caption" tone="destructive" role="alert">
             {errorMessage(save.error, '저장하지 못했어요. 다시 시도해 주세요')}
           </Text>
@@ -266,6 +268,7 @@ function EntryForm({
             variant="destructive"
             block
             className="mt-5"
+            disabled={save.isPending}
             onClick={() => {
               remove.reset();
               setConfirming(true);
@@ -340,8 +343,8 @@ function Connected({
   // 저장된 공개 여부(되돌리기 기준)
   const [savedPublic] = useState(saved?.public ?? false);
   const [isPublic, setPublic] = useState(savedPublic);
-  const saving = githubPublic.isPending || discordPublic.isPending;
-  const saveError = githubPublic.error ?? discordPublic.error;
+  // 훅은 조건으로 부를 수 없어 둘 다 부르고 이 종류의 것만 쓴다
+  const publicSave = kind === 'github' ? githubPublic : discordPublic;
   const pending = github.isPending || unlink.isPending;
   // 유일한 로그인 수단(409)은 알림으로, 이미 끊김(404)은 닫기로 처리하니 시트에 적지 않는다
   const unlinkError =
@@ -356,12 +359,10 @@ function Connected({
   };
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (kind === 'github') githubPublic.mutate(isPublic, { onSuccess: onDone });
-    else discordPublic.mutate(isPublic, { onSuccess: onDone });
+    publicSave.mutate(isPublic, { onSuccess: onDone });
   };
   const revert = () => {
-    githubPublic.reset();
-    discordPublic.reset();
+    publicSave.reset();
     setPublic(savedPublic);
   };
   const disconnect = () => {
@@ -393,13 +394,16 @@ function Connected({
           />
           <PublicRow label={label} checked={isPublic} onChange={setPublic} />
         </ItemGroup>
-        {saveError && (
+        {publicSave.error && isPublic !== savedPublic && (
           <Text variant="caption" tone="destructive" role="alert">
-            {errorMessage(saveError, '저장하지 못했어요. 다시 시도해 주세요')}
+            {errorMessage(
+              publicSave.error,
+              '저장하지 못했어요. 다시 시도해 주세요',
+            )}
           </Text>
         )}
         {isPublic !== savedPublic && (
-          <ChangeActions pending={saving} onRevert={revert} />
+          <ChangeActions pending={publicSave.isPending} onRevert={revert} />
         )}
       </form>
       <Button

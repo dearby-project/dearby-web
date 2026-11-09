@@ -19,7 +19,7 @@ import { PublicRow } from './rows';
 
 /**
  * 링크 시트(#61, 좁으면 바텀시트, 넓으면 대화상자). index가 없으면 추가, 있으면 그 링크 고치기(바꾼 게 있을 때만 변경 되돌리기 · 적용하기, 지우기는 늘).
- * 주소 · 이름(선택) · 공개. 저장은 바로 되고(링크 배열만 보낸다) 적용하기와 따로다. 주소에 스킴이 없으면 https://를 붙여 보낸다
+ * 주소 · 이름(선택) · 공개. 저장은 바로 되고(링크 배열만 보낸다) 화면의 적용하기와 따로다. 저장하는 동안은 지우기를 막는다. 주소에 스킴이 없으면 https://를 붙여 보낸다
  */
 export function LinkSheet({
   open,
@@ -100,7 +100,7 @@ export function LinkSheet({
               onChange={(checked) => setEntry({ ...entry, public: checked })}
             />
           </ItemGroup>
-          {save.error && (
+          {save.error && (!saved || changed) && (
             <Text variant="caption" tone="destructive" role="alert">
               {errorMessage(
                 save.error,
@@ -138,6 +138,7 @@ export function LinkSheet({
               variant="destructive"
               block
               className="mt-5"
+              disabled={save.isPending}
               onClick={() => {
                 remove.reset();
                 setConfirming(true);

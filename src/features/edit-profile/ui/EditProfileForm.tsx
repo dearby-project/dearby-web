@@ -139,7 +139,7 @@ export function EditProfileForm({
           />
         </ListGroup>
 
-        {/* fieldset은 기본 최소 폭이 내용 폭이라 긴 줄(연결한 GitHub 이름 · 공개 · 끊기 등)이 화면 밖으로 넘친다(프로젝트 시트와 같다) */}
+        {/* fieldset은 기본 최소 폭이 내용 폭이라 긴 내용이 화면 밖으로 넘친다(프로젝트 시트와 같다) */}
         <FieldSet className="min-w-0">
           <FieldLegend className="flex w-full justify-between">
             기본{publicHead()}

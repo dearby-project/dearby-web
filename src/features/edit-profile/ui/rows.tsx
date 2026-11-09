@@ -25,8 +25,9 @@ export const publicHead = () => (
 export const PrivateMark = () => <Icon name="lock" size={16} label="비공개" />;
 
 /**
- * 공개 스위치: 켠 항목은 교환 전 프로필(비로그인 포함)에 보인다. 보이는 "공개"는 묶음 제목 줄 오른쪽에 한 번만 두고(#58),
- * 스위치마다의 이름은 "이메일 공개"처럼 aria-label로 준다. 줄의 맨 오른쪽에 두어 묶음 안 스위치 열을 맞춘다
+ * 공개 스위치: 켠 항목은 교환 전 프로필(비로그인 포함)에 보인다. 이름은 "이메일 공개"처럼 aria-label로 준다.
+ * 보이는 "공개"는 프로필 수정 묶음에서는 제목 줄 오른쪽에 한 번(publicHead, #58, 스위치는 줄 맨 오른쪽에 두어 열을 맞춘다),
+ * 시트에서는 PublicRow의 줄 제목이다
  */
 export function PublicSwitch({
   label,

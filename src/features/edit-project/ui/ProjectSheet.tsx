@@ -143,7 +143,9 @@ function ProjectForm({
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (!backwards) save.mutate(body, { onSuccess: onSaved });
+    // 고치기는 바꾼 게 없으면 보내지 않는다(입력 칸이 하나라 Enter가 폼을 보낸다)
+    if (!backwards && (!project || unsaved))
+      save.mutate(body, { onSuccess: onSaved });
   };
 
   return (
@@ -275,7 +277,11 @@ function ProjectForm({
             </Button>
           ) : (
             unsaved && (
-              <ChangeActions pending={save.isPending} onRevert={onRevert} />
+              <ChangeActions
+                pending={save.isPending}
+                invalid={!body.name || !body.from || backwards}
+                onRevert={onRevert}
+              />
             )
           )}
         </div>
