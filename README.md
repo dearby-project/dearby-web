@@ -187,7 +187,7 @@ src/
 
 ### 외부 계정 연결(GitHub · 디스코드)
 
-프로필 수정은 GitHub(소셜 링크, 서버 [GitHub 연결](https://github.com/fixabley/dearby-server/blob/main/docs/api/profile.md#github-연결))와 디스코드(연락처, 서버 프로필 API "연락처" · 로그인 API "연결")를 PKCE로 연결합니다. 디스코드 로그인과 같은 짜임이고, 인가 주소 · 쿼리 · 콜백 · API · 409 안내만 제공자마다 두고 나머지는 `features/edit-profile/model/connect.ts` 한 곳에서 합니다. 연결 버튼은 `ConnectButton` 하나입니다.
+프로필 수정은 GitHub(소셜 링크, 서버 [GitHub 연결](https://github.com/fixabley/dearby-server/blob/main/docs/api/profile.md#github-연결))와 디스코드(연락처, 서버 프로필 API "연락처" · 로그인 API "연결")를 PKCE로 연결합니다. 디스코드 로그인과 같은 짜임이고, 인가 주소 · 쿼리 · 콜백 · API · 409 안내만 제공자마다 두고 나머지는 `features/edit-profile/model/connect.ts` 한 곳에서 합니다. 연결 버튼은 `ConnectButton` 하나입니다. 연결하는 줄(연락처의 디스코드, 소셜 링크의 GitHub)은 각 묶음의 맨 위에 둡니다(#57).
 
 - 연결 버튼: verifier · state를 만들어 `sessionStorage`(그 탭에만 남는다)에 두고 그 서비스의 인가 화면으로 보냅니다. GitHub는 scope 없이, 로그인돼 있어도 연결할 계정을 고르도록 `prompt=select_account`를 붙입니다. 디스코드는 로그인과 같은 Client ID · scope(`openid identify email`)입니다. 돌아오면 콜백 페이지가 state(디스코드는 `iss`도)를 확인하고, 로그인 상태가 되찾아지기를 기다린 뒤 `{code, codeVerifier, redirectUri}`를 보냅니다.
 - 디스코드는 새 redirect URI를 포털 · 서버에 따로 등록하지 않으려고 로그인과 같은 `/auth/discord/callback`으로 돌아옵니다. 콜백 화면은 돌아온 state가 이 탭의 연결 요청과 같을 때만 연결(`POST /v1/identities/discord`)로 처리하고 연결을 시작한 화면(프로필 수정, 설정 › 계정. 떠나기 전 기록의 `returnTo`)으로 돌아가며, 아니면 지금처럼 로그인합니다.

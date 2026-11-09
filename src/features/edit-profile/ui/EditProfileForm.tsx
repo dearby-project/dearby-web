@@ -249,6 +249,13 @@ export function EditProfileForm({
         <FieldSet>
           <FieldLegend>연락처</FieldLegend>
           <FieldGroup>
+            {/* 연결하는 줄은 묶음 맨 위(#57, 소셜 링크의 GitHub와 같다) */}
+            <DiscordRow
+              discord={profile.contacts.find(
+                (contact) => contact.type === 'discord',
+              )}
+              unsaved={unsaved}
+            />
             {ENTERED_CONTACTS.map((type) => (
               <EntryRow
                 key={type}
@@ -262,12 +269,6 @@ export function EditProfileForm({
                 {...CONTACT_INPUTS[type]}
               />
             ))}
-            <DiscordRow
-              discord={profile.contacts.find(
-                (contact) => contact.type === 'discord',
-              )}
-              unsaved={unsaved}
-            />
           </FieldGroup>
         </FieldSet>
 
