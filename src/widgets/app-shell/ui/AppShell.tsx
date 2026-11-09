@@ -47,6 +47,8 @@ const PENDING_DELAY = 100;
  * (맨 위에서는 바탕과 같아 보이지 않는다). 라이트는 바탕 .82에 흐림 16, 다크는 흐림 없이 바탕색이 78%부터 투명해지는 그러데이션.
  * 막대 아래 위치(--bar-bottom)는 24와 iOS 아래 안전 영역 중 큰 값이다. 내용은 막대 뒤로 지나가며, 마지막 줄이 가리지 않게
  * 막대 위로 32를 더 띄운다(안전 영역이 없으면 시안 .home의 아래 여백 120). 떠 있는 막대가 있으면 그 높이와 간격(64 + 12)만큼 더 띄운다.
+ * 키보드로 아래쪽 칸에 초점이 가도 막대 뒤에 숨지 않게 문서(html)의 scroll-padding-bottom도 같은 값(--content-bottom)이다(#65, 위는 globals.css의 scroll-padding-top).
+ * 요소의 scroll-margin은 Chrome이 textarea 초점에서 보지 않아 쓰지 않는다. 두 값은 셸이 있는 동안 :root에 둔다.
  * 명함·내 프로필은 로그인하지 않았으면 이동하지 않고 로그인 시트를 연다.
  * title은 화면 제목이고 홈만 글자 로고(Wordmark)를 넘긴다.
  * 화면 머리 오른쪽 끝은 모든 화면에서 같은 고정 자리다(AuthAction: 로그인했으면 설정 · 알림, 아니면 로그인).
@@ -88,7 +90,9 @@ export function AppShell({
     if (path) void navigate(path);
   };
   return (
-    <div className="flex min-h-dvh flex-col [--bar-bottom:max(24px,env(safe-area-inset-bottom))]">
+    <div
+      className={`flex min-h-dvh flex-col [:root:has(&)]:scroll-pb-(--content-bottom) [:root:has(&)]:[--bar-bottom:max(24px,env(safe-area-inset-bottom))] ${floating && !pending ? '[:root:has(&)]:[--content-bottom:calc(var(--bar-bottom)+172px)]' : '[:root:has(&)]:[--content-bottom:calc(var(--bar-bottom)+96px)]'}`}
+    >
       <div className="sticky top-0 z-20 mx-auto w-full max-w-[680px] bg-background/82 backdrop-blur-[16px] dark:bg-transparent dark:bg-linear-to-b dark:from-background dark:from-78% dark:to-transparent dark:backdrop-blur-none">
         <TopBar
           title={pending ? pending.title : title}
@@ -105,9 +109,7 @@ export function AppShell({
           }
         />
       </div>
-      <main
-        className={`mx-auto flex w-full max-w-[680px] flex-1 flex-col px-6 ${floating && !pending ? 'pb-[calc(var(--bar-bottom)+172px)]' : 'pb-[calc(var(--bar-bottom)+96px)]'}`}
-      >
+      <main className="mx-auto flex w-full max-w-[680px] flex-1 flex-col px-6 pb-(--content-bottom)">
         {pending && <LoadingRegion loading>{pending.skeleton}</LoadingRegion>}
         {/* 가는 동안 지금 화면은 숨기기만 한다(입력 같은 상태가 남게 내리지 않는다) */}
         <div className={pending ? 'hidden' : 'contents'}>
