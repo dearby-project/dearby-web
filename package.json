@@ -21,13 +21,13 @@
     "zustand": "5.1.0"
   },
   "devDependencies": {
-    "@stylistic/eslint-plugin": "^5.10.0",
     "@tailwindcss/postcss": "4.3.3",
     "@types/node": "^22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "^16.4.5",
+    "eslint-config-prettier": "^10.1.8",
     "prettier": "3.9.10",
     "tailwindcss": "4.3.3",
     "typescript": "^5"
