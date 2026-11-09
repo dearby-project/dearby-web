@@ -16,8 +16,15 @@ export type ProfileLink = { url: string; title: string | null };
 /** 연락처 종류. 응답에는 이 순서로 온다. discord는 연결한 디스코드 계정에서 가져오고 나머지는 사용자가 입력한다 */
 export type ContactType = 'email' | 'phone' | 'instagram' | 'discord';
 
-/** 이메일 주소·전화번호(받은 그대로)·Instagram 사용자 이름·디스코드 사용자 이름 */
-export type Contact = { type: ContactType; value: string };
+/**
+ * 이메일 주소·전화번호(받은 그대로)·Instagram 사용자 이름·디스코드 사용자 이름.
+ * externalId는 디스코드 사용자 id(숫자 문자열, 프로필 주소에 쓴다)이고 입력 종류는 null이다. 고치기 본문에는 넣지 않는다
+ */
+export type Contact = {
+  type: ContactType;
+  value: string;
+  externalId: string | null;
+};
 
 /** 교환 전 프로필에 보일지(새로 넣은 항목은 비공개로 시작한다) */
 type Visibility = { public: boolean };
@@ -47,7 +54,11 @@ export type MyProfile = Omit<
 };
 
 /** 고치기(PATCH /v1/profiles/me) 본문. 보낸 칸만 바뀌고 socialLinks·links·contacts는 통째로 바뀐다 */
-export type ProfilePatch = Partial<Omit<MyProfile, 'joinedAt'>>;
+export type ProfilePatch = Partial<
+  Omit<MyProfile, 'joinedAt' | 'contacts'> & {
+    contacts: (Omit<Contact, 'externalId'> & Visibility)[];
+  }
+>;
 
 /** 핸들을 쓸 수 없는 까닭(저장할 때 오류 응답의 code와 같은 값) */
 export type HandleProblem =

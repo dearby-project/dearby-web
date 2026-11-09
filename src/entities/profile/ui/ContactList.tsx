@@ -7,7 +7,7 @@ import type { Contact } from '../model/types';
 /**
  * 연락처 목록(디자인 시스템 ListGroup · ListRow): 줄마다 값 하나. 줄 전체가 복사 버튼이고, 누르면 값을 복사해 토스트로 알린다(화면 읽기에도 읽힌다).
  * 종류 이름은 화면 읽기 전용 글자라 버튼 이름이 "이메일 a@b.com 복사"로 들린다.
- * 왼쪽 종류 아이콘·로고와 오른쪽 따로 누르는 ↗(전화 걸기·이메일 보내기·Instagram 새 탭)는 디자인 시스템 #41(ListRow 액션 자리·아이콘·로고) 뒤에 붙인다.
+ * 왼쪽 종류 아이콘·로고와 오른쪽 따로 누르는 ↗(전화 걸기·이메일 보내기·Instagram 새 탭·디스코드 새 탭, 주소는 contactHref)는 디자인 시스템 #41(ListRow 액션 자리·아이콘·로고) 뒤에 붙인다.
  * 이메일·전화는 본인 확인을 하지 않으니 확인 표시를 붙이지 않는다.
  */
 export function ContactList({ contacts }: { contacts: Contact[] }) {
