@@ -233,7 +233,8 @@ export function EditProfileForm({
           />
         </ListGroup>
 
-        <FieldSet>
+        {/* fieldset은 기본 최소 폭이 내용 폭이라 긴 줄(연결한 GitHub 이름 · 공개 · 끊기 등)이 화면 밖으로 넘친다(프로젝트 시트와 같다) */}
+        <FieldSet className="min-w-0">
           <FieldLegend>기본</FieldLegend>
           <FieldGroup>
             <Field>
@@ -289,12 +290,12 @@ export function EditProfileForm({
           </FieldGroup>
         </FieldSet>
 
-        <FieldSet>
+        <FieldSet className="min-w-0">
           <FieldLegend>연락처</FieldLegend>
           <FieldGroup>{CONTACT_ROWS.map(contactRow)}</FieldGroup>
         </FieldSet>
 
-        <FieldSet>
+        <FieldSet className="min-w-0">
           <FieldLegend>소셜 링크</FieldLegend>
           <FieldGroup>
             <GitHubRow
@@ -315,7 +316,7 @@ export function EditProfileForm({
           </FieldGroup>
         </FieldSet>
 
-        <FieldSet>
+        <FieldSet className="min-w-0">
           <FieldLegend>링크</FieldLegend>
           {links.length > 0 && (
             <FieldGroup>
