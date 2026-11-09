@@ -1,5 +1,6 @@
 import { useRouter } from 'next/navigation';
 import { isSignedIn } from '@/entities/session';
+import { startNavigation } from '@/shared/lib';
 import { needsSignIn } from '../config';
 import { openLogin } from './login-modal';
 
@@ -8,6 +9,9 @@ export function useSignedInNavigate() {
   const router = useRouter();
   return async (path: string) => {
     if (needsSignIn(path) && !(await isSignedIn())) openLogin(path);
-    else router.push(path);
+    else {
+      startNavigation(path);
+      router.push(path);
+    }
   };
 }

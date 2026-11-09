@@ -18,6 +18,7 @@ import { isProfileMissing, useMyProfile } from '@/entities/profile';
 import { signOut } from '@/entities/session';
 import { openCreateProfile } from '@/features/create-profile';
 import { THEME_MODE_LABEL, useThemeMode } from '@/features/theme-mode';
+import { startNavigation } from '@/shared/lib';
 import { ConfirmSheet, LoadError, LoadingRegion, MoonIcon } from '@/shared/ui';
 import { AppShell } from '@/widgets/app-shell';
 import { LinkRow } from './rows';
@@ -93,6 +94,7 @@ function ProfileCard() {
           <Item className="p-0">
             <Link
               href="/profile/edit"
+              onNavigate={() => startNavigation('/profile/edit')}
               className="flex w-full min-w-0 items-center gap-3.5 p-3.5 outline-none focus-visible:bg-accent/60"
             >
               {/* 링크 이름이 "이름 프로필 수정"으로 읽히게 첫 글자 원은 화면 읽기에서 뺀다 */}

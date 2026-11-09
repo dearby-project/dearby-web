@@ -10,6 +10,7 @@ import {
   Skeleton,
   TextSkeleton,
 } from '@dearby/design-system';
+import { startNavigation } from '@/shared/lib';
 
 /**
  * 이동하는 설정 줄(시안 ㉗-h .prow): 디자인 시스템 ListRow(청록 아이콘 · 이름 · 오른쪽 값 · 꺾쇠)에 링크를 둔다.
@@ -49,7 +50,11 @@ export function LinkRow({
           {body}
         </a>
       ) : (
-        <Link href={href} className={className}>
+        <Link
+          href={href}
+          className={className}
+          onNavigate={() => startNavigation(href)}
+        >
           {body}
         </Link>
       )}

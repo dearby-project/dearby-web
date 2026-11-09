@@ -15,6 +15,7 @@ import {
   useMyProjects,
 } from '@/entities/project';
 import { openCreateProfile } from '@/features/create-profile';
+import { startNavigation } from '@/shared/lib';
 import { LoadError, LoadingRegion } from '@/shared/ui';
 import { AppShell } from '@/widgets/app-shell';
 
@@ -42,7 +43,10 @@ export function ProfilePage() {
             icon="edit"
             className="max-[360px]:w-8 max-[360px]:px-0"
           >
-            <Link href="/profile/edit">
+            <Link
+              href="/profile/edit"
+              onNavigate={() => startNavigation('/profile/edit')}
+            >
               <span className="max-[360px]:sr-only">수정</span>
             </Link>
           </Button>

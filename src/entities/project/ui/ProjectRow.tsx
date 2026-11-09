@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { Icon, Text, TextSkeleton } from '@dearby/design-system';
+import { startNavigation } from '@/shared/lib';
 import { period } from '../lib/label';
 import type { Project } from '../model/types';
 import { AppIcon } from './RelatedAppRow';
@@ -20,6 +21,7 @@ export function ProjectRow({ project }: { project: Project }) {
     <Link
       href={`/projects/${project.id}`}
       prefetch
+      onNavigate={() => startNavigation(`/projects/${project.id}`)}
       className="flex items-center gap-2.5 py-3"
     >
       <div className="flex min-w-0 flex-1 flex-col">
