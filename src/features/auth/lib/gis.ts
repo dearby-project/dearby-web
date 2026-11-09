@@ -1,5 +1,5 @@
 // Google Identity Services(https://developers.google.com/identity/gsi/web/reference/js-reference)에서 쓰는 것만 적은 타입
-type GoogleId = {
+export type GoogleId = {
   initialize(config: {
     client_id: string;
     callback: (response: { credential: string }) => void;
