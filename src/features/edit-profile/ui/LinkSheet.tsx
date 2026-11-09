@@ -12,13 +12,13 @@ import {
 } from '@dearby/design-system';
 import { useUpdateProfile, type MyProfile } from '@/entities/profile';
 import { errorMessage } from '@/shared/api';
-import { AdaptiveSheetContent, ConfirmSheet } from '@/shared/ui';
+import { AdaptiveSheetContent, ChangeActions, ConfirmSheet } from '@/shared/ui';
 import { withLink, type LinkEntry } from '../model/patch';
 import { PublicSwitch, Row } from './rows';
 
 /**
- * 링크 시트(#61, 좁으면 바텀시트, 넓으면 대화상자). index가 없으면 추가, 있으면 그 링크 고치기(저장 · 지우기).
- * 주소 · 이름(선택) · 공개. 저장은 바로 되고(링크 배열만 보낸다) 완료와 따로다. 주소에 스킴이 없으면 https://를 붙여 보낸다
+ * 링크 시트(#61, 좁으면 바텀시트, 넓으면 대화상자). index가 없으면 추가, 있으면 그 링크 고치기(바꾼 게 있을 때만 변경 되돌리기 · 적용하기, 지우기는 늘).
+ * 주소 · 이름(선택) · 공개. 저장은 바로 되고(링크 배열만 보낸다) 적용하기와 따로다. 주소에 스킴이 없으면 https://를 붙여 보낸다
  */
 export function LinkSheet({
   open,
@@ -35,6 +35,11 @@ export function LinkSheet({
   const [entry, setEntry] = useState<LinkEntry>(
     saved ?? { url: '', title: null, public: false },
   );
+  const changed =
+    !!saved &&
+    (entry.url !== saved.url ||
+      (entry.title ?? '') !== (saved.title ?? '') ||
+      entry.public !== saved.public);
   const [confirming, setConfirming] = useState(false);
   const save = useUpdateProfile();
   const close = () => onOpenChange(false);
@@ -98,14 +103,28 @@ export function LinkSheet({
               )}
             </Text>
           )}
-          <Button
-            type="submit"
-            size="lg"
-            block
-            disabled={!entry.url.trim() || save.isPending}
-          >
-            {saved ? '저장' : '추가'}
-          </Button>
+          {/* 고치기는 바꾼 게 있을 때만 되돌리기 · 적용하기, 추가는 주소가 있을 때 누를 수 있는 추가 하나(#65) */}
+          {!saved ? (
+            <Button
+              type="submit"
+              size="lg"
+              block
+              disabled={!entry.url.trim() || save.isPending}
+            >
+              추가
+            </Button>
+          ) : (
+            changed && (
+              <ChangeActions
+                pending={save.isPending}
+                invalid={!entry.url.trim()}
+                onRevert={() => {
+                  save.reset();
+                  setEntry(saved);
+                }}
+              />
+            )
+          )}
         </form>
         {saved && (
           <>

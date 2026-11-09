@@ -25,7 +25,7 @@ import {
   type ProjectBody,
 } from '@/entities/project';
 import { errorMessage } from '@/shared/api';
-import { AdaptiveSheetContent, ConfirmSheet } from '@/shared/ui';
+import { AdaptiveSheetContent, ChangeActions, ConfirmSheet } from '@/shared/ui';
 import { AppAddSheet } from './AppAddSheet';
 import { RepositoryAddSheet } from './RepositoryAddSheet';
 import {
@@ -41,7 +41,7 @@ const MAX_ITEMS = 10;
 /**
  * 프로젝트 만들기·고치기 시트(시안 ㉙-u2, 좁으면 바텀시트, 넓으면 대화상자). project가 없으면 만든다.
  * 저장하지 않은 입력이 있으면 닫기·Esc·바깥 누르기 모두 앱 시트로 한 번 묻는다(브라우저 confirm은 쓰지 않는다).
- * 저장하면 닫히고, 고치기에서 지우면 닫은 뒤 onDeleted를 부른다
+ * 만들기는 추가 하나, 고치기는 바꾼 게 있을 때만 변경 되돌리기 · 적용하기(#65). 추가 · 적용하면 닫히고, 고치기에서 지우면 닫은 뒤 onDeleted를 부른다
  */
 export function ProjectSheet({
   open,
@@ -56,6 +56,8 @@ export function ProjectSheet({
 }) {
   const [unsaved, setUnsaved] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  // 변경 되돌리기는 폼을 저장된 값으로 새로 그린다(#65)
+  const [revision, setRevision] = useState(0);
   const close = () => onOpenChange(false);
   return (
     <Sheet
@@ -71,9 +73,10 @@ export function ProjectSheet({
         {/* 닫으면 내용이 사라져 다시 열 때 저장된 값부터 시작한다. 닫히는 동안(150ms) 다른 프로젝트를 열면
             내용이 남아 있으므로 대상마다 새 폼으로 그린다(앞 프로젝트의 입력으로 저장하지 않게) */}
         <ProjectForm
-          key={project?.id ?? 'new'}
+          key={`${project?.id ?? 'new'}-${revision}`}
           project={project}
           onUnsavedChange={setUnsaved}
+          onRevert={() => setRevision((current) => current + 1)}
           onSaved={close}
           onDeleted={() => {
             close();
@@ -104,11 +107,13 @@ export function ProjectSheet({
 function ProjectForm({
   project,
   onUnsavedChange,
+  onRevert,
   onSaved,
   onDeleted,
 }: {
   project?: Project;
   onUnsavedChange: (unsaved: boolean) => void;
+  onRevert: () => void;
   onSaved: () => void;
   onDeleted: () => void;
 }) {
@@ -258,9 +263,21 @@ function ProjectForm({
               )}
             </Text>
           )}
-          <Button type="submit" size="lg" block disabled={save.isPending}>
-            저장
-          </Button>
+          {/* 고치기는 바꾼 게 있을 때만 되돌리기 · 적용하기, 만들기는 이름 · 시작이 맞을 때 누를 수 있는 추가 하나(#65) */}
+          {!project ? (
+            <Button
+              type="submit"
+              size="lg"
+              block
+              disabled={!body.name || !body.from || backwards || save.isPending}
+            >
+              추가
+            </Button>
+          ) : (
+            unsaved && (
+              <ChangeActions pending={save.isPending} onRevert={onRevert} />
+            )
+          )}
         </div>
       </form>
       {project && <DeleteProject id={project.id} onDeleted={onDeleted} />}

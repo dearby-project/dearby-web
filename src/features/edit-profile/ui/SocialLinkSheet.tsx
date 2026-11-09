@@ -25,7 +25,7 @@ import {
   type SocialKind,
 } from '@/entities/profile';
 import { ApiError, errorMessage } from '@/shared/api';
-import { AdaptiveSheetContent, ConfirmSheet } from '@/shared/ui';
+import { AdaptiveSheetContent, ChangeActions, ConfirmSheet } from '@/shared/ui';
 import { DISCORD, GITHUB, startConnect } from '../model/connect';
 import {
   withContacts,
@@ -42,7 +42,7 @@ const LAST_SIGN_IN_MESSAGE =
 /**
  * 소셜 링크 시트(#61, 좁으면 바텀시트, 넓으면 대화상자). kind가 없으면 추가: 아직 넣지 않은 종류(choices)를 고르고,
  * 입력 종류는 사용자 이름(주소 앞부분 표시, 주소를 붙여 넣으면 이름만 남긴다) · 공개 → 추가, GitHub · 디스코드는 연결 흐름(저장하지 않은 입력이 있으면 한 번 묻는다).
- * kind가 있으면 그 종류 고치기: 입력 종류는 저장 · 지우기, GitHub · 디스코드는 연결 끊기. 저장은 바로 되고(그 배열만 보낸다) 완료와 따로다
+ * kind가 있으면 그 종류 고치기: 입력 종류는 바꾼 게 있을 때만 변경 되돌리기 · 적용하기와 지우기, GitHub · 디스코드는 연결 끊기. 저장은 바로 되고(그 배열만 보낸다) 적용하기와 따로다
  */
 export function SocialLinkSheet({
   open,
@@ -163,15 +163,18 @@ function EntryForm({
   onDone: () => void;
   onBack?: () => void;
 }) {
-  const [entry, setEntry] = useState<Entry>(() => {
+  // 저장된 값(고치기의 되돌리기 기준). 추가면 빈 값이다
+  const [saved] = useState<Entry>(() => {
     if (kind === 'instagram') {
-      const saved = profile.contacts.find((contact) => contact.type === kind);
-      return { value: saved?.value ?? '', public: saved?.public ?? false };
+      const contact = profile.contacts.find((item) => item.type === kind);
+      return { value: contact?.value ?? '', public: contact?.public ?? false };
     }
-    const saved = profile.socialLinks.find((link) => link.type === kind);
-    const value = kind === 'notion' ? saved?.url : saved?.username;
-    return { value: value ?? '', public: saved?.public ?? false };
+    const link = profile.socialLinks.find((item) => item.type === kind);
+    const value = kind === 'notion' ? link?.url : link?.username;
+    return { value: value ?? '', public: link?.public ?? false };
   });
+  const [entry, setEntry] = useState(saved);
+  const changed = entry.value !== saved.value || entry.public !== saved.public;
   const [confirming, setConfirming] = useState(false);
   const save = useUpdateProfile();
   const label = socialKindLabel(kind);
@@ -211,14 +214,28 @@ function EntryForm({
             {errorMessage(save.error, '저장하지 못했어요. 다시 시도해 주세요')}
           </Text>
         )}
-        <Button
-          type="submit"
-          size="lg"
-          block
-          disabled={!entry.value.trim() || save.isPending}
-        >
-          {editing ? '저장' : '추가'}
-        </Button>
+        {/* 고치기는 바꾼 게 있을 때만 되돌리기 · 적용하기, 추가는 값이 있을 때 누를 수 있는 추가 하나(#65) */}
+        {!editing ? (
+          <Button
+            type="submit"
+            size="lg"
+            block
+            disabled={!entry.value.trim() || save.isPending}
+          >
+            추가
+          </Button>
+        ) : (
+          changed && (
+            <ChangeActions
+              pending={save.isPending}
+              invalid={!entry.value.trim()}
+              onRevert={() => {
+                save.reset();
+                setEntry(saved);
+              }}
+            />
+          )
+        )}
       </form>
       {onBack && (
         <Button
