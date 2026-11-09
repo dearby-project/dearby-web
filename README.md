@@ -73,7 +73,7 @@ src/
 ## 상태와 데이터
 
 - 화면 상태는 Zustand입니다.
-- 다크 모드(`features/theme-mode`): 처음에는 언제나 시스템 설정(`prefers-color-scheme`)을 따르고, 화면 머리의 토글을 누르면 지금 보이는 것의 반대로 바뀝니다. 누른 값은 메모리에만 둬서 같은 탭에서 페이지를 옮기는 동안만 남고, 새로 고치거나 다시 들어오면 다시 시스템을 따릅니다. 누르지 않은 동안에는 시스템 설정이 바뀌면 바로 따라갑니다. 문서 루트의 `.dk` 하나로 그리고, 첫 그림 전에 `<head>`의 짧은 스크립트가 시스템이 다크면 `.dk`를 붙여 깜빡임이 없습니다. 토글은 이름 "다크 모드"와 `aria-pressed`(다크일 때 true)로 상태를 알리고, 무엇으로 바뀌는지는 툴팁으로 보입니다.
+- 화면 모드(`features/theme-mode`): 시스템 · 라이트 · 다크 세 값이고 기본은 시스템(`prefers-color-scheme`)입니다(#39). 설정 › 화면 모드의 세 칸과 화면 머리의 토글이 같은 값을 바꾸고, 토글은 지금 보이는 것의 반대(라이트 · 다크)를 고릅니다. 시스템으로 되돌리기는 설정에서 합니다. 고른 값은 `localStorage`(`dearby-theme-mode`, 시스템이면 지움)에 두어 새로 고치거나 다시 들어와도 남고, 다른 탭에서 고르면(storage 이벤트) 따라갑니다. 시스템인 동안에는 시스템 설정이 바뀌면 바로 따라갑니다. 문서 루트의 `.dk` 하나로 그리고, 첫 그림 전에 `<head>`의 짧은 스크립트가 저장한 값(없으면 시스템)이 다크면 `.dk`를 붙여 깜빡임이 없습니다. 저장소를 읽지 못하는 브라우저는 시스템을 따르고 그 탭에서만 바뀝니다. 토글은 이름 "다크 모드"와 `aria-pressed`(다크일 때 true)로 상태를 알리고, 무엇으로 바뀌는지는 툴팁으로 보입니다.
 - 서버 데이터는 TanStack Query입니다. `src/app/providers.tsx`의 `QueryClientProvider`가 앱을 감쌉니다.
 - API는 `shared/api`의 `apiFetch`로 부릅니다. 브라우저 전용이고, 실패하면 status, 서버가 준 안내 문장(detail), 경우를 나누는 `code`를 담은 `ApiError`를 던집니다. 화면에 보일 문장은 `errorMessage`(detail이 있으면 그것)로 고릅니다.
 - 로그인해야 하는 API는 `entities/session`의 `authorizedFetch`로 부릅니다. access token을 Bearer로 붙이고, 401이면 refresh한 뒤 한 번만 다시 보냅니다(access token은 1분). 함께 401을 받은 요청들은 먼저 refresh한 요청의 새 토큰을 씁니다.
@@ -185,12 +185,41 @@ src/
 프로필 수정은 GitHub(소셜 링크, 서버 [GitHub 연결](https://github.com/fixabley/dearby-server/blob/main/docs/api/profile.md#github-연결))와 디스코드(연락처, 서버 프로필 API "연락처" · 로그인 API "연결")를 PKCE로 연결합니다. 디스코드 로그인과 같은 짜임이고, 인가 주소 · 쿼리 · 콜백 · API · 409 안내만 제공자마다 두고 나머지는 `features/edit-profile/model/connect.ts` 한 곳에서 합니다. 연결 버튼은 `ConnectButton` 하나입니다.
 
 - 연결 버튼: verifier · state를 만들어 `sessionStorage`(그 탭에만 남는다)에 두고 그 서비스의 인가 화면으로 보냅니다. GitHub는 scope 없이, 로그인돼 있어도 연결할 계정을 고르도록 `prompt=select_account`를 붙입니다. 디스코드는 로그인과 같은 Client ID · scope(`openid identify email`)입니다. 돌아오면 콜백 페이지가 state(디스코드는 `iss`도)를 확인하고, 로그인 상태가 되찾아지기를 기다린 뒤 `{code, codeVerifier, redirectUri}`를 보냅니다.
-- 디스코드는 새 redirect URI를 포털 · 서버에 따로 등록하지 않으려고 로그인과 같은 `/auth/discord/callback`으로 돌아옵니다. 콜백 화면은 돌아온 state가 이 탭의 연결 요청과 같을 때만 연결(`POST /v1/identities/discord`)로 처리하고 프로필 수정으로 돌아가며, 아니면 지금처럼 로그인합니다.
+- 디스코드는 새 redirect URI를 포털 · 서버에 따로 등록하지 않으려고 로그인과 같은 `/auth/discord/callback`으로 돌아옵니다. 콜백 화면은 돌아온 state가 이 탭의 연결 요청과 같을 때만 연결(`POST /v1/identities/discord`)로 처리하고 연결을 시작한 화면(프로필 수정, 설정 › 계정. 떠나기 전 기록의 `returnTo`)으로 돌아가며, 아니면 지금처럼 로그인합니다.
 - 디스코드 연락처는 입력하지 않고 연결한 계정의 사용자 이름을 보입니다. 연결이 없거나 사용자 이름을 아직 받지 못한 계정이면 연결 버튼이고, 같은 계정을 다시 연결하면 이름이 채워집니다. 끊기는 로그인 수단 해제라 수정 화면에 두지 않습니다.
 - 떠나면 저장하지 않은 입력이 사라지므로, 완료로 보낼 본문이 처음과 다를 때만 연결 전에 앱 시트(좁으면 바텀시트, 넓으면 대화상자)로 "저장하지 않은 내용이 사라져요"를 묻습니다. 브라우저 `confirm`은 쓰지 않습니다. 고친 게 없으면 바로 떠납니다.
 - 새로 연결한 GitHub · 디스코드는 비공개로 시작합니다. 공개 스위치와 GitHub 끊기(`DELETE`)는 완료와 따로 바로 저장됩니다. 끊어도 GitHub 쪽 앱 승인은 남습니다(서버 문서 "GitHub 연결").
 - 실패 안내: 취소(`access_denied`), state가 다름, 409(GitHub `SOCIAL_LINK_ALREADY_CONNECTED` 다른 GitHub 계정이 연결됨, 디스코드 `IDENTITY_ALREADY_LINKED` 다른 Dearby 계정에 연결된 디스코드 · `PROVIDER_ALREADY_LINKED` 다른 디스코드 계정이 연결됨), 401(code 만료 등, 처음부터 다시), 400 · 502는 서버 안내 그대로. 503 `PROVIDER_DISABLED`면 그 탭에서 그 서비스의 연결 버튼을 숨깁니다. `NEXT_PUBLIC_GITHUB_CLIENT_ID` · `NEXT_PUBLIC_DISCORD_CLIENT_ID`가 비어 있어도 숨깁니다.
 - 콜백 주소는 서버 `GITHUB_REDIRECT_URIS`와 GitHub OAuth 앱의 Authorization callback URL에 글자 그대로 있어야 합니다: 운영 `https://dearby.wid.io.kr/auth/github/callback`, 로컬 `http://localhost:3000/auth/github/callback`. 디스코드는 로그인의 redirect URI(위 "제공자 설정")를 그대로 씁니다. 그 밖의 주소(미리 보기 배포 등)에서는 연결할 수 없습니다.
+
+## 설정
+
+시안 ㉗-h 설정 · ㉗-c 계정 · ㉗-c2 핸들 바꾸기 · ㉗-d 알림 · ㉗-f 화면 모드를 웹으로 옮겼습니다(#39). 화면은 `views/settings` 한 조각에 모았고, 네 주소 모두 로그인해야 열립니다(`SIGNED_IN_ONLY`). 설정은 프로필 없이도 쓰므로(로그아웃 · 화면 모드) 처음 로그인 모달이 뜨는 화면(`PROFILE_REQUIRED`)에는 넣지 않았습니다.
+
+| 주소 | 화면 | API |
+| --- | --- | --- |
+| `/settings` | 설정(㉗-h): 사진 · 이름 카드(누르면 프로필 수정, 프로필이 없으면 프로필 만들기) → 계정 설정 → 환경설정(알림 · 화면 모드, 지금 값) → 리소스(지원팀 문의하기: `mailto:` 메일 쓰기, 받는 주소는 시안 결정) → 로그아웃 → 바닥 줄 버전과 이용약관(`/terms`) · 개인정보처리방침(`/privacy`) · 오픈소스 라이선스(`/licenses`) 링크(페이지는 #40) | `GET /v1/profiles/me` |
+| `/settings/account` | 계정(㉗-c): 핸들(누르면 바꾸기 시트 ㉗-c2) → 연결된 로그인 → 가입일(프로필을 만든 날) | `GET /v1/identities/me`, `POST /v1/identities/{apple\|google}`, `DELETE /v1/identities/{provider}`, `PATCH /v1/profiles/me` |
+| `/settings/theme` | 화면 모드(㉗-f): 시스템 · 라이트 · 다크 세 칸(미리 보기 · 이름 · 라디오, 디자인 시스템 `RadioGroup`). 고르면 바로 바뀌고 기억한다(위 "상태와 데이터") | 없음 |
+| `/settings/notifications` | 알림(㉗-d): 지금은 브라우저 알림 권한 상태(허용됨 · 차단됨 · 아직 묻지 않음 · 지원하지 않음)만 | 없음 |
+
+- 웹에 두지 않는 것(사용자 결정): 권한(캘린더 · 사용 통계 · 광고 데이터) · 스토어 리뷰는 앱 기능, 계정 삭제는 서버의 복구 가능한 탈퇴(dearby-server #22) 뒤. 패스키는 서버에 없습니다.
+- 알림의 웹 푸시(FCM, 서버 #53) 구독 · 시험 알림 · 화면 안 알림은 서버 API와 Firebase 웹 설정이 생긴 뒤 붙입니다. 구독 없이 권한부터 물으면 한 번뿐인 허락을 쓸데없이 쓰므로 지금은 권한을 묻지 않습니다.
+- 들어가는 곳: 내 프로필 우상단 설정 버튼(시안 ㉗-a "수정 | 설정").
+- 누르는 줄은 `views/settings/ui/rows.tsx`의 `SettingsRow`입니다(청록 아이콘 · 이름 · 오른쪽 값 · 꺾쇠, 메일처럼 앱 밖으로 나가면 ↗). 디자인 시스템 `ListRow`는 `onClick`을 주면 button이 `role="listitem"`에 덮여, 프로젝트의 `ButtonRow`처럼 줄 안에 링크 · button을 따로 둡니다.
+- 로그아웃은 앱 시트(`ConfirmSheet`)로 한 번 묻고, 확인하면 홈으로 옮긴 뒤 설정 화면이 사라질 때 로그아웃합니다. 먼저 로그아웃하면 이 화면의 로그인 막기가 로그인 시트를 띄우기 때문입니다. 서버의 refresh token을 무효로 하는 것은 이 브라우저의 것뿐이라 다른 기기는 그대로입니다.
+- 버전은 서버 컴포넌트(`src/app/settings/page.tsx`)가 빌드할 때 `package.json`의 `version`을 읽어 넘깁니다. 화면 코드에 `package.json`을 싣지 않으려는 것입니다.
+- 불러오는 동안 사진 · 이름 카드, 핸들 줄, 연결된 로그인 세 줄을 스켈레톤으로 그리고 `LoadingRegion`이 "불러오는 중"을 알립니다.
+
+### 연결된 로그인
+
+서버 [로그인 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/auth.md) "내 계정"을 씁니다(`entities/identity`). 로그인 시트와 같은 순서(애플 · 구글 · 디스코드)로 줄을 그립니다.
+
+- 연결한 제공자: 체크 · 이메일(없으면 이름) · 연결됨 · 해제. 하나만 연결돼 있으면 해제를 두지 않습니다. 해제는 앱 시트로 묻고, 다른 탭에서 먼저 해제해 서버가 409 `LAST_SIGN_IN_METHOD`를 주면 시트에 "마지막 로그인 수단은 해제할 수 없어요", 이미 해제돼 404면 시트를 닫고 목록을 다시 불러옵니다. 디스코드를 해제하면 프로필 연락처의 디스코드도 사라져 내 프로필도 다시 불러옵니다.
+- 연결하지 않은 제공자: 연결하기 줄. 클라이언트 id가 비었거나 서버가 꺼 둔(503) 디스코드는 숨깁니다.
+- 애플 · 구글은 `features/auth`의 `LinkLoginSheet`(좁으면 바텀시트, 넓으면 대화상자)에 로그인 시트와 같은 그 회사 버튼(Apple JS · GIS)을 그리고, 받은 증표를 로그인과 같은 본문으로 `POST /v1/identities/{provider}`에 보냅니다. GIS `initialize`는 페이지에 하나라 로그인과 같은 설정 · nonce를 쓰고, 연결 버튼(`GoogleButton`의 `onCredential`)이 그려져 있는 동안만 받은 증표를 로그인 대신 연결로 넘깁니다(그때는 로그인한 상태라 One Tap이 뜨지 않는다). 안내: 409 `IDENTITY_ALREADY_LINKED`(다른 Dearby 계정에 연결됨) · `PROVIDER_ALREADY_LINKED`(같은 제공자의 다른 계정이 이미 연결됨), 503(지금은 연결할 수 없음), 401(확인하지 못함, 다시 시도).
+- 디스코드는 프로필 수정의 연락처 연결과 같은 길(위 "외부 계정 연결")로 디스코드 화면을 다녀와 `/settings/account`로 돌아옵니다.
+- 애플은 Return URL로 localhost를 받지 않아 로컬에서는 애플 연결을 끝까지 확인할 수 없습니다(위 "제공자 설정").
 
 ## 디자인 시스템
 
