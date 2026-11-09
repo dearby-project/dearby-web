@@ -44,9 +44,15 @@ export function LinkGroup({ profile }: { profile: MyProfile }) {
 
   const setPublic = (index: number, checked: boolean) => {
     setSwitching((current) => ({ ...current, [index]: checked }));
+    // 앞 저장(지우기)으로 순서가 밀렸을 수 있어 보내는 순간의 링크를 주소로 찾는다. 없으면 바꾸지 않는다
+    const { url } = profile.links[index];
     update.mutate(
-      (latest) =>
-        withLink(latest, index, { ...latest.links[index], public: checked }),
+      (latest) => {
+        const at = latest.links.findIndex((link) => link.url === url);
+        return at < 0
+          ? {}
+          : withLink(latest, at, { ...latest.links[at], public: checked });
+      },
       {
         onSettled: () =>
           setSwitching((current) => {
