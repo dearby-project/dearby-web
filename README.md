@@ -94,7 +94,7 @@ src/
 | 구글 | Google Identity Services 버튼(팝업)과 One Tap(아래 "구글 One Tap"). `POST /v1/auth/google/nonce`로 받은 nonce로 GIS를 설정하고, 받은 ID 토큰을 `{idToken, nonce}`로 보낸다. 버튼은 GIS가 그린다 | 없음 |
 | 디스코드 | PKCE. 웹이 verifier · state를 만들어 디스코드 인가 화면으로 보내고, 돌아오면 state를 확인한 뒤 `{code, codeVerifier, redirectUri}` | `/auth/discord/callback` |
 
-- 애플 · 구글 버튼은 각 회사 스크립트가 그려서 브랜드 규칙(로고 · 글자 비율 · 문구)을 지킵니다. 셋 모두 높이 40 캡슐 · 같은 폭이고, 다크에서는 애플 흰 버튼 · 구글 `filled_black`으로 다시 그립니다. 디스코드 버튼은 디스코드 로고(바꾸지 않음)와 Blurple(#5865F2)로 직접 그립니다.
+- 애플 · 구글 버튼은 각 회사 스크립트가 그려서 브랜드 규칙(로고 · 글자 비율 · 문구)을 지킵니다. 셋 모두 높이 40 캡슐 · 같은 폭이고, 다크에서는 애플 흰 버튼 · 구글 `filled_black`으로 다시 그립니다. 디스코드 버튼은 Blurple(#5865F2) 바탕에 디자인 시스템의 공식 디스코드 로고(`icon="discord"`, 흰색 `[--logo-color:#fff]`)로 그립니다(디자인 시스템 README "서비스 로고" 디스코드).
 - 애플 웹 방식(`apple-web`, 서버 콜백으로 돌아오는 흐름)은 Android 앱용이라 웹은 쓰지 않습니다.
 - 디스코드는 떠나기 전에 verifier · state와 돌아갈 화면을 `sessionStorage`(그 탭에만 남는다)에 두고, 콜백 페이지가 한 번 꺼내 씁니다. 로그인하면 떠났던 화면(메뉴에서 열었으면 가려던 화면)으로 갑니다.
 - 서버가 그 제공자를 꺼 두면(503 `PROVIDER_DISABLED`) 버튼을 숨깁니다. 클라이언트 id 환경 변수가 비어 있어도 숨깁니다.
