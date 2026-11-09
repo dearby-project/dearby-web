@@ -15,10 +15,7 @@ import {
 } from '@/features/edit-profile';
 import { ApiError, errorMessage } from '@/shared/api';
 import { ConfirmSheet, LoadError, LoadingRegion } from '@/shared/ui';
-import { SettingsRowSkeleton } from './rows';
-
-/** 로그인 시트와 같은 순서 */
-const PROVIDERS: readonly IdentityProvider[] = ['apple', 'google', 'discord'];
+import { LoginMethodsSkeleton, PROVIDERS } from './skeletons';
 
 /** 디스코드 연결을 마치면 돌아올 화면 */
 const RETURN_PATH = '/settings/account';
@@ -118,13 +115,7 @@ export function LoginMethods() {
             onRetry={() => void refetch()}
           />
         ) : (
-          <div aria-hidden>
-            <ListGroup title="연결된 로그인">
-              {PROVIDERS.map((provider) => (
-                <SettingsRowSkeleton key={provider} />
-              ))}
-            </ListGroup>
-          </div>
+          <LoginMethodsSkeleton />
         )}
       </LoadingRegion>
       <LinkLoginSheet

@@ -1,7 +1,7 @@
 'use client';
 
 import { Fragment, useState } from 'react';
-import { Text, TextSkeleton } from '@dearby/design-system';
+import { Text } from '@dearby/design-system';
 import { contactHref, contactLabel } from '../lib/contact';
 import type { Contact } from '../model/types';
 
@@ -72,22 +72,5 @@ export function ContactList({ contacts }: { contacts: Contact[] }) {
         );
       })}
     </dl>
-  );
-}
-
-/** 불러오는 동안의 연락처 목록(ContactList와 같은 칸·간격). 몇 줄인지 모르니 두 줄로 둔다 */
-export function ContactListSkeleton({ rows = 2 }: { rows?: number }) {
-  return (
-    <div
-      aria-hidden
-      className="mt-4 grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-4 gap-y-2"
-    >
-      {Array.from({ length: rows }, (_, i) => (
-        <Fragment key={i}>
-          <TextSkeleton variant="caption" className="w-12" />
-          <TextSkeleton variant="body" className="w-44" />
-        </Fragment>
-      ))}
-    </div>
   );
 }

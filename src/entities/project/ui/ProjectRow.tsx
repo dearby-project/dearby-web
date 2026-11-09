@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Icon, Text, TextSkeleton } from '@dearby/design-system';
+import { Icon, Text } from '@dearby/design-system';
 import { startNavigation } from '@/shared/lib';
 import { period } from '../lib/label';
 import type { Project } from '../model/types';
@@ -56,15 +56,5 @@ export function ProjectRow({ project }: { project: Project }) {
         className="size-[13px] shrink-0 text-muted-foreground"
       />
     </Link>
-  );
-}
-
-/** 불러오는 동안의 프로젝트 행(ProjectRow와 같은 높이·간격). 있을 때만인 앱 아이콘·저장소 수는 뺀다 */
-export function ProjectRowSkeleton() {
-  return (
-    <div aria-hidden className="flex flex-col py-3">
-      <TextSkeleton variant="innerTitle" className="w-40" />
-      <TextSkeleton variant="caption" className="w-28" />
-    </div>
   );
 }
