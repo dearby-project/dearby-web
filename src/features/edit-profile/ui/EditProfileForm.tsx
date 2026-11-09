@@ -58,7 +58,7 @@ const withScheme = (url: string) =>
 /**
  * 프로필 수정(시안 ㉗-b 중 서버에 있는 항목): 핸들(누르면 바꾸기 시트) · 이름·직업·소개 · 연락처 · 소셜 링크 · 링크.
  * 이름·핸들 밖의 항목은 공개를 켜고 끈다(새로 넣은 항목은 꺼진 채 시작한다). 사진 바꾸기는 업로드가 생긴 뒤 붙인다.
- * GitHub·디스코드 줄(연결·공개 등)은 따로 바로 저장된다. 나머지 저장은 화면 머리의 완료(form 속성으로 이 폼을 보낸다)가 하고,
+ * GitHub·디스코드 줄(연결·공개 등)은 따로 바로 저장된다. 나머지 저장은 탭 막대 위에 떠 있는 완료(form 속성으로 이 폼을 보낸다)가 하고,
  * 소셜 링크·링크·연락처는 통째로 바뀌므로 바꾸지 않은 항목도 지금 공개 여부와 함께 보낸다.
  */
 export function EditProfileForm({
@@ -107,7 +107,7 @@ export function EditProfileForm({
   const [handleOpen, setHandleOpen] = useState(false);
   const topRef = useRef<HTMLDivElement>(null);
 
-  // 저장하지 못하면 맨 위 안내가 보이게 올린다(완료는 화면 머리에 있어 아래로 내려가 있을 수 있다)
+  // 저장하지 못하면 맨 위 안내가 보이게 올린다(완료는 늘 아래에 떠 있어 아래로 내려간 채 누를 수 있다)
   useEffect(() => {
     if (error) topRef.current?.scrollIntoView({ block: 'nearest' });
   }, [error]);
