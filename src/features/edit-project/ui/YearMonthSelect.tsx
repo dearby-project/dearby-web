@@ -3,19 +3,18 @@
 import type { ComponentProps } from 'react';
 import { Icon } from '@dearby/design-system';
 
-/** 연·월 고르기 값. 고르지 않은 칸은 빈 글자다(월은 "3"처럼 앞 0 없이) */
+/** 연·월 고르기 값("2025"·"03"). 고르지 않은 칸은 빈 글자다 */
 export type YearMonth = { year: string; month: string };
 
-/** "2025-03" → { year: "2025", month: "3" }. null이면 둘 다 비운다 */
+/** "2025-03" → { year: "2025", month: "03" }. null이면 둘 다 비운다 */
 export const toYearMonth = (value: string | null): YearMonth => {
-  if (!value) return { year: '', month: '' };
-  const [year, month] = value.split('-');
-  return { year, month: String(Number(month)) };
+  const [year = '', month = ''] = value?.split('-') ?? [];
+  return { year, month };
 };
 
 /** 둘 다 골랐으면 API 모양("2025-03"), 아니면 null */
 export const formatYearMonth = ({ year, month }: YearMonth) =>
-  year && month ? `${year}-${month.padStart(2, '0')}` : null;
+  year && month ? `${year}-${month}` : null;
 
 /** 연도 목록의 가장 이른 해. 그보다 이른 값이 저장돼 있으면 목록에 더한다 */
 const FIRST_YEAR = 2000;
@@ -32,7 +31,9 @@ export function yearOptions(keep: string[]) {
   return [...years].sort((a, b) => Number(b) - Number(a));
 }
 
-const MONTHS = Array.from({ length: 12 }, (_, i) => String(i + 1));
+const MONTHS = Array.from({ length: 12 }, (_, i) =>
+  String(i + 1).padStart(2, '0'),
+);
 
 /**
  * 연·월 고르기(시안 ㉙-u2의 네이티브 월 피커): 연도·월 네이티브 select 두 개. type="month"는 Safari(macOS)·Firefox가
@@ -93,7 +94,7 @@ export function YearMonthSelect({
           </option>
           {MONTHS.map((month) => (
             <option key={month} value={month}>
-              {month}월
+              {Number(month)}월
             </option>
           ))}
         </NativeSelect>

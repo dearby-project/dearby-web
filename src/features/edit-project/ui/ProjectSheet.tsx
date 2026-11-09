@@ -55,10 +55,7 @@ export function ProjectSheet({
 }) {
   const [unsaved, setUnsaved] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  const close = () => {
-    setUnsaved(false);
-    onOpenChange(false);
-  };
+  const close = () => onOpenChange(false);
   return (
     <Sheet
       open={open}
