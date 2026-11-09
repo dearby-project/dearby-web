@@ -9,17 +9,15 @@ import { LoginOptions } from './LoginOptions';
  * 시안에 넓은 화면 로그인 화면이 없어 가운데 대화상자로 정했다.
  */
 export function LoginSheet({
-  onSignedIn,
   onCloseAutoFocus,
 }: {
-  onSignedIn: () => void;
   onCloseAutoFocus: ComponentProps<
     typeof AdaptiveSheetContent
   >['onCloseAutoFocus'];
 }) {
   return (
     <AdaptiveSheetContent title="로그인" onCloseAutoFocus={onCloseAutoFocus}>
-      <LoginOptions onSignedIn={onSignedIn} />
+      <LoginOptions />
     </AdaptiveSheetContent>
   );
 }
