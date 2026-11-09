@@ -117,10 +117,7 @@ function KindChoice({
             <ListRow
               key={kind}
               media={
-                <Icon
-                  name={socialKindIcon(kind) ?? 'link'}
-                  className="size-[22px]"
-                />
+                <Icon name={socialKindIcon(kind)} className="size-[22px]" />
               }
               title={socialKindLabel(kind)}
               trailing={
@@ -322,12 +319,7 @@ function Connected({
     <div className="flex flex-col gap-4 pt-2">
       <ItemGroup>
         <ListRow
-          media={
-            <Icon
-              name={socialKindIcon(kind) ?? 'link'}
-              className="size-[22px]"
-            />
-          }
+          media={<Icon name={socialKindIcon(kind)} className="size-[22px]" />}
           title={label}
           subtitle={name}
         />

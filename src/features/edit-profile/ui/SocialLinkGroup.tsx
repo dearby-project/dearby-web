@@ -27,7 +27,7 @@ import { withSocialPublic } from '../model/patch';
 import { PublicSwitch, publicHead } from './rows';
 import { SocialLinkSheet } from './SocialLinkSheet';
 
-/** 추가 줄에 늘어놓는 아직 넣지 않은 종류의 로고 수(로고가 있는 것만, 디자인 시스템 Trailing은 줄어들지 않아 개수로 자른다) */
+/** 추가 줄에 늘어놓는 아직 넣지 않은 종류의 로고 수(디자인 시스템 Trailing은 줄어들지 않아 개수로 자른다) */
 const MAX_ADD_LOGOS = 4;
 
 type Item = { kind: SocialKind; value: string; public: boolean };
@@ -87,7 +87,7 @@ export function SocialLinkGroup({
           ? canConnect(DISCORD)
           : true),
   );
-  const logos = choices.flatMap((kind) => socialKindIcon(kind) ?? []);
+  const logos = choices.map(socialKindIcon);
 
   const setPublic = (kind: SocialKind, checked: boolean) => {
     setSwitching((current) => ({ ...current, [kind]: checked }));
@@ -121,10 +121,7 @@ export function SocialLinkGroup({
             <ListRow
               key={kind}
               media={
-                <Icon
-                  name={socialKindIcon(kind) ?? 'link'}
-                  className="size-[22px]"
-                />
+                <Icon name={socialKindIcon(kind)} className="size-[22px]" />
               }
               title={label}
               // Notion은 받은 페이지 주소라 링크 줄처럼 스킴을 떼어 보인다
