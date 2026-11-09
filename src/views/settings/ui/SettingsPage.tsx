@@ -103,7 +103,9 @@ function ProfileCard() {
               href="/profile/edit"
               className="flex w-full min-w-0 items-center gap-3.5 p-3.5 outline-none focus-visible:bg-accent/60"
             >
+              {/* 링크 이름이 "이름 프로필 수정"으로 읽히게 첫 글자 원은 화면 읽기에서 뺀다 */}
               <Avatar
+                aria-hidden
                 size="md"
                 fallback={Array.from(profile.name)[0] ?? ''}
                 className="size-14 text-[22px]"
