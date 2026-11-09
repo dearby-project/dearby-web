@@ -75,7 +75,7 @@ src/
 
 - 화면 상태는 Zustand입니다.
 - 화면 모드(`features/theme-mode`): 시스템 · 라이트 · 다크 세 값이고 기본은 시스템(`prefers-color-scheme`)입니다. 바꾸는 곳은 설정 › 화면 모드의 세 칸뿐입니다(화면 머리 토글은 #39 사용자 결정으로 뺐다). 고른 값은 `localStorage`(`dearby-theme-mode`, 시스템이면 지움)에 두어 새로 고치거나 다시 들어와도 남고, 다른 탭에서 고르면(storage 이벤트) 따라갑니다. 시스템인 동안에는 시스템 설정이 바뀌면 바로 따라갑니다. 문서 루트의 `.dk` 하나로 그리고, 첫 그림 전에 `<head>`의 짧은 스크립트가 저장한 값(없으면 시스템)이 다크면 `.dk`를 붙여 깜빡임이 없습니다. 저장소를 읽지 못하는 브라우저는 시스템을 따르고 고른 값은 그 탭에서만 남습니다.
-- 서버 데이터는 TanStack Query입니다. `src/app/providers.tsx`의 `QueryClientProvider`가 앱을 감쌉니다. 불러온 데이터는 1분 동안 다시 부르지 않습니다(`staleTime`, #50). 웹에서 고친 것은 변경마다 캐시를 바로 고치거나 무효로 해 바로 보이고, 다른 기기에서 고친 것은 1분이 지난 뒤 화면을 열거나 창으로 돌아올 때 받습니다.
+- 서버 데이터는 TanStack Query입니다. `src/app/providers.tsx`의 `QueryClientProvider`가 앱을 감쌉니다. 불러온 데이터는 1분 동안 다시 부르지 않습니다(`staleTime`, #50). 웹에서 고친 것은 변경마다 캐시를 바로 고치거나 무효로 해 바로 보이고, 다른 기기에서 고친 것은 1분이 지난 뒤 화면을 열거나 창으로 돌아올 때 받습니다. 로그인한 사용자가 바뀌면(로그아웃 · 탈퇴 · 다른 계정으로 로그인) 쿼리 캐시를 모두 비워, 핸들 확인처럼 키에 사용자가 없는 답이 다음 사람에게 남지 않게 합니다.
 - API는 `shared/api`의 `apiFetch`로 부릅니다. 브라우저 전용이고, 실패하면 status, 서버가 준 안내 문장(detail), 경우를 나누는 `code`를 담은 `ApiError`를 던집니다. 화면에 보일 문장은 `errorMessage`(detail이 있으면 그것)로 고릅니다.
 - 로그인해야 하는 API는 `entities/session`의 `authorizedFetch`로 부릅니다. access token을 Bearer로 붙이고, 401이면 refresh한 뒤 한 번만 다시 보냅니다(access token은 1분). 함께 401을 받은 요청들은 먼저 refresh한 요청의 새 토큰을 씁니다.
 - 쿼리는 4xx(404 `PROFILE_NOT_FOUND` 등)면 다시 시도하지 않고, 연결 실패 · 5xx만 두 번 더 해 봅니다(`providers.tsx`).

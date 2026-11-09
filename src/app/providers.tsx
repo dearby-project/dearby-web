@@ -1,8 +1,8 @@
 'use client';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
-import { SessionBootstrap } from '@/entities/session';
+import { useEffect, useState, type ReactNode } from 'react';
+import { SessionBootstrap, useSession } from '@/entities/session';
 import { CreateProfileModal } from '@/features/create-profile';
 import { ThemeModeSync } from '@/features/theme-mode';
 import { ApiError } from '@/shared/api';
@@ -23,6 +23,15 @@ export function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(
     () =>
       new QueryClient({ defaultOptions: { queries: { retry, staleTime } } }),
+  );
+  // 로그인한 사용자가 바뀌면(로그아웃 · 탈퇴 · 다른 계정으로 로그인) 앞 사람이 불러온 데이터를 모두 버린다(#50).
+  // 내 프로필처럼 사용자마다 나눈 키는 원래 섞이지 않지만, 핸들 확인처럼 키에 사용자가 없는 답은 남아 다음 사람에게 보였다
+  useEffect(
+    () =>
+      useSession.subscribe((state, previous) => {
+        if (state.user?.id !== previous.user?.id) queryClient.clear();
+      }),
+    [queryClient],
   );
   return (
     <QueryClientProvider client={queryClient}>
