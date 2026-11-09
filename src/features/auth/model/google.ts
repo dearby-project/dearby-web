@@ -39,9 +39,10 @@ function prepare(): Promise<void> {
         // One Tap: 자동 로그인은 끄고, Safari·Firefox·iOS Chrome(ITP 브라우저)에서도 띄운다(기본은 꺼짐)
         auto_select: false,
         itp_support: true,
+        // 로그인 중(busy)을 먼저 세운 뒤 nonce를 버려야 그 사이에 새 nonce를 받지 않는다
         callback: ({ credential }) => {
-          drop(ready);
           void signInWithCredential('google', { idToken: credential, nonce });
+          drop(ready);
         },
       });
       useGoogle.setState({ ready });
