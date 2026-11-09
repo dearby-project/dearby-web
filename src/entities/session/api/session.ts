@@ -1,4 +1,4 @@
-import { ApiError, apiPost } from '@/shared/api';
+import { ApiError, apiFetch, apiPost } from '@/shared/api';
 import {
   clearSession,
   isDeletedAccount,
@@ -21,9 +21,12 @@ async function exclusive<T>(task: () => Promise<T>): Promise<T> {
 /**
  * 쿠키의 refresh token으로 새 access token을 받는다.
  * 401이면 로그아웃 상태로 두고(BFF가 쿠키도 지운다), 네트워크 오류·5xx면 쿠키와 지금 상태를 그대로 둔다.
+ * stale을 주면 그 토큰이 아직 지금 토큰일 때만 받는다(기다리는 동안 다른 요청이 이미 새로 받았으면 그것을 쓴다).
  */
-export function refreshSession() {
+export function refreshSession(stale?: string | null) {
   return exclusive(async () => {
+    if (stale !== undefined && useSession.getState().accessToken !== stale)
+      return;
     try {
       setSession(await apiPost<Session>('/api/auth/refresh'));
     } catch (error) {
@@ -50,6 +53,35 @@ export function isSignedIn(): Promise<boolean> {
       resolve(known(state));
     });
   });
+}
+
+/**
+ * 로그인해야 하는 API를 access token을 붙여 부른다. body가 있으면 JSON으로 보낸다.
+ * access token은 1분이라 401이면 refresh한 뒤 한 번만 다시 보낸다. refresh도 401이면 로그아웃 상태가 되고 처음 오류를 던진다.
+ */
+export async function authorizedFetch<T>(
+  path: `/v1/${string}`,
+  { method = 'GET', body }: { method?: string; body?: unknown } = {},
+): Promise<T> {
+  const send = (token: string | null) =>
+    apiFetch<T>(path, {
+      method,
+      headers: {
+        ...(token && { Authorization: `Bearer ${token}` }),
+        ...(body !== undefined && { 'Content-Type': 'application/json' }),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  const token = useSession.getState().accessToken;
+  try {
+    return await send(token);
+  } catch (error) {
+    if (!(error instanceof ApiError && error.status === 401)) throw error;
+    await refreshSession(token);
+    const renewed = useSession.getState().accessToken;
+    if (!renewed || renewed === token) throw error;
+    return send(renewed);
+  }
 }
 
 /** 제공자 증표를 BFF로 보내 로그인한다. 실패하면 ApiError를 그대로 던진다. */
