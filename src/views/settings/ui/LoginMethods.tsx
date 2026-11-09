@@ -133,6 +133,7 @@ export function LoginMethods() {
         title={`${unlinkName} 연결 해제`}
         message={`해제하면 ${unlinkName}로 로그인할 수 없어요`}
         action="해제"
+        variant="destructive"
         pending={unlink.isPending}
         error={unlink.error ? unlinkErrorMessage(unlink.error) : undefined}
         onConfirm={() =>

@@ -187,6 +187,7 @@ function SignOutRow() {
         title="로그아웃"
         message="이 브라우저에서 로그아웃해요"
         action="로그아웃"
+        variant="default"
         pending={leaving}
         onConfirm={() => {
           setLeaving(true);

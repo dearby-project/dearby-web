@@ -85,6 +85,7 @@ export function ProjectSheet({
           title="프로젝트 닫기"
           message="저장하지 않은 내용이 사라져요"
           action="저장하지 않고 닫기"
+          variant="destructive"
           onConfirm={() => {
             setConfirming(false);
             close();
@@ -317,6 +318,7 @@ function DeleteProject({
         title="프로젝트 지우기"
         message="지운 프로젝트는 되돌릴 수 없어요"
         action="지우기"
+        variant="destructive-fill"
         pending={remove.isPending}
         error={
           remove.error
