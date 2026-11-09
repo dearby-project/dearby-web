@@ -8,7 +8,6 @@ import {
   SignInGate,
   useSignedInNavigate,
 } from '@/features/auth';
-import { ThemeModeToggle } from '@/features/theme-mode';
 
 // 메뉴가 가는 주소(웹 시안 "주소 규칙"). 발견은 아직 화면이 없다
 const PATHS: Record<NavKey, string | null> = {
@@ -27,7 +26,8 @@ const PATHS: Record<NavKey, string | null> = {
  * 막대 위로 32를 더 띄운다(안전 영역이 없으면 시안 .home의 아래 여백 120).
  * 명함·내 프로필은 로그인하지 않았으면 이동하지 않고 로그인 시트를 연다.
  * title은 화면 제목이고 홈만 글자 로고(Wordmark)를 넘긴다.
- * actions는 화면 머리 오른쪽의 화면 액션(수정·완료)이고 구분선 왼쪽에 둔다(시안 ㉗-a). active가 없으면(다른 사람 프로필) 고른 메뉴가 없다.
+ * 화면 머리 오른쪽 끝은 모든 화면에서 같은 고정 자리다(AuthAction: 로그인했으면 설정 · 알림, 아니면 로그인).
+ * actions는 그 왼쪽의 화면 액션(수정·완료)이고 사이에 구분선을 둔다(시안 ㉗-a). active가 없으면(다른 사람 프로필·알림) 고른 메뉴가 없다.
  */
 export function AppShell({
   active,
@@ -59,7 +59,6 @@ export function AppShell({
                 </>
               )}
               <AuthAction />
-              <ThemeModeToggle />
             </div>
           }
         />

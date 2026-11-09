@@ -13,7 +13,7 @@ export const THEME_MODE_LABEL: Record<ThemeMode, string> = {
 };
 
 /**
- * 고른 화면 모드(기본 시스템). 설정의 화면 모드와 화면 머리의 토글이 같은 값을 바꾼다.
+ * 고른 화면 모드(기본 시스템). 바꾸는 곳은 설정 › 화면 모드뿐이다(화면 머리 토글은 사용자 결정으로 뺐다, #39).
  * 서버가 그릴 때는 저장한 값을 모르니 시스템으로 두고, 브라우저에서 ThemeModeSync가 저장한 값을 읽어 넣는다
  */
 export const useThemeMode = create<{ mode: ThemeMode }>()(() => ({

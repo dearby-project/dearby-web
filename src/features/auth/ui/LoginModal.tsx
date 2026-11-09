@@ -8,7 +8,7 @@ import { useGoogleOneTap } from '../model/google';
 import { closeLogin, useLoginModal } from '../model/login-modal';
 import { LoginSheet } from './LoginSheet';
 
-/** 화면 머리의 로그인·로그아웃 버튼 id. 연 버튼이 없어졌을 때(로그인하면 로그아웃 버튼으로 바뀐다) 포커스를 여기로 돌린다 */
+/** 화면 머리 고정 자리의 로그인 버튼·설정 링크 id. 연 버튼이 없어졌을 때(로그인하면 설정 링크로 바뀐다) 포커스를 여기로 돌린다 */
 export const SESSION_ACTION_ID = 'session-action';
 
 /**
