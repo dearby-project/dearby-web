@@ -265,12 +265,28 @@ src/
 ```sh
 npm install github:fixabley/dearby-design-system#<커밋>
 cmp node_modules/@dearby/design-system/static/fonts/pretendard/LICENSE.txt public/licenses/Pretendard-LICENSE.txt
+cmp node_modules/@dearby/design-system/static/logo/symbol-icon-rounded.svg src/app/icon.svg
 ```
 
 1. 디자인 시스템 `main`에서 쓸 커밋을 고릅니다.
 2. 위 명령으로 package.json의 커밋과 package-lock.json을 함께 바꿉니다.
-3. `cmp`가 다르다고 하면 라이선스 파일을 다시 복사합니다.
+3. `cmp`가 다르다고 하면 라이선스 파일을 다시 복사합니다. 로고 쪽이 다르면 아래 "아이콘 파일"대로 다시 만듭니다.
 4. `npm run lint` · `npm run typecheck` · `npm run build`를 돌리고 화면을 확인한 뒤 함께 커밋합니다.
+
+### 아이콘 파일
+
+파비콘 · 앱 아이콘은 심벌 S2 그대로이고(#81 사용자 결정, 16px 전용 단순판 없음) 디자인 시스템 패키지의 원본 SVG(`static/logo/`)에서 만듭니다. `src/app`의 파일은 Next 파일 관례로 `<head>`에 링크가 저절로 들어갑니다.
+
+| 파일 | 주소 | 원본 |
+| --- | --- | --- |
+| `src/app/icon.svg` | `/icon.svg` | `symbol-icon-rounded.svg` 사본(둥근 사각) |
+| `src/app/favicon.ico` | `/favicon.ico` | 같은 그림 32px PNG를 담은 ICO. SVG 파비콘을 읽지 못하는 브라우저와 `/favicon.ico`를 바로 찾는 도구용 |
+| `src/app/apple-icon.png` | `/apple-icon.png` | `symbol-app-icon.svg` 180(모서리 없는 정사각, iOS가 모서리를 깎음) |
+| `public/icons/icon-192.png` · `icon-512.png` | 매니페스트 | `symbol-icon-rounded.svg` 192 · 512 |
+| `public/icons/icon-maskable-512.png` | 매니페스트(`maskable`) | `symbol-app-icon.svg` 512. 그림이 가운데 80% 원 안에 들어옵니다 |
+
+- 매니페스트(`src/app/manifest.ts`, 주소 `/manifest.webmanifest`): 이름 Dearby, `theme_color` · `background_color`는 디자인 시스템 라이트 바탕 `--background`(`#ffffff`)입니다. 매니페스트는 색을 하나만 받아 다크 값은 없습니다. `display`는 정하지 않았습니다(브라우저 기본, 설치형 앱으로 열지 않음).
+- 만드는 법: PNG는 macOS `sips`로 원본 SVG에서 바로 만듭니다(`sips -s format png -z 180 180 node_modules/@dearby/design-system/static/logo/symbol-app-icon.svg --out src/app/apple-icon.png`, 다른 크기도 같은 식). `favicon.ico`는 32px PNG 앞에 ICO 머리 22바이트(1장, 32×32, PNG 그대로)를 붙인 파일입니다.
 
 ## 예시 화면
 
