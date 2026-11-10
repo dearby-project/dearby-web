@@ -1,5 +1,6 @@
 export {
   useDeleteProject,
+  useImportPlayApps,
   useMyProjects,
   useProject,
   useRelatedAppPreview,
@@ -13,6 +14,7 @@ export {
 } from './lib/label';
 export { isRepositoryName } from './lib/repository';
 export type {
+  PlayApp,
   Project,
   ProjectBody,
   RelatedApp,

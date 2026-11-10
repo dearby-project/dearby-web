@@ -30,6 +30,7 @@ import {
   ChangeActions,
   ConfirmDialog,
 } from '@/shared/ui';
+import { MAX_ITEMS } from '../config';
 import { AppAddSheet } from './AppAddSheet';
 import { RepositoryAddSheet } from './RepositoryAddSheet';
 import {
@@ -38,9 +39,6 @@ import {
   yearOptions,
   YearMonthSelect,
 } from './YearMonthSelect';
-
-/** 관련 앱·저장소는 프로젝트마다 10개까지(서버 규칙) */
-const MAX_ITEMS = 10;
 
 /**
  * 프로젝트 만들기·고치기 시트(시안 ㉙-u2, 좁으면 바텀시트, 넓으면 대화상자). project가 없으면 만든다.
@@ -343,7 +341,7 @@ function ProjectForm({
         open={adding === 'app'}
         onOpenChange={(open) => setAdding(open ? 'app' : null)}
         added={apps.map((app) => app.url)}
-        onAdd={(app) => setApps([...apps, app])}
+        onAdd={(added) => setApps([...apps, ...added])}
       />
       <RepositoryAddSheet
         open={adding === 'repository'}

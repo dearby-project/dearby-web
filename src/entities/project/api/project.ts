@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { authorizedFetch, useSession } from '@/entities/session';
-import type { Project, ProjectBody, RelatedApp } from '../model/types';
+import type { PlayApp, Project, ProjectBody, RelatedApp } from '../model/types';
 
 // 프로젝트는 로그인한 사용자마다 따로 둔다(다른 계정으로 다시 로그인하면 새로 불러온다)
 const useUserId = () => useSession((state) => state.user?.id ?? null);
@@ -87,5 +87,21 @@ export function useRelatedAppPreview(url: string) {
       ),
     enabled: url !== '' && settled === url,
     retry: false,
+  });
+}
+
+/**
+ * Play Console의 내 앱 불러오기(POST /v1/related-apps/google-play). code는 구글 인가 code(한 번만 쓴다),
+ * redirectUri는 팝업을 연 페이지의 origin이다. 서버는 구글 토큰을 저장하지 않아 다시 불러오려면 인가부터 다시 받는다
+ */
+export function useImportPlayApps() {
+  return useMutation({
+    mutationFn: async (body: { code: string; redirectUri: string }) =>
+      (
+        await authorizedFetch<{ items: PlayApp[] }>(
+          '/v1/related-apps/google-play',
+          { method: 'POST', body },
+        )
+      ).items,
   });
 }

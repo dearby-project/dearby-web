@@ -22,6 +22,9 @@ export type RelatedApp = {
   appSource: string;
 };
 
+/** Play Console에서 불러온 내 앱(POST /v1/related-apps/google-play). name은 콘솔에 적힌 제목이고 비어 있으면 null, url은 저장하는 모양의 스토어 주소 */
+export type PlayApp = { packageName: string; name: string | null; url: string };
+
 /** GitHub 저장소. fullName은 소유자/저장소 */
 export type Repository = { fullName: string; repositoryRole: RepositoryRole };
 

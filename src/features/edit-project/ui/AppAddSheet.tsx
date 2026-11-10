@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import {
   Button,
   InputGroup,
@@ -16,16 +16,24 @@ import {
   AppIcon,
   appKind,
   LINK_TYPE_LABEL,
+  useImportPlayApps,
   useRelatedAppPreview,
+  type PlayApp,
   type RelatedApp,
 } from '@/entities/project';
 import { ApiError, errorMessage } from '@/shared/api';
+import { loadGoogleAccounts, requestGoogleCode } from '@/shared/lib';
 import { AdaptiveSheetContent, LoadingRegion } from '@/shared/ui';
+import { GOOGLE_CLIENT_ID, GOOGLE_PLAY_SCOPE, MAX_ITEMS } from '../config';
+import { importErrorMessage, isImportDisabled } from '../model/import-errors';
+import { ImportButton, ImportNotice } from './ImportButton';
+import { PickList, PickRow } from './PickList';
 
 /**
  * 관련 앱 추가 시트(시안 ㉙-u8의 링크로 추가): 링크를 넣으면 미리 보기로 이름·아이콘·개발자를 보이고 추가한다.
- * 찾지 못한 앱(Google Play·웹, App Store에서 못 찾은 앱)은 이름을 받는다. App Store Connect·Play Console로 고르기는 2단계다.
- * added는 이미 넣은 앱의 주소(서버가 바꾼 모양)이고, 같은 앱이면 넣지 않는다
+ * 찾지 못한 앱(Google Play·웹, App Store에서 못 찾은 앱)은 이름을 받는다. App Store Connect로 고르기는 2단계다.
+ * 맨 위 "Play Console에서 가져오기"(#79)는 구글 동의 팝업으로 내 앱 목록을 받아 같은 시트에서 여러 개를 골라 넣는다.
+ * added는 이미 넣은 앱의 주소(서버가 바꾼 모양)이고, 같은 앱이면 넣지 않는다. 관련 앱 상한(10개)까지만 고를 수 있다
  */
 export function AppAddSheet({
   open,
@@ -36,19 +44,37 @@ export function AppAddSheet({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   added: string[];
-  onAdd: (app: RelatedApp) => void;
+  onAdd: (apps: RelatedApp[]) => void;
 }) {
+  // Play Console에서 가져온 목록. 있으면 링크 입력 대신 고르기를 그린다
+  const [playApps, setPlayApps] = useState<PlayApp[] | null>(null);
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setPlayApps(null);
+  }
+  const add = (apps: RelatedApp[]) => {
+    onAdd(apps);
+    onOpenChange(false);
+  };
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <AdaptiveSheetContent title="앱 추가">
         {/* 닫으면 내용이 사라져 다시 열 때 빈 칸부터 시작한다 */}
-        <AppAddForm
-          added={added}
-          onAdd={(app) => {
-            onAdd(app);
-            onOpenChange(false);
-          }}
-        />
+        {playApps ? (
+          <PlayAppPicker
+            items={playApps}
+            added={added}
+            onAdd={add}
+            onBack={() => setPlayApps(null)}
+          />
+        ) : (
+          <AppAddForm
+            added={added}
+            onAdd={(app) => add([app])}
+            onPlayApps={setPlayApps}
+          />
+        )}
       </AdaptiveSheetContent>
     </Sheet>
   );
@@ -57,9 +83,11 @@ export function AppAddSheet({
 function AppAddForm({
   added,
   onAdd,
+  onPlayApps,
 }: {
   added: string[];
   onAdd: (app: RelatedApp) => void;
+  onPlayApps: (apps: PlayApp[]) => void;
 }) {
   const [link, setLink] = useState('');
   const [name, setName] = useState('');
@@ -76,6 +104,7 @@ function AppAddForm({
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4 pt-2">
+      <PlayImport onLoaded={onPlayApps} />
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="app-link" className="px-1">
           링크
@@ -223,5 +252,162 @@ function PreviewError({
         </Button>
       )}
     </div>
+  );
+}
+
+/**
+ * "Play Console에서 가져오기": 구글 동의 팝업(GIS code 방식)으로 받은 code를 서버에 보내 내 앱 목록을 받는다.
+ * 클라이언트 id가 없거나 서버가 꺼 두었으면(503 PROVIDER_DISABLED) 그리지 않는다. 팝업을 닫거나 동의를 거절하면 아무 말 없이 그대로 둔다
+ */
+function PlayImport({ onLoaded }: { onLoaded: (apps: PlayApp[]) => void }) {
+  const load = useImportPlayApps();
+  const [pending, setPending] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [hidden, setHidden] = useState(
+    () => !GOOGLE_CLIENT_ID || isImportDisabled('google-play'),
+  );
+  // 누른 순간에 팝업이 열리도록(팝업 차단) GIS를 미리 불러 둔다. 실패는 누를 때 알린다
+  useEffect(() => {
+    if (!hidden) loadGoogleAccounts().catch(() => {});
+  }, [hidden]);
+
+  const start = async () => {
+    setPending(true);
+    setNotice(null);
+    try {
+      const code = await requestGoogleCode(GOOGLE_CLIENT_ID, GOOGLE_PLAY_SCOPE);
+      if (!code) return;
+      // 팝업 방식의 redirect_uri는 팝업을 연 페이지의 origin이다(끝 / 없음)
+      const apps = await load.mutateAsync({
+        code,
+        redirectUri: location.origin,
+      });
+      if (apps.length > 0) onLoaded(apps);
+      else setNotice('이 Google 계정의 Play Console에 앱이 없어요');
+    } catch (error) {
+      setNotice(
+        error instanceof ApiError || error instanceof TypeError
+          ? importErrorMessage('google-play', error)
+          : 'Google 화면을 열지 못했어요. 팝업 차단을 풀고 다시 시도해 주세요',
+      );
+      setHidden(isImportDisabled('google-play'));
+    } finally {
+      setPending(false);
+    }
+  };
+
+  return (
+    (!hidden || notice) && (
+      <div className="flex flex-col gap-2">
+        {!hidden && (
+          <ImportButton provider="google" pending={pending} onClick={start}>
+            {pending
+              ? 'Play Console에서 가져오는 중'
+              : 'Play Console에서 가져오기'}
+          </ImportButton>
+        )}
+        <ImportNotice>{notice}</ImportNotice>
+      </div>
+    )
+  );
+}
+
+/** Play Console에서 불러온 앱을 폼의 관련 앱 모양으로(서버는 다른 Google Play 앱과 똑같이 링크로 넣은 앱으로 저장한다) */
+const toRelatedApp = (app: PlayApp, name: string): RelatedApp => ({
+  appLinkType: 'GOOGLE_PLAY',
+  appPlatform: 'ANDROID',
+  url: app.url,
+  name,
+  iconUrl: null,
+  developer: null,
+  released: null,
+  appSource: 'LINK',
+});
+
+/**
+ * Play Console 앱 고르기: 여러 개를 골라 한 번에 넣는다. 이미 넣은 앱은 고른 채로 막고, 남은 자리(10개 상한)까지만 고를 수 있다.
+ * 콘솔에 이름이 없는 앱은 고르면 이름을 받는다(링크로 넣을 때와 같은 규칙)
+ */
+function PlayAppPicker({
+  items,
+  added,
+  onAdd,
+  onBack,
+}: {
+  items: PlayApp[];
+  added: string[];
+  onAdd: (apps: RelatedApp[]) => void;
+  onBack: () => void;
+}) {
+  const [chosen, setChosen] = useState<string[]>([]);
+  const [names, setNames] = useState<Record<string, string>>({});
+  const remaining = MAX_ITEMS - added.length;
+  const picked = items
+    .filter((app) => chosen.includes(app.url))
+    .map((app) => ({ app, name: app.name ?? (names[app.url] ?? '').trim() }));
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (picked.length > 0 && picked.every(({ name }) => name))
+      onAdd(picked.map(({ app, name }) => toRelatedApp(app, name)));
+  };
+
+  return (
+    <form onSubmit={submit} className="flex min-h-0 flex-col gap-4 pt-2">
+      <PickList heading={`넣을 앱을 골라 주세요(${remaining}개까지)`}>
+        {items.map((app) => (
+          <PickRow
+            key={app.url}
+            title={app.name ?? app.packageName}
+            description={app.name ? app.packageName : undefined}
+            checked={chosen.includes(app.url)}
+            added={added.includes(app.url)}
+            full={chosen.length >= remaining}
+            onCheckedChange={(checked) =>
+              setChosen(
+                checked
+                  ? [...chosen, app.url]
+                  : chosen.filter((url) => url !== app.url),
+              )
+            }
+          >
+            {!app.name && (
+              <div className="flex flex-col gap-1.5">
+                {/* 묶음 목록의 회색 면 위라 입력 칸은 바탕색으로 둔다 */}
+                <InputGroup className="bg-background">
+                  <InputGroupInput
+                    value={names[app.url] ?? ''}
+                    onChange={(event) =>
+                      setNames({ ...names, [app.url]: event.target.value })
+                    }
+                    maxLength={200}
+                    required
+                    autoComplete="off"
+                    placeholder="앱 이름"
+                    aria-label={`${app.packageName} 앱 이름`}
+                  />
+                </InputGroup>
+                <Text variant="caption" tone="muted" className="px-1">
+                  Play Console에 이름이 없는 앱은 이름을 넣어 주세요
+                </Text>
+              </div>
+            )}
+          </PickRow>
+        ))}
+      </PickList>
+      <div className="flex flex-col gap-2">
+        <Button
+          type="submit"
+          size="lg"
+          block
+          disabled={picked.length === 0 || picked.some(({ name }) => !name)}
+        >
+          {picked.length > 0 ? `${picked.length}개 추가` : '추가'}
+        </Button>
+        <Button type="button" variant="plain" block onClick={onBack}>
+          링크로 추가하기
+        </Button>
+      </div>
+    </form>
   );
 }
