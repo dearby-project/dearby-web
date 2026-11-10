@@ -70,7 +70,7 @@ export function focusScreenTitle() {
  * 키보드로 아래쪽 칸에 초점이 가도 막대 뒤에 숨지 않게 문서(html)의 scroll-padding-bottom도 같은 값(--content-bottom)이다(#65, 위는 globals.css의 scroll-padding-top).
  * 요소의 scroll-margin은 Chrome이 textarea 초점에서 보지 않아 쓰지 않는다. 두 값은 셸이 있는 동안 :root에 둔다.
  * 명함·내 프로필은 로그인하지 않았으면 이동하지 않고 로그인 시트를 연다.
- * title은 화면 제목이고 홈만 워드마크(디자인 시스템 Wordmark, 높이 22의 블록 SVG 그림, 이름 "dearby")를 넘긴다.
+ * title은 화면 제목이고 홈만 워드마크(디자인 시스템 Wordmark, 높이 26의 블록 SVG 그림, 이름 "dearby")를 넘긴다.
  * back을 넘기면 제목 왼쪽에 뒤로 가기 아이콘 버튼(디자인 시스템 Button plain · icon-sm, 아이콘 back, 이름 "뒤로"는 툴팁)을 둔다(#80, 프로필 수정).
  * 어디로 가는지와 묻는 일은 화면이 정하고(onClick), 다른 화면으로 가는 동안은 그리지 않는다. 버튼 안 여백만큼 왼쪽으로 당겨 화살표가 내용 왼쪽 줄에 가깝다.
  * 화면 머리 오른쪽 끝은 모든 화면에서 같은 고정 자리다(AuthAction: 로그인했으면 설정 · 알림, 아니면 로그인).
