@@ -21,9 +21,12 @@ export class KeyFileError extends Error {
   }
 }
 
-/** 파일 이름 AuthKey_<키 ID>.p8에서 키 ID(영문 대문자 · 숫자 10자). 내려받으며 붙은 " (1)" 같은 꼬리는 넘기고, 못 읽으면 null */
+/** 키 ID의 모양: 영문 대문자 · 숫자 8~20자(팀 키는 10자, 개별 키는 12자를 실제로 봤다. 길이를 하나로 못 박지 않는다) */
+export const isKeyId = (value: string) => /^[A-Z0-9]{8,20}$/.test(value);
+
+/** 파일 이름 AuthKey_<키 ID>.p8에서 키 ID. 내려받으며 붙은 " (1)" 같은 꼬리는 넘기고, 못 읽으면 null */
 export const keyIdFromFileName = (name: string) =>
-  /^AuthKey_([A-Z0-9]{10})(?![A-Za-z0-9])/.exec(name)?.[1] ?? null;
+  /^AuthKey_([A-Z0-9]{8,20})(?![A-Za-z0-9])/.exec(name)?.[1] ?? null;
 
 const PEM = /-----BEGIN ([A-Z ]+)-----([\s\S]*?)-----END \1-----/;
 /** .p8은 300바이트 안팎이다. 엉뚱한 큰 파일은 읽지 않는다 */

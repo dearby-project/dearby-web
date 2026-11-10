@@ -93,8 +93,7 @@ export function AppAddSheet({
               items={view.apps}
               truncated={view.truncated}
               added={added}
-              onAdd={(app) => add([app])}
-              onNameless={(url) => setView({ from: 'link', url })}
+              onAdd={add}
               onBack={back}
             />
           ) : (
@@ -107,7 +106,6 @@ export function AppAddSheet({
           )
         ) : (
           <AppAddForm
-            initialLink={view?.from === 'link' ? view.url : ''}
             added={added}
             onAdd={(app) => add([app])}
             onAppStoreConnect={() => setView({ from: 'app-store-connect' })}
@@ -121,8 +119,6 @@ export function AppAddSheet({
 
 type View =
   | null
-  // App Store Connect에서 고른 앱에 이름이 없어 링크 입력으로 넘어온 주소(이름을 받는다)
-  | { from: 'link'; url: string }
   | { from: 'google-play'; apps: PlayApp[] }
   | { from: 'app-store-connect'; apps?: undefined }
   | {
@@ -132,19 +128,17 @@ type View =
     };
 
 function AppAddForm({
-  initialLink,
   added,
   onAdd,
   onAppStoreConnect,
   onPlayApps,
 }: {
-  initialLink: string;
   added: string[];
   onAdd: (app: RelatedApp) => void;
   onAppStoreConnect: () => void;
   onPlayApps: (apps: PlayApp[]) => void;
 }) {
-  const [link, setLink] = useState(initialLink);
+  const [link, setLink] = useState('');
   const [name, setName] = useState('');
   const url = link.trim();
   const preview = useRelatedAppPreview(url);

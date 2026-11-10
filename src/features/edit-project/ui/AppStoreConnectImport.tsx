@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   Button,
@@ -8,20 +9,15 @@ import {
   FieldLabel,
   Icon,
   Input,
-  Item,
-  ItemContent,
-  ItemDescription,
+  InputGroup,
+  InputGroupInput,
   ItemGroup,
-  ItemTitle,
   ListRow,
-  RadioGroup,
-  RadioGroupItem,
   Segmented,
   Sheet,
   Text,
 } from '@dearby/design-system';
 import {
-  AppIcon,
   fetchRelatedAppPreview,
   importAppStoreConnectApps,
   type AppStoreConnectApp,
@@ -29,6 +25,7 @@ import {
 } from '@/entities/project';
 import { AdaptiveSheetContent, StatusText } from '@/shared/ui';
 import {
+  isKeyId,
   KeyFileError,
   keyIdFromFileName,
   readSigningKey,
@@ -36,8 +33,10 @@ import {
   type KeyFileProblem,
   type KeyKind,
 } from '../lib/app-store-connect-token';
+import { MAX_ITEMS } from '../config';
 import { importErrorMessage } from '../model/import-errors';
 import { ImportNotice } from './ImportButton';
+import { PickList, PickRow } from './PickList';
 
 const KINDS: KeyKind[] = ['individual', 'team'];
 const KIND_LABEL: Record<KeyKind, string> = {
@@ -45,11 +44,11 @@ const KIND_LABEL: Record<KeyKind, string> = {
   team: '팀 키',
 };
 
-// 웹은 키를 저장하지 않는다(시안의 "이 기기에만 저장"은 앱 이야기다)
+// 웹은 키를 저장하지 않는다(시안의 "이 기기에만 저장"은 앱 이야기다). 팀 키는 팀 관리자만 만들 수 있어 만들라고 권하지 않는다(2026-11-10 사용자 결정)
 const NOTE: Record<KeyKind, string> = {
   individual:
     '키는 이 브라우저 밖으로 나가지 않고, 서버에는 서명한 확인 요청만 가요',
-  team: '확인용으로 가장 낮은 권한의 새 팀 키를 만들어 쓰세요 · 키는 이 브라우저 밖으로 나가지 않아요',
+  team: '키는 이 브라우저 밖으로 나가지 않아요',
 };
 
 const FILE_PROBLEM: Record<KeyFileProblem, string> = {
@@ -97,7 +96,7 @@ export function AppStoreConnectKeyForm({
   const keyId = file?.keyId ?? typedKeyId.trim();
   const issuer = issuerId.trim();
   const ready =
-    file !== null && keyId !== '' && (kind === 'individual' || issuer !== '');
+    file !== null && isKeyId(keyId) && (kind === 'individual' || issuer !== '');
 
   const choose = async (chosen: File) => {
     setNotice(null);
@@ -195,10 +194,17 @@ export function AppStoreConnectKeyForm({
                   <Input
                     id="asc-key-id"
                     value={typedKeyId}
-                    onChange={(event) => setTypedKeyId(event.target.value)}
-                    maxLength={40}
+                    onChange={(event) =>
+                      setTypedKeyId(event.target.value.toUpperCase())
+                    }
+                    maxLength={20}
                     required
                     autoComplete="off"
+                    placeholder={
+                      kind === 'team'
+                        ? '통합 › App Store Connect API에서 복사'
+                        : undefined
+                    }
                     autoCapitalize="characters"
                     spellCheck={false}
                     aria-describedby="asc-key-id-note"
@@ -229,8 +235,8 @@ export function AppStoreConnectKeyForm({
                 tone="muted"
                 className="px-1"
               >
-                파일 이름에서 키 ID를 읽지 못했어요. App Store Connect의 키
-                목록에 있는 키 ID를 넣어 주세요
+                파일 이름에서 키 ID를 읽지 못했어요. App Store Connect에 보이는
+                키 ID(영문 대문자 · 숫자 8~20자)를 넣어 주세요
               </Text>
             )}
           </div>
@@ -274,20 +280,28 @@ export function AppStoreConnectKeyForm({
   );
 }
 
-const APP_STORE_CONNECT_URL = 'https://appstoreconnect.apple.com';
+// "App Store Connect 열기"가 여는 곳(2026-11-10 실제 화면으로 확인): 개별 키는 사용자 및 액세스(내 계정을 누르면 나오는 계정 화면에서 만든다),
+// 팀 키는 통합 › App Store Connect API(키 ID와 Issuer ID가 보인다)
+const APP_STORE_CONNECT_URL: Record<KeyKind, string> = {
+  individual: 'https://appstoreconnect.apple.com/access/users',
+  team: 'https://appstoreconnect.apple.com/access/integrations/api',
+};
 
-// 시안 ㉙-u4 · ㉙-u4b · ㉙-u4c에 있는 줄은 개별 키 1 · 3, 팀 키 2뿐이다. 나머지 셋은 시안 설명("사용자 및 액세스 › 통합 …")으로 채운 임시 글이고,
-// 화면 캡처(시안 img/asc-*.png)는 아직 없어 글 단계만 둔다(#89에서 정한다)
+// 개별 키의 경로는 실제 화면으로 확인한 것이고 3번은 시안 ㉙-u4b의 글 그대로다. 팀 키는 팀 관리자만 만들 수 있어
+// 만드는 길이 아니라 받은 키로 확인하는 길을 알린다(2026-11-10 사용자 결정, 시안 ㉙-u4c의 "+ 로 키를 만들어요"를 대신한다).
+// 맨 앞 단계(팀 들어가기)는 두 키가 같고 강조한다: 다른 팀에 들어가 있으면 키도 앱도 보이지 않는다. 그 아래 그림은 실제 화면 캡처다
+// (이름 · 이메일 · 팀 이름을 가린 것, 2026-11-10). 나머지 단계는 시안의 캡처(img/asc-*.png)가 아직 없어 글만 둔다
+const TEAM_STEP = '오른쪽 위 계정 메뉴에서 앱이 있는 팀으로 먼저 들어가요';
 const GUIDE: Record<KeyKind, string[]> = {
   individual: [
-    '오른쪽 위 계정 메뉴를 열고 프로필 편집을 눌러요',
-    '개별 API 키에서 API 키를 만들어요',
+    '사용자 및 액세스에서 내 계정을 눌러요',
+    '개별 API 키에서 키를 만들어요',
     'API 키 다운로드로 AuthKey_<키 ID>.p8 파일을 받아요',
   ],
   team: [
-    '사용자 및 액세스 › 통합을 열어요',
-    'App Store Connect API › 팀 키에서 + 로 키를 만들어요',
-    'API 키 다운로드로 AuthKey_<키 ID>.p8 파일을 받고 Issuer ID를 복사해요',
+    '팀 키는 팀 관리자만 만들 수 있어요. 관리자에게 받은 .p8 파일을 준비해요',
+    '통합 › App Store Connect API에서 키 ID와 Issuer ID를 확인해요',
+    '받은 .p8 파일을 고르고 Issuer ID를 붙여 넣어요',
   ],
 };
 
@@ -315,15 +329,28 @@ function KeyGuideSheet({
             label="키 종류"
           />
           <ol className="flex flex-col gap-2 px-1">
+            <li className="flex flex-col gap-2">
+              <Text variant="body" weight="medium">
+                1. {TEAM_STEP}
+              </Text>
+              {/* 시안 ㉙-u4의 캡처 자리: 둥근 모서리 · 가는 테두리 · 시트 폭 */}
+              <Image
+                src="/img/guide/asc-team-menu.png"
+                alt="App Store Connect 오른쪽 위 계정 메뉴에서 팀을 고르는 모습"
+                width={644}
+                height={548}
+                className="h-auto w-full rounded-[14px] border border-border"
+              />
+            </li>
             {GUIDE[kind].map((step, index) => (
               <Text key={step} as="li" variant="body">
-                {index + 1}. {step}
+                {index + 2}. {step}
               </Text>
             ))}
           </ol>
           <Button asChild size="lg" block>
             <a
-              href={APP_STORE_CONNECT_URL}
+              href={APP_STORE_CONNECT_URL[kind]}
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -337,37 +364,37 @@ function KeyGuideSheet({
 }
 
 /**
- * 앱 고르기(시안 ㉙-u6): 받은 앱에서 하나를 골라 넣는다. 이미 넣은 앱은 막고 "이미 넣었어요"로 알린다.
- * 고른 앱은 링크로 넣을 때와 같은 미리 보기(아이콘 · 개발자 · 출시 · 첫 출시일)를 받아 넣고, App Store에 없거나(출시 전) 미리 보기가 실패하면
- * App Store Connect의 이름으로 넣는다(서버는 링크로 넣은 앱으로 저장한다). 어디에도 이름이 없으면 링크로 넣을 때처럼 이름을 받게
- * 그 주소를 링크 입력으로 넘긴다(onNameless). 이미 넣었는지는 주소 글자가 아니라 앱 번호로 본다: 받은 주소는 나라가 없고
- * 전에 링크로 넣은 같은 앱은 /kr/app/이름/id… 모양일 수 있다. 이름이 없는 앱은 bundleId를 제목으로 보인다. 팀별 묶음과 출시 · 미출시 캡슐은 서버 응답에 그 값이 생긴 뒤 붙인다
+ * 앱 고르기(시안 ㉙-u6): Play Console 고르기와 같은 규칙(PickList · PickRow)으로 여러 개를 골라 한 번에 넣는다(2026-11-10 사용자 결정,
+ * 시안은 하나 고르기). 이미 넣은 앱은 고른 채로 막고, 남은 자리(10개 상한)까지만 고를 수 있다.
+ * 이미 넣었는지는 주소 글자가 아니라 앱 번호로 본다: 받은 주소는 나라가 없고 전에 링크로 넣은 같은 앱은 /kr/app/이름/id… 모양일 수 있다.
+ * 고른 앱마다 링크로 넣을 때와 같은 미리 보기(아이콘 · 개발자 · 출시 · 첫 출시일)를 받아 넣고, App Store에 없거나(출시 전) 미리 보기가 실패하면
+ * App Store Connect의 이름으로 넣는다(서버는 링크로 넣은 앱으로 저장한다). App Store Connect에 이름이 없는 앱은 bundleId를 제목으로 보이고,
+ * 고르면 Play Console의 이름 없는 앱처럼 그 줄에서 이름을 받는다. 팀별 묶음과 출시 · 미출시 캡슐은 서버 응답에 그 값이 생긴 뒤 붙인다
  */
 export function AppStoreConnectAppPicker({
   items,
   truncated,
   added,
   onAdd,
-  onNameless,
   onBack,
 }: {
   items: AppStoreConnectApp[];
   truncated: boolean;
   added: string[];
-  onAdd: (app: RelatedApp) => void;
-  /** 미리 보기에도 App Store Connect에도 이름이 없는 앱을 골랐다 */
-  onNameless: (url: string) => void;
+  onAdd: (apps: RelatedApp[]) => void;
   onBack: () => void;
 }) {
-  // 고른 앱의 앱 번호
-  const [chosen, setChosen] = useState('');
+  // 고른 앱의 앱 번호와, 이름이 없는 앱에 넣은 이름(앱 번호마다)
+  const [chosen, setChosen] = useState<string[]>([]);
+  const [names, setNames] = useState<Record<string, string>>({});
+  const [pending, setPending] = useState(false);
   const addedIds = added.flatMap(
     (url) => /^https:\/\/apps\.apple\.com\/.*\/id(\d+)/.exec(url)?.[1] ?? [],
   );
-  const [pending, setPending] = useState(false);
-  // 목록으로 바뀌면 누른 확인 버튼이 사라지므로 초점을 목록으로 옮긴다
-  const list = useRef<HTMLDivElement>(null);
-  useEffect(() => list.current?.focus(), []);
+  const remaining = MAX_ITEMS - added.length;
+  const picked = items
+    .filter((app) => chosen.includes(app.appId))
+    .map((app) => ({ app, name: app.name ?? (names[app.appId] ?? '').trim() }));
   // 시트가 닫힌 뒤에 온 미리 보기로 앱을 넣지 않는다
   const mounted = useRef(false);
   useEffect(() => {
@@ -379,27 +406,27 @@ export function AppStoreConnectAppPicker({
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    const app = items.find((item) => item.appId === chosen);
-    if (!app || pending) return;
+    if (pending || picked.length === 0 || picked.some(({ name }) => !name))
+      return;
     setPending(true);
-    const preview = await fetchRelatedAppPreview(app.url).catch(() => null);
-    if (!mounted.current) return;
-    const name = preview?.name ?? app.name;
-    if (!name) return onNameless(app.url);
-    onAdd(
-      preview
-        ? { ...preview, name }
-        : {
-            appLinkType: 'APP_STORE',
-            appPlatform: 'IOS',
-            url: app.url,
-            name,
-            iconUrl: null,
-            developer: null,
-            released: null,
-            appSource: 'LINK',
-          },
+    const apps = await Promise.all(
+      picked.map(async ({ app, name }): Promise<RelatedApp> => {
+        const preview = await fetchRelatedAppPreview(app.url).catch(() => null);
+        return preview
+          ? { ...preview, name: preview.name ?? name }
+          : {
+              appLinkType: 'APP_STORE',
+              appPlatform: 'IOS',
+              url: app.url,
+              name,
+              iconUrl: null,
+              developer: null,
+              released: null,
+              appSource: 'LINK',
+            };
+      }),
     );
+    if (mounted.current) onAdd(apps);
   };
 
   return (
@@ -410,52 +437,51 @@ export function AppStoreConnectAppPicker({
             ? '앱이 많아 일부만 가져왔어요. 목록에 없는 앱은 링크로 추가해 주세요'
             : null}
         </StatusText>
-        <div
-          ref={list}
-          tabIndex={-1}
-          className="max-h-[45dvh] overflow-y-auto rounded-md outline-none"
+        <PickList
+          heading={`넣을 앱을 골라 주세요(${remaining}개까지)`}
+          remaining={remaining}
+          full={chosen.length >= remaining}
         >
-          <RadioGroup
-            value={chosen}
-            onValueChange={setChosen}
-            aria-label="가져온 앱"
-            className="block"
-          >
-            <ItemGroup>
-              {items.map((app) => {
-                const disabled = addedIds.includes(app.appId);
-                const title = app.name ?? app.bundleId ?? '이름 없는 앱';
-                return (
-                  <Item key={app.appId}>
-                    <label
-                      className={
-                        disabled
-                          ? 'flex min-w-0 flex-1 items-center gap-3 py-1'
-                          : 'flex min-w-0 flex-1 cursor-pointer items-center gap-3 py-1'
+          {items.map((app) => (
+            <PickRow
+              key={app.appId}
+              title={app.name ?? app.bundleId ?? '이름 없는 앱'}
+              description={app.name && app.bundleId ? app.bundleId : undefined}
+              checked={chosen.includes(app.appId)}
+              added={addedIds.includes(app.appId)}
+              full={chosen.length >= remaining}
+              onCheckedChange={(checked) =>
+                setChosen(
+                  checked
+                    ? [...chosen, app.appId]
+                    : chosen.filter((id) => id !== app.appId),
+                )
+              }
+            >
+              {!app.name && (
+                <div className="flex flex-col gap-1.5">
+                  {/* 묶음 목록의 회색 면 위라 입력 칸은 바탕색으로 둔다 */}
+                  <InputGroup className="bg-background">
+                    <InputGroupInput
+                      value={names[app.appId] ?? ''}
+                      onChange={(event) =>
+                        setNames({ ...names, [app.appId]: event.target.value })
                       }
-                    >
-                      <AppIcon
-                        app={{
-                          name: app.name ?? app.bundleId,
-                          iconUrl: null,
-                        }}
-                      />
-                      <ItemContent>
-                        <ItemTitle>{title}</ItemTitle>
-                        {(disabled || (app.name && app.bundleId)) && (
-                          <ItemDescription>
-                            {disabled ? '이미 넣었어요' : app.bundleId}
-                          </ItemDescription>
-                        )}
-                      </ItemContent>
-                      <RadioGroupItem value={app.appId} disabled={disabled} />
-                    </label>
-                  </Item>
-                );
-              })}
-            </ItemGroup>
-          </RadioGroup>
-        </div>
+                      maxLength={200}
+                      required
+                      autoComplete="off"
+                      placeholder="앱 이름"
+                      aria-label={`${app.bundleId ?? '이름 없는 앱'} 앱 이름`}
+                    />
+                  </InputGroup>
+                  <Text variant="caption" tone="muted" className="px-1">
+                    App Store Connect에 이름이 없는 앱은 이름을 넣어 주세요
+                  </Text>
+                </div>
+              )}
+            </PickRow>
+          ))}
+        </PickList>
         <Text variant="caption" tone="muted" className="px-1">
           App Store Connect에서 접근할 수 있는 앱이에요 · 초대받은 앱도 포함돼요
         </Text>
@@ -465,10 +491,12 @@ export function AppStoreConnectAppPicker({
           type="submit"
           size="lg"
           block
-          disabled={!chosen || pending}
+          disabled={
+            pending || picked.length === 0 || picked.some(({ name }) => !name)
+          }
           aria-busy={pending || undefined}
         >
-          고르기
+          {picked.length > 0 ? `${picked.length}개 추가` : '추가'}
         </Button>
         <Button type="button" variant="plain" block onClick={onBack}>
           링크로 추가하기
