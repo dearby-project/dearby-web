@@ -15,7 +15,13 @@ export type PopupCode = {
   redirectUri: string;
 };
 
-type Message = { state: string; code: string | null; error: string | null };
+type Message = {
+  state: string;
+  code: string | null;
+  error: string | null;
+  /** GitHub App 설치 화면에서 돌아왔으면 setup_action(install · update · request) */
+  setup: string | null;
+};
 /** 인가의 답이 아닌 알림(GitHub App 설치를 마친 탭이 폼이 열린 탭에 알린다) */
 type Notice = { notice: string };
 
@@ -77,6 +83,70 @@ export async function authorizeInPopup({
   });
 }
 
+/** 설치 팝업의 결과: 바로 쓸 code(PKCE 없음), 설치는 끝났지만 쓸 code가 없음(installed), 조직 소유자에게 요청만 감(requested) */
+export type InstallResult =
+  { code: string; redirectUri: string } | 'installed' | 'requested';
+
+/**
+ * GitHub App 설치 화면을 새 창에 열고 끝나기를 기다린다(#95). 누른 순간에 불러야 팝업 차단에 걸리지 않는다.
+ * 설치 주소에 무작위 state를 싣고, 설치 뒤 인가를 거쳐 돌아온 콜백의 state가 이것과 같을 때만 그 code를 돌려준다.
+ * GitHub가 state를 돌려주지 않거나(콜백 페이지가 notices의 알림을 보낸다) 다른 state로 돌아온 설치는 code를 버리고 installed다
+ * (조직 소유자에게 요청만 갔으면 requested).
+ * 창을 열지 못하면 오류, signal로 그만두면 null이다
+ */
+export function installInPopup({
+  installUrl,
+  callbackPath,
+  notices,
+  signal,
+}: {
+  installUrl: string;
+  callbackPath: string;
+  /** state 없이 돌아온 설치를 콜백 페이지가 알리는 이름 */
+  notices: { installed: string; requested: string };
+  signal: AbortSignal;
+}): Promise<InstallResult | null> {
+  const popup = window.open('', '_blank', 'popup,width=1020,height=720');
+  if (!popup) return Promise.reject(new Error('팝업을 열지 못함'));
+  const state = STATE_PREFIX + randomToken(16);
+  const url = new URL(installUrl);
+  url.searchParams.set('state', state);
+  const redirectUri = location.origin + callbackPath;
+
+  return new Promise((resolve) => {
+    const channel = new BroadcastChannel(CHANNEL);
+    const finish = (result: InstallResult | null) => {
+      channel.close();
+      signal.removeEventListener('abort', abort);
+      resolve(result);
+    };
+    const abort = () => {
+      popup.close();
+      finish(null);
+    };
+    channel.onmessage = ({ data }: MessageEvent<Message | Notice>) => {
+      if ('notice' in data) {
+        if (data.notice === notices.installed) finish('installed');
+        if (data.notice === notices.requested) finish('requested');
+        return;
+      }
+      if (data.state === state) {
+        // GitHub가 setup_action 없이 돌려보내도 우리 state면 그 code를 쓴다
+        if (data.setup === 'request') return finish('requested');
+        return finish(
+          data.code ? { code: data.code, redirectUri } : 'installed',
+        );
+      }
+      // 다른 state로 돌아온 설치는 code를 버린다. 인가 팝업(같은 채널)의 답은 setup이 없어 넘긴다
+      if (data.setup)
+        finish(data.setup === 'request' ? 'requested' : 'installed');
+    };
+    signal.addEventListener('abort', abort);
+    if (signal.aborted) return abort();
+    popup.location.href = url.href;
+  });
+}
+
 /** 팝업으로 받는 인가(GitHub 연결 · GitHub App)가 돌아오는 이 웹의 주소. 화면 이동으로 하는 GitHub 연결도 같은 주소를 쓴다 */
 export const GITHUB_CALLBACK_PATH = '/auth/github/callback';
 
@@ -98,11 +168,17 @@ export const isPopupReturn = () =>
 export function relayPopupReturn(): boolean {
   if (!isPopupReturn()) return false;
   const query = new URLSearchParams(location.search);
+  // 창이 닫히지 않아도(브라우저가 막음) code가 주소 · 방문 기록에 남지 않게 먼저 지운다.
+  // state는 남겨 이 창이 팝업의 답이라는 판정(isPopupReturn, 세션 refresh 건너뛰기)이 그대로이게 한다
+  const kept = new URLSearchParams(query);
+  kept.delete('code');
+  history.replaceState(null, '', `${location.pathname}?${kept}`);
   const channel = new BroadcastChannel(CHANNEL);
   channel.postMessage({
     state: query.get('state')!,
     code: query.get('code'),
     error: query.get('error'),
+    setup: query.get('setup_action'),
   } satisfies Message);
   channel.close();
   window.close();

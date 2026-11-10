@@ -10,9 +10,12 @@ export const GOOGLE_PLAY_SCOPE =
 export const GITHUB_APP_CLIENT_ID =
   process.env.NEXT_PUBLIC_GITHUB_APP_CLIENT_ID ?? '';
 export const GITHUB_APP_NAME = process.env.NEXT_PUBLIC_GITHUB_APP_NAME ?? '';
+/** 설치 주소. 팝업으로 열 때는 state를 붙인다 */
+export const GITHUB_APP_INSTALL_URL = `https://github.com/apps/${encodeURIComponent(GITHUB_APP_NAME)}/installations/new`;
 
-/** GitHub App 설치를 마친 탭(콜백 페이지)이 폼이 열린 탭에 보내는 알림의 이름 */
+/** GitHub App 설치를 마친 탭(콜백 페이지)이 폼이 열린 탭에 보내는 알림의 이름. 조직 소유자에게 요청만 간 설치는 REQUESTED */
 export const GITHUB_APP_INSTALLED = 'github-app-installed';
+export const GITHUB_APP_REQUESTED = 'github-app-requested';
 
 /** 관련 앱·저장소는 프로젝트마다 10개까지(서버 규칙) */
 export const MAX_ITEMS = 10;
