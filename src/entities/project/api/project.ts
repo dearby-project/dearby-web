@@ -1,9 +1,21 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { authorizedFetch, useSession } from '@/entities/session';
-import type { Project, ProjectBody, RelatedApp } from '../model/types';
+import type {
+  AuthorizationCode,
+  GitHubRepository,
+  PlayApp,
+  Project,
+  ProjectBody,
+  RelatedApp,
+} from '../model/types';
 
 // 프로젝트는 로그인한 사용자마다 따로 둔다(다른 계정으로 다시 로그인하면 새로 불러온다)
 const useUserId = () => useSession((state) => state.user?.id ?? null);
@@ -87,5 +99,61 @@ export function useRelatedAppPreview(url: string) {
       ),
     enabled: url !== '' && settled === url,
     retry: false,
+  });
+}
+
+/**
+ * Play Console의 내 앱 불러오기(POST /v1/related-apps/google-play). code는 구글 인가 code(한 번만 쓴다),
+ * redirectUri는 팝업을 연 페이지의 origin이다. 서버는 구글 토큰을 저장하지 않아 다시 불러오려면 인가부터 다시 받는다
+ */
+export function useImportPlayApps() {
+  return useMutation({
+    mutationFn: async (body: { code: string; redirectUri: string }) =>
+      (
+        await authorizedFetch<{ items: PlayApp[] }>(
+          '/v1/related-apps/google-play',
+          { method: 'POST', body },
+        )
+      ).items,
+  });
+}
+
+type GitHubRepositoryPage = {
+  items: GitHubRepository[];
+  nextPage: number | null;
+};
+
+/**
+ * 연결한 GitHub 계정의 공개 저장소(GET /v1/social-links/github/repositories?page=), 최근에 push한 순서로 한 쪽에 100개.
+ * 저장하지 않는 목록이라 시트를 열 때마다 새로 받고(gcTime 0), 호출 횟수 제한이 있어 스스로 다시 시도하지 않는다
+ */
+export function useGitHubRepositories(enabled: boolean) {
+  const userId = useUserId();
+  return useInfiniteQuery({
+    queryKey: ['github-repositories', userId],
+    queryFn: ({ pageParam }) =>
+      authorizedFetch<GitHubRepositoryPage>(
+        `/v1/social-links/github/repositories?page=${pageParam}`,
+      ),
+    initialPageParam: 1,
+    getNextPageParam: (last) => last.nextPage,
+    enabled: enabled && userId !== null,
+    retry: false,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/**
+ * 사용자가 Dearby GitHub App에 내어 준 저장소(비공개·조직 포함, POST /v1/social-links/github/repositories).
+ * code는 한 번만 쓸 수 있어 쪽을 나누지 않고 한 번에 모두 온다. 서버가 상한이나 기한에 걸려 일부만 읽었으면 truncated가 true다
+ */
+export function useImportGitHubRepositories() {
+  return useMutation({
+    mutationFn: (body: AuthorizationCode) =>
+      authorizedFetch<{ items: GitHubRepository[]; truncated?: boolean }>(
+        '/v1/social-links/github/repositories',
+        { method: 'POST', body },
+      ),
   });
 }
