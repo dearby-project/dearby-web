@@ -1,0 +1,251 @@
+'use client';
+
+import { Fragment, type ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  Badge,
+  Card,
+  CardTitle,
+  DateHeader,
+  Icon,
+  RowList,
+  Text,
+  type Activity,
+} from '@dearby/design-system';
+import {
+  bundlesOf,
+  dayKeyAt,
+  dayOf,
+  FeedRow,
+  feedRow,
+  flattenActivities,
+  groupByDay,
+  nowMinute,
+  prefetchActivity,
+  useProgramActivities,
+  type ActivitySummary,
+  type FeedStatus,
+} from '@/entities/activity';
+import { OrganizationLine } from '@/entities/organization';
+import { KindText, type Program } from '@/entities/program';
+import { cameFromApp, startNavigation, useNow } from '@/shared/lib';
+import {
+  CountsLine,
+  EntityHead,
+  LoadError,
+  LoadingRegion,
+  MoreButton,
+  ShareButton,
+} from '@/shared/ui';
+import { AppShell } from '@/widgets/app-shell';
+import { BundleSkeleton } from './skeletons';
+
+// 묶음 순서와 이름(시안 ⑤ ⑥). 지난 활동은 서버가 모집이 끝난 활동을 모두 이 묶음에 주므로 진행 중인 기수도 든다(서버 #99에서 결정 대기)
+const BUNDLES: { status: FeedStatus; title: string }[] = [
+  { status: 'OPEN', title: '모집 중' },
+  { status: 'UPCOMING', title: '모집 예정' },
+  { status: 'CLOSED', title: '지난 활동' },
+];
+const COUNT_KEY = {
+  OPEN: 'open',
+  UPCOMING: 'upcoming',
+  CLOSED: 'closed',
+} as const;
+
+/** 공식 사이트 줄: "공식 사이트 example.com". 새 창으로 열린다 */
+function WebsiteLink({ url }: { url: string }) {
+  let host = url;
+  try {
+    host = new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    // 주소 모양이 아니면 받은 글 그대로 보인다
+  }
+  return (
+    <Text as="p" variant="caption" className="mt-7">
+      <a
+        href={url}
+        target="_blank"
+        rel="noreferrer"
+        className="inline-flex items-center gap-1.5 font-semibold text-primary"
+      >
+        <Icon name="link" className="size-4" />
+        공식 사이트
+        <Text as="span" variant="caption" tone="muted" weight="regular">
+          {host}
+        </Text>
+        <span className="sr-only">, 새 창</span>
+      </a>
+    </Text>
+  );
+}
+
+/** 활동 묶음 카드: 제목, 날짜 소제목, 홈과 같은 행. 날짜가 없는 활동은 소제목 없이 끝에 온다 */
+function Bundle({
+  title,
+  status,
+  activities,
+  today,
+  onSelect,
+}: {
+  title: string;
+  status: FeedStatus;
+  activities: ActivitySummary[];
+  today: string;
+  onSelect: (row: Activity) => void;
+}) {
+  return (
+    <Card>
+      <CardTitle>{title}</CardTitle>
+      {groupByDay(activities, status).map((group, index) => (
+        // 쪽 사이 이동으로 같은 날짜가 떨어져 두 번 나올 수 있어 순서를 key에 더한다
+        <Fragment key={`${group.day}-${index}`}>
+          {group.day && (
+            <DateHeader date={dayOf(group.day)} today={dayOf(today)} />
+          )}
+          <RowList>
+            {group.items.map((activity) => (
+              <FeedRow
+                key={activity.id}
+                row={feedRow(activity, status, today)}
+                bundles={bundlesOf(activity)}
+                onSelect={onSelect}
+              />
+            ))}
+          </RowList>
+        </Fragment>
+      ))}
+    </Card>
+  );
+}
+
+/**
+ * 활동 세 묶음(모집 중 · 모집 예정 · 지난 활동). 서버가 모집 상태 차례로 이어 준 한 목록을 recruitmentStatus로 나누고
+ * 순서는 서버가 준 대로 둔다. 빈 묶음은 그리지 않는다. 받는 동안은 개수를 아는 묶음의 자리에 스켈레톤을 둔다
+ */
+function Activities({ program }: { program: Program }) {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const list = useProgramActivities(program.id);
+  const today = dayKeyAt(nowMinute(useNow()));
+  const open = (row: Activity) => {
+    const href = `/activities/${row.id}`;
+    prefetchActivity(queryClient, row.id);
+    startNavigation(href);
+    router.push(href);
+  };
+  if (list.isPending)
+    return (
+      <LoadingRegion loading>
+        <div className="flex flex-col gap-7">
+          {BUNDLES.filter(
+            ({ status }) => program.activityCounts[COUNT_KEY[status]] > 0,
+          ).map(({ status, title }) => (
+            <BundleSkeleton key={status} title={title} />
+          ))}
+        </div>
+      </LoadingRegion>
+    );
+  if (list.isError && !list.data)
+    return (
+      <LoadError
+        message="활동을 불러오지 못했어요"
+        onRetry={() => void list.refetch()}
+      />
+    );
+  const activities = flattenActivities(list.data);
+  return (
+    <div className="flex flex-col gap-7">
+      {BUNDLES.map(({ status, title }) => {
+        const items = activities.filter((a) => a.recruitmentStatus === status);
+        return (
+          items.length > 0 && (
+            <Bundle
+              key={status}
+              title={title}
+              status={status}
+              activities={items}
+              today={today}
+              onSelect={open}
+            />
+          )
+        );
+      })}
+      {list.hasNextPage && (
+        <div>
+          <MoreButton
+            label="활동 더 보기"
+            failedMessage="활동을 더 불러오지 못했어요"
+            fetching={list.isFetchingNextPage}
+            failed={list.isFetchNextPageError}
+            onMore={() => void list.fetchNextPage()}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * 프로그램 화면(시안 ⑤ ⑥, 흐름은 docs/flows/program.md): 머리(배너 · 로고 · 이름 · 조직 줄 · 종류 · 분야 · 개수 줄)와 활동 세 묶음.
+ * follow는 로고 줄 오른쪽 자리다. 팔로우 서버가 생기면(#107) 버튼을 넘긴다
+ */
+export function ProgramPage({
+  program,
+  follow,
+}: {
+  program: Program;
+  follow?: ReactNode;
+}) {
+  const router = useRouter();
+  const { organization, activityCounts: counts } = program;
+  return (
+    <AppShell
+      active="home"
+      title="프로그램"
+      back={{
+        // 홈이나 다른 화면에서 왔으면 보던 자리로, 주소로 바로 열었으면 홈으로
+        onClick: () => {
+          if (cameFromApp()) return router.back();
+          startNavigation('/');
+          router.push('/');
+        },
+      }}
+      actions={<ShareButton title={program.name} />}
+    >
+      <article>
+        <EntityHead
+          cover={program.cover?.url}
+          color={program.brandColor ?? organization.brandColor ?? undefined}
+          logo={program.logo?.url ?? organization.logoUrl ?? undefined}
+          initial={organization.initial}
+          title={program.name}
+          action={follow}
+        >
+          <OrganizationLine organization={organization} />
+          <KindText kind={program.kind} className="mt-1 text-caption" />
+          {program.tags.length > 0 && (
+            <ul aria-label="분야" className="mt-3 flex flex-wrap gap-1.5">
+              {program.tags.map((tag) => (
+                <li key={tag.id}>
+                  <Badge variant="mint">{tag.name}</Badge>
+                </li>
+              ))}
+            </ul>
+          )}
+          <CountsLine
+            items={[
+              { count: counts.open, label: '모집 중' },
+              { count: counts.upcoming, label: '모집 예정' },
+              { count: counts.closed, label: '지난 활동' },
+            ]}
+          />
+        </EntityHead>
+        <div className="mt-7">
+          <Activities program={program} />
+        </div>
+        {program.websiteUrl && <WebsiteLink url={program.websiteUrl} />}
+      </article>
+    </AppShell>
+  );
+}
