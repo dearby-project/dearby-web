@@ -13,7 +13,8 @@ import {
   EditProfileFormSkeleton,
 } from '@/features/edit-profile';
 import { EditProjectList } from '@/features/edit-project';
-import { LoadError, LoadingRegion } from '@/shared/ui';
+import { startNavigation } from '@/shared/lib';
+import { ConfirmDialog, LoadError, LoadingRegion } from '@/shared/ui';
 import { AppShell, focusScreenTitle } from '@/widgets/app-shell';
 
 const FORM_ID = 'edit-profile';
@@ -31,7 +32,8 @@ const SAVED_TOAST = 'profile-saved';
  * 되돌리기는 확인 없이 폼을 저장된 값으로 새로 그리고, 적용하기는 저장하고 이 화면에 머문다("저장했어요" 토스트). 적용하기는 보낸 값을
  * 새 기준으로 삼고 폼을 새로 그리지 않아, 입력 칸에서 Enter로 저장해도 초점과 키보드가 남는다. 막대의 두 버튼은 누르면 막대가 사라지기 전에
  * 초점을 화면 제목으로 옮긴다. 실패하면 폼 위 안내가 뜨고 막대는 남는다. 연락처 · 소셜 링크 · 링크 · 아래 프로젝트 묶음(시안 ㉙-u)은 시트로 바로 저장된다.
- * 불러오는 동안은 수정 폼 스켈레톤을 그린다
+ * 불러오는 동안은 수정 폼 스켈레톤을 그린다.
+ * 머리의 뒤로 가기는 앞 화면이 무엇이든 내 프로필로 간다(#80). 저장하지 않은 변경이 있으면 확인 대화상자로 한 번 묻고, 저장 중에는 누를 수 없다
  */
 export function ProfileEditPage() {
   const router = useRouter();
@@ -40,6 +42,11 @@ export function ProfileEditPage() {
   const missing = isProfileMissing(error);
   const [unsaved, setUnsaved] = useState(false);
   const [revision, setRevision] = useState(0);
+  const [leaving, setLeaving] = useState(false);
+  const leave = () => {
+    startNavigation('/profile');
+    router.push('/profile');
+  };
   // 막대를 그리는지. 바꾼 게 생기면 바로 그리고, 없어지면 내려가는 움직임이 끝난 뒤 뺀다(그때 내용 아래 여백도 원래대로).
   // 처음 들어왔을 때는 그리지 않는다
   const [bar, setBar] = useState(false);
@@ -67,6 +74,10 @@ export function ProfileEditPage() {
     <AppShell
       active="profile"
       title="프로필 수정"
+      back={{
+        onClick: () => (unsaved ? setLeaving(true) : leave()),
+        disabled: update.isPending,
+      }}
       floating={
         profile &&
         bar && (
@@ -141,6 +152,18 @@ export function ProfileEditPage() {
           )
         )}
       </LoadingRegion>
+      <ConfirmDialog
+        open={leaving}
+        onOpenChange={setLeaving}
+        title="프로필 수정 나가기"
+        message="저장하지 않은 내용이 사라져요"
+        action="저장하지 않고 나가기"
+        variant="destructive-fill"
+        onConfirm={() => {
+          setLeaving(false);
+          leave();
+        }}
+      />
     </AppShell>
   );
 }
