@@ -11,7 +11,7 @@ const github =
 
 /**
  * 연결해서 가져오기 버튼. provider="github"는 GitHub 마크가 붙는 흑백 버튼이고,
- * "google"은 구글 로고가 디자인 시스템에 없어 글자만 있는 흰 면(outline) 버튼이다. pending이면 누를 수 없고 화면 읽기에 진행 중으로 읽힌다
+ * "google" · "apple"은 그 로고가 디자인 시스템에 없어 글자만 있는 흰 면(outline) 버튼이다. pending이면 누를 수 없고 화면 읽기에 진행 중으로 읽힌다
  */
 export function ImportButton({
   provider,
@@ -20,7 +20,7 @@ export function ImportButton({
   disabled,
   ...props
 }: Omit<ComponentProps<typeof Button>, 'variant' | 'size' | 'icon'> & {
-  provider: 'github' | 'google';
+  provider: 'github' | 'google' | 'apple';
   pending?: boolean;
 }) {
   return (

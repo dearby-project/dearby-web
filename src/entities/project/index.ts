@@ -1,4 +1,6 @@
 export {
+  fetchRelatedAppPreview,
+  importAppStoreConnectApps,
   useDeleteProject,
   useGitHubRepositories,
   useImportGitHubRepositories,
@@ -17,6 +19,7 @@ export {
 } from './lib/label';
 export { isRepositoryName } from './lib/repository';
 export type {
+  AppStoreConnectApp,
   GitHubRepository,
   PlayApp,
   Project,

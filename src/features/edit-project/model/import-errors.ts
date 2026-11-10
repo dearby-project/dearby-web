@@ -2,9 +2,11 @@ import { ApiError } from '@/shared/api';
 import { isProviderOff, markProviderOff } from '@/shared/lib';
 
 // 가져오기 오류 안내(서버 code마다). 서버가 그 가져오기를 꺼 두었으면(503 PROVIDER_DISABLED) 그 탭에서는 버튼을 숨긴다.
+// app-store-connect는 서버 설정이 없어(키는 사용자가 가져온다) 숨기지 않는다.
 // github는 GitHub 연결과 공개 저장소 목록(같은 서버 설정이라 프로필 수정의 연결 버튼과 같은 기억을 쓴다), github-app은 비공개 · 조직 저장소 가져오기
 
-export type ImportSource = 'google-play' | 'github' | 'github-app';
+export type ImportSource =
+  'app-store-connect' | 'google-play' | 'github' | 'github-app';
 
 /** 서버가 꺼 두었다고 답한 적이 있는지. 브라우저에서만 부른다(시트 안) */
 export const isImportDisabled = (source: ImportSource) => isProviderOff(source);
@@ -18,6 +20,7 @@ export function rememberDisabled(source: ImportSource, error: unknown) {
 }
 
 const SOURCE_NAME: Record<ImportSource, string> = {
+  'app-store-connect': 'App Store Connect에서',
   'google-play': 'Play Console에서',
   github: 'GitHub에서',
   'github-app': '비공개 · 조직 저장소를',
@@ -26,6 +29,14 @@ const SOURCE_NAME: Record<ImportSource, string> = {
 const TOO_OFTEN = '너무 자주 가져왔어요. 잠시 뒤 다시 시도해 주세요';
 
 const MESSAGES: Record<string, string> = {
+  // App Store Connect 불러오기(dearby-server docs/api/project.md). 코드 이름이 바뀌면 여기만 고친다.
+  // INVALID는 서버가 확인 요청의 모양을 받지 않은 것(Apple을 부르지 않음)이고, 이 웹이 만드는 요청에서는 기기 시계가 어긋났을 때뿐이다.
+  // REJECTED는 Apple이 거절한 것
+  APP_STORE_CONNECT_TOKEN_INVALID:
+    '확인 요청이 받아들여지지 않았어요. 기기 시계가 맞는지 확인하고 다시 시도해 주세요',
+  APP_STORE_CONNECT_RATE_LIMITED: TOO_OFTEN,
+  APP_STORE_CONNECT_TOKEN_REJECTED:
+    'App Store Connect가 이 키를 받아 주지 않았어요. 키 파일과 키 ID, 팀 키라면 Issuer ID가 맞는지 확인해 주세요',
   GOOGLE_PLAY_CODE_INVALID: 'Google 확인이 만료됐어요. 다시 가져와 주세요',
   GOOGLE_PLAY_SCOPE_MISSING:
     'Play Console 앱 보기 권한을 허용해야 가져올 수 있어요. 다시 가져오며 권한을 허용해 주세요',

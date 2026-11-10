@@ -18,6 +18,7 @@ import {
   LINK_TYPE_LABEL,
   useImportPlayApps,
   useRelatedAppPreview,
+  type AppStoreConnectApp,
   type PlayApp,
   type RelatedApp,
 } from '@/entities/project';
@@ -25,19 +26,25 @@ import { ApiError, errorMessage } from '@/shared/api';
 import { loadGoogleAccounts, requestGoogleCode } from '@/shared/lib';
 import { AdaptiveSheetContent, LoadingRegion, StatusText } from '@/shared/ui';
 import { GOOGLE_CLIENT_ID, GOOGLE_PLAY_SCOPE, MAX_ITEMS } from '../config';
+import { isAppAdded } from '../lib/app-store-id';
 import {
   importErrorMessage,
   isImportDisabled,
   rememberDisabled,
 } from '../model/import-errors';
+import {
+  AppStoreConnectAppPicker,
+  AppStoreConnectKeyForm,
+} from './AppStoreConnectImport';
 import { ImportButton, ImportNotice } from './ImportButton';
 import { PickList, PickRow } from './PickList';
 
 /**
  * 관련 앱 추가 시트(시안 ㉙-u8의 링크로 추가): 링크를 넣으면 미리 보기로 이름·아이콘·개발자를 보이고 추가한다.
- * 찾지 못한 앱(Google Play·웹, App Store에서 못 찾은 앱)은 이름을 받는다. App Store Connect로 고르기는 2단계다.
- * 맨 위 "Play Console에서 가져오기"(#79)는 구글 동의 팝업으로 내 앱 목록을 받아 같은 시트에서 여러 개를 골라 넣는다.
- * added는 이미 넣은 앱의 주소(서버가 바꾼 모양)이고, 같은 앱이면 넣지 않는다. 관련 앱 상한(10개)까지만 고를 수 있다
+ * 찾지 못한 앱(Google Play·웹, App Store에서 못 찾은 앱)은 이름을 받는다.
+ * 맨 위 "App Store Connect에서 가져오기"(#89)는 같은 시트가 키 확인(시안 ㉙-u3) · 앱 고르기(㉙-u6)로 바뀌고 제목도 따라 바뀐다.
+ * "Play Console에서 가져오기"(#79)는 구글 동의 팝업으로 내 앱 목록을 받아 같은 시트에서 여러 개를 골라 넣는다.
+ * added는 이미 넣은 앱의 주소(서버가 바꾼 모양)이고, 같은 앱이면 넣지 않는다(App Store 주소끼리는 앱 번호로 견준다). 관련 앱 상한(10개)까지만 고를 수 있다
  */
 export function AppAddSheet({
   open,
@@ -50,33 +57,62 @@ export function AppAddSheet({
   added: string[];
   onAdd: (apps: RelatedApp[]) => void;
 }) {
-  // Play Console에서 가져온 목록. 있으면 링크 입력 대신 고르기를 그린다
-  const [playApps, setPlayApps] = useState<PlayApp[] | null>(null);
+  // 링크 입력 대신 그리는 것: Play Console에서 가져온 목록, App Store Connect 키 확인, 그 키로 받은 목록
+  const [view, setView] = useState<View>(null);
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
     setWasOpen(open);
-    if (open) setPlayApps(null);
+    if (open) setView(null);
   }
+  const back = () => setView(null);
   const add = (apps: RelatedApp[]) => {
     onAdd(apps);
     onOpenChange(false);
   };
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <AdaptiveSheetContent title="앱 추가">
-        {/* 닫으면 내용이 사라져 다시 열 때 빈 칸부터 시작한다 */}
-        {playApps ? (
+      <AdaptiveSheetContent
+        title={
+          view?.from === 'app-store-connect'
+            ? view.apps
+              ? '앱 고르기'
+              : 'App Store Connect로 확인'
+            : '앱 추가'
+        }
+      >
+        {/* 닫으면 내용이 사라져 다시 열 때 빈 칸부터 시작한다(고른 키도 함께 사라진다) */}
+        {view?.from === 'google-play' ? (
           <PlayAppPicker
-            items={playApps}
+            items={view.apps}
             added={added}
             onAdd={add}
-            onBack={() => setPlayApps(null)}
+            onBack={back}
           />
+        ) : view?.from === 'app-store-connect' ? (
+          view.apps ? (
+            <AppStoreConnectAppPicker
+              items={view.apps}
+              open={open}
+              truncated={view.truncated}
+              added={added}
+              onAdd={add}
+              onBack={back}
+            />
+          ) : (
+            <AppStoreConnectKeyForm
+              open={open}
+              onLoaded={(apps, truncated) =>
+                setView({ from: 'app-store-connect', apps, truncated })
+              }
+              onBack={back}
+            />
+          )
         ) : (
           <AppAddForm
             added={added}
             onAdd={(app) => add([app])}
-            onPlayApps={setPlayApps}
+            onAppStoreConnect={() => setView({ from: 'app-store-connect' })}
+            onPlayApps={(apps) => setView({ from: 'google-play', apps })}
           />
         )}
       </AdaptiveSheetContent>
@@ -84,13 +120,25 @@ export function AppAddSheet({
   );
 }
 
+type View =
+  | null
+  | { from: 'google-play'; apps: PlayApp[] }
+  | { from: 'app-store-connect'; apps?: undefined }
+  | {
+      from: 'app-store-connect';
+      apps: AppStoreConnectApp[];
+      truncated: boolean;
+    };
+
 function AppAddForm({
   added,
   onAdd,
+  onAppStoreConnect,
   onPlayApps,
 }: {
   added: string[];
   onAdd: (app: RelatedApp) => void;
+  onAppStoreConnect: () => void;
   onPlayApps: (apps: PlayApp[]) => void;
 }) {
   const [link, setLink] = useState('');
@@ -98,7 +146,7 @@ function AppAddForm({
   const url = link.trim();
   const preview = useRelatedAppPreview(url);
   const app = preview.data;
-  const duplicate = app !== undefined && added.includes(app.url);
+  const duplicate = app !== undefined && isAppAdded(added, app.url);
   const appName = app?.name ?? name.trim();
 
   const submit = (event: FormEvent) => {
@@ -108,7 +156,13 @@ function AppAddForm({
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4 pt-2">
-      <PlayImport onLoaded={onPlayApps} />
+      {/* 가져오기 버튼은 시안 ㉙-u8의 순서(App Store Connect · Google Play Console)로 맨 위에 둔다 */}
+      <div className="flex flex-col gap-2">
+        <ImportButton provider="apple" onClick={onAppStoreConnect}>
+          App Store Connect에서 가져오기
+        </ImportButton>
+        <PlayImport onLoaded={onPlayApps} />
+      </div>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="app-link" className="px-1">
           링크

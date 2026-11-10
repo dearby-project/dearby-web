@@ -9,6 +9,7 @@ import {
 } from '@tanstack/react-query';
 import { authorizedFetch, useSession } from '@/entities/session';
 import type {
+  AppStoreConnectApp,
   AuthorizationCode,
   GitHubRepository,
   PlayApp,
@@ -93,14 +94,27 @@ export function useRelatedAppPreview(url: string) {
   }, [url]);
   return useQuery({
     queryKey: ['related-apps', 'preview', url],
-    queryFn: () =>
-      authorizedFetch<RelatedApp>(
-        `/v1/related-apps/preview?url=${encodeURIComponent(url)}`,
-      ),
+    queryFn: () => fetchRelatedAppPreview(url),
     enabled: url !== '' && settled === url,
     retry: false,
   });
 }
+
+/** 미리 보기 한 번(위 훅과 같은 호출). 목록에서 고른 앱처럼 주소가 이미 정해졌을 때 쓴다 */
+export const fetchRelatedAppPreview = (url: string) =>
+  authorizedFetch<RelatedApp>(
+    `/v1/related-apps/preview?url=${encodeURIComponent(url)}`,
+  );
+
+/**
+ * App Store Connect의 내 앱 불러오기(POST /v1/related-apps/app-store-connect). token은 브라우저가 키 파일로 서명한 3분짜리 JWT다.
+ * 서버가 일부만 읽었으면 truncated가 true다. token이 쿼리 캐시(mutation의 variables)에 남지 않게 훅이 아니라 함수로 둔다
+ */
+export const importAppStoreConnectApps = (token: string) =>
+  authorizedFetch<{ items: AppStoreConnectApp[]; truncated?: boolean }>(
+    '/v1/related-apps/app-store-connect',
+    { method: 'POST', body: { token } },
+  );
 
 /**
  * Play Console의 내 앱 불러오기(POST /v1/related-apps/google-play). code는 구글 인가 code(한 번만 쓴다),
