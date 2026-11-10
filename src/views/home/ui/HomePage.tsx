@@ -212,7 +212,8 @@ export function HomePage() {
 /**
  * 홈의 한 칸. 좁은 화면에서는 그냥 흐르고, 넓은 화면에서는 칸 안에서 따로 스크롤한다.
  * 행의 고른 면과 누름 덧칠이 글 자리 밖 12까지 나가므로 칸을 좌우 12 넓히고 안쪽 여백으로 글 자리를 그대로 둔다(디자인 시스템 TwoPane.List와 같은 값).
- * 아래 여백은 떠 있는 탭 막대만큼(셸의 --content-bottom). 상세가 덮는 동안 목록은 그 자리에 남되 누를 수 없다(inert)
+ * 아래 여백은 떠 있는 탭 막대만큼(셸의 --content-bottom). 스크롤바 트랙도 탭 막대 자리(막대 64 + 위 12 + 막대 아래 위치)를 비운다(#91, 시안 .scr의 트랙 여백).
+ * 상세가 덮는 동안 목록은 그 자리에 남되 누를 수 없다(inert)
  */
 function Pane({
   detail,
@@ -225,7 +226,7 @@ function Pane({
     <div className="relative md:-mx-3 md:min-h-0 md:overflow-hidden">
       <div
         inert={detail !== null}
-        className="md:h-full md:overflow-y-auto md:px-3 md:pb-(--content-bottom)"
+        className="md:h-full md:overflow-y-auto md:px-3 md:pb-(--content-bottom) md:[&::-webkit-scrollbar-track]:mb-[calc(var(--bar-bottom)+76px)]"
       >
         {children}
       </div>

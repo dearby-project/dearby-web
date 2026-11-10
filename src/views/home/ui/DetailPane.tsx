@@ -55,8 +55,11 @@ export function DetailPane({
         if (event.key === 'Escape' && !event.defaultPrevented) onClose();
       }}
     >
-      {/* 다른 활동으로 바뀌면 스크롤 칸을 새로 그려 맨 위에서 시작하고 내용은 크로스페이드로 바뀐다 */}
-      <div key={activity.id} className="h-full overflow-y-auto px-3">
+      {/* 다른 활동으로 바뀌면 스크롤 칸을 새로 그려 맨 위에서 시작하고 내용은 크로스페이드로 바뀐다. 스크롤바 트랙은 바닥 CTA 자리(100)를 비운다(#91) */}
+      <div
+        key={activity.id}
+        className="h-full overflow-y-auto px-3 [&::-webkit-scrollbar-track]:mb-25"
+      >
         <div className="animate-in fade-in-0 duration-300">
           <ActivityDetail d={detailOf(activity, mine, NOW)} />
         </div>

@@ -18,3 +18,4 @@ export {
   usePendingNavigation,
 } from './pending-navigation';
 export { useDelayed } from './use-delayed';
+export { watchScrollbars } from './scrollbar-activity';
