@@ -58,11 +58,13 @@ export function AppleButton({
 
   useEffect(() => {
     if (!nonce) return;
-    const success = (event: Event) =>
-      signedIn(
-        (event as CustomEvent<{ data: AppleSignInData }>).detail.data,
-        nonce,
-      );
+    // 성공 자료는 문서 예시처럼 detail.data에 올 때도, detail에 바로 올 때도 있다(운영에서 뒤쪽을 확인, #77)
+    const success = (event: Event) => {
+      const detail = (
+        event as CustomEvent<AppleSignInData | { data: AppleSignInData }>
+      ).detail;
+      signedIn('data' in detail ? detail.data : detail, nonce);
+    };
     const failure = (event: Event) => {
       const error = (
         event as CustomEvent<{ error?: string | { error?: string } }>
