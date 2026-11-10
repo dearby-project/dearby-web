@@ -15,6 +15,7 @@ import { useOpenerFocus } from './opener-focus';
  * 한 번 더 묻는 대화상자(화면 폭과 관계없이 가운데, 2026-11-10 사용자 결정 "다이얼로그로 띄우는게 더 좋을 것 같은데"): 안내와 "취소" · 확인 버튼.
  * 브라우저 confirm 대신 쓴다. 안내의 \n은 줄을 바꾼다. 그만두기는 "취소" · Esc · 바깥 누르기이고 X 닫기는 두지 않는다.
  * 열릴 때 첫 초점은 "취소"다(덜 파괴적인 쪽, 앞에 두어 Radix가 고른다). error는 확인한 일이 실패했을 때의 안내.
+ * pending 동안에는 닫지 못한다("취소"는 누를 수 없고 Esc · 바깥 누르기도 무시): 요청은 이미 갔으니 성공 뒤처리와 실패 안내를 이 대화상자가 받는다.
  * 확인 버튼 색(variant)은 쓰는 쪽이 정한다(2026-11-10 사용자 결정 "지우기는 텍스트버튼 말고 채운 버튼이 좋을 것 같아": 대화상자에서는 빨강 채움으로 통일):
  * 지우기 · 끊기 · 해제 · 탈퇴 · 입력을 버리는 확인(저장하지 않고 닫기·연결)은 destructive-fill(빨강 채움), 되돌릴 수 있는 동작(로그아웃)은 default
  */
@@ -39,10 +40,13 @@ export function ConfirmDialog({
   pending?: boolean;
   error?: string;
 }) {
+  const change = (next: boolean) => {
+    if (next || !pending) onOpenChange(next);
+  };
   return (
     <SmallDialog
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={change}
       title={title}
       message={message}
     >
@@ -58,6 +62,7 @@ export function ConfirmDialog({
           variant="outline"
           size="lg"
           className="flex-1"
+          disabled={pending}
           onClick={() => onOpenChange(false)}
         >
           취소
