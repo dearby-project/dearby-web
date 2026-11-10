@@ -71,9 +71,10 @@ const DOCK = {
     width: `min(440px, ${PANE})`,
   },
 };
-// 가운데에서 한쪽 칸으로 미끄러져 간다(디자인 시스템 FloatingBar와 같은 0.3초 · ease-spring). 동작 줄이기면 바로 옮긴다
+// 가운데에서 한쪽 칸으로 미끄러져 간다(디자인 시스템 FloatingBar와 같은 0.3초 · ease-spring).
+// 동작 줄이기에서는 디자인 시스템 styles.css의 전역 규칙이 전환을 막아 바로 옮겨진다(여기서 따로 끄지 않는다)
 const DOCKED =
-  'md:inset-x-auto md:left-(--dock-left) md:w-(--dock-width) md:max-w-none md:-translate-x-1/2 md:transition-[left,width] md:duration-300 md:ease-spring motion-reduce:transition-none';
+  'md:inset-x-auto md:left-(--dock-left) md:w-(--dock-width) md:max-w-none md:-translate-x-1/2 md:transition-[left,width] md:duration-300 md:ease-spring';
 
 /**
  * 화면 제목(머리의 h1)으로 초점을 옮긴다. 누른 버튼이 곧 사라질 때(프로필 수정 막대의 적용하기 · 되돌리기, #65)
@@ -206,9 +207,10 @@ export function AppShell({
         </div>
       </main>
       <div
-        className={`fixed inset-x-[18px] bottom-(--bar-bottom) z-30 mx-auto flex max-w-[440px] flex-col gap-3 ${split ? DOCKED : ''}`}
+        // 다른 화면으로 가는 동안(pending)은 도착 화면의 것이라 두 칸 자리(split · dock)를 쓰지 않고 가운데에 둔다
+        className={`fixed inset-x-[18px] bottom-(--bar-bottom) z-30 mx-auto flex max-w-[440px] flex-col gap-3 ${split && !pending ? DOCKED : ''}`}
         style={
-          split
+          split && !pending
             ? ({
                 '--dock-left': DOCK[dock].left,
                 '--dock-width': DOCK[dock].width,

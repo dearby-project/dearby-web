@@ -106,6 +106,11 @@ export function HomePage() {
     setClosing(false);
     row?.focus({ preventScroll: true });
   };
+  // 닫기: 나가는 움직임이 끝나면 닫힌다. 동작 줄이기에서는 움직임이 없어(디자인 시스템의 전역 규칙) 끝났다는 알림도 오지 않으니 바로 닫는다
+  const close = () => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) closed();
+    else setClosing(true);
+  };
   // 상세가 뜨는 칸: 누른 행의 반대쪽
   const detailSide =
     selected && selection
@@ -120,7 +125,7 @@ export function HomePage() {
         activity={selected}
         mine={mine.find((m) => m.activityId === selected.id)}
         closing={closing}
-        onClose={() => setClosing(true)}
+        onClose={close}
         onClosed={closed}
       />
     ) : null;
@@ -138,11 +143,7 @@ export function HomePage() {
       }
       header={
         detailSide && (
-          <DetailClose
-            side={detailSide}
-            closing={closing}
-            onClose={() => setClosing(true)}
-          />
+          <DetailClose side={detailSide} closing={closing} onClose={close} />
         )
       }
       split

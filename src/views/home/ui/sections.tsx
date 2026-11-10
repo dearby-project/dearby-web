@@ -22,18 +22,16 @@ import {
   type MyActivity,
 } from '@/entities/activity';
 
-/** 홈 섹션(시안 .h2 · .sub2): 섹션 제목 22/700과 그 아래 보조 줄(정렬 기준). 꺾쇠는 그 목록의 전체 화면으로 가는 표시 */
+/** 홈 섹션(시안 .h2 · .sub2): 섹션 제목 22/700과 그 아래 보조 줄(정렬 기준). 시안의 제목 꺾쇠는 갈 곳(전체 화면)이 생길 때 둔다 */
 function Section({
   id,
   title,
   sub,
-  chevron,
   children,
 }: {
   id: string;
   title: string;
   sub?: string;
-  chevron?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -44,7 +42,6 @@ function Section({
         className="mb-2.5 flex items-center gap-1 [&_svg]:size-[17px] [&_svg]:text-muted-foreground"
       >
         {title}
-        {chevron && <Icon name="chevronRight" />}
       </Text>
       {sub && (
         <Text as="p" variant="caption" tone="muted" className="-mt-1.5 mb-1">
