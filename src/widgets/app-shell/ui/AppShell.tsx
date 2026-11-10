@@ -2,7 +2,15 @@
 
 import { createContext, useContext, useEffect, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { TabBar, TopBar, type NavKey } from '@dearby/design-system';
+import {
+  Button,
+  TabBar,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+  TopBar,
+  type NavKey,
+} from '@dearby/design-system';
 import {
   AuthAction,
   LoginModal,
@@ -63,6 +71,8 @@ export function focusScreenTitle() {
  * 요소의 scroll-margin은 Chrome이 textarea 초점에서 보지 않아 쓰지 않는다. 두 값은 셸이 있는 동안 :root에 둔다.
  * 명함·내 프로필은 로그인하지 않았으면 이동하지 않고 로그인 시트를 연다.
  * title은 화면 제목이고 홈만 글자 로고(Wordmark)를 넘긴다.
+ * back을 넘기면 제목 왼쪽에 뒤로 가기 아이콘 버튼(디자인 시스템 Button plain · icon-sm, 아이콘 back, 이름 "뒤로"는 툴팁)을 둔다(#80, 프로필 수정).
+ * 어디로 가는지와 묻는 일은 화면이 정하고(onClick), 다른 화면으로 가는 동안은 그리지 않는다. 버튼 안 여백만큼 왼쪽으로 당겨 화살표가 내용 왼쪽 줄에 가깝다.
  * 화면 머리 오른쪽 끝은 모든 화면에서 같은 고정 자리다(AuthAction: 로그인했으면 설정 · 알림, 아니면 로그인).
  * actions는 그 왼쪽의 화면 액션(수정)이고 사이에 구분선을 둔다(시안 ㉗-a). active가 없으면(다른 사람 프로필·알림) 고른 메뉴가 없다.
  * 화면 액션은 버튼 하나까지다. 둘 이상이면 버튼을 모두 빼고 ⋯ 버튼 하나의 드롭다운(디자인 시스템 DropdownMenu)에 넣는다(#52 사용자 결정, 아직 그런 화면 없음).
@@ -73,12 +83,14 @@ export function focusScreenTitle() {
 export function AppShell({
   active,
   title,
+  back,
   actions,
   floating,
   children,
 }: {
   active?: NavKey;
   title: ReactNode;
+  back?: { onClick: () => void; disabled?: boolean };
   actions?: ReactNode;
   floating?: ReactNode;
   children: ReactNode;
@@ -122,7 +134,27 @@ export function AppShell({
               <AuthAction />
             </div>
           }
-        />
+        >
+          {back && !pending && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  type="button"
+                  variant="plain"
+                  size="icon-sm"
+                  icon="back"
+                  aria-label="뒤로"
+                  className="-ml-3 mr-1"
+                  disabled={back.disabled}
+                  onClick={back.onClick}
+                />
+              </TooltipTrigger>
+              <TooltipContent>뒤로</TooltipContent>
+            </Tooltip>
+          )}
+          <TopBar.Title />
+          <TopBar.Actions />
+        </TopBar>
       </div>
       <main className="mx-auto flex w-full max-w-[680px] flex-1 flex-col px-6 pb-(--content-bottom)">
         {pending && <LoadingRegion loading>{pending.skeleton}</LoadingRegion>}
