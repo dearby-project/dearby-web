@@ -2,11 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  authorizedFetch,
-  isDeletedAccount,
-  useSession,
-} from '@/entities/session';
+import { authorizedFetch, useSession } from '@/entities/session';
 import { ApiError } from '@/shared/api';
 import { isHandleFormat } from '../lib/handle';
 import type { HandleProblem, MyProfile, ProfilePatch } from '../model/types';
@@ -14,9 +10,7 @@ import type { HandleProblem, MyProfile, ProfilePatch } from '../model/types';
 // 내 프로필은 로그인한 사용자마다 따로 둔다(다른 계정으로 다시 로그인하면 새로 불러온다)
 function useMyProfileKey() {
   const userId = useSession((state) =>
-    state.status === 'signedIn' && !isDeletedAccount(state.user)
-      ? (state.user?.id ?? null)
-      : null,
+    state.status === 'signedIn' ? (state.user?.id ?? null) : null,
   );
   return ['profile', 'me', userId] as const;
 }

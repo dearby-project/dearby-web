@@ -5,9 +5,8 @@ import { API_ORIGIN } from '@/shared/api';
 // 브라우저 자바스크립트는 refresh token을 보지 못하고, access token만 응답 본문으로 받아 메모리에 둔다.
 
 const REFRESH_COOKIE = 'dearby_refresh';
-// 이 세션을 연 로그인 제공자. 탈퇴 계정의 "복구하지 않기"가 그 연결만 끊는 데 쓴다(서버 #22).
-// 새로 고쳐도 알 수 있게 refresh token과 함께 두고 함께 지운다
-const PROVIDER_COOKIE = 'dearby_provider';
+// 전에 두던 쿠키(세션을 연 로그인 제공자, 탈퇴 복구용). 더 쓰지 않고, 이미 심어진 것을 로그아웃 때 지우려고 이름만 둔다
+const OLD_PROVIDER_COOKIE = 'dearby_provider';
 // 쿠키는 이 BFF 경로에만 실려 간다. 수명은 서버 refresh token(90일)과 같다
 const sessionCookie = {
   httpOnly: true,
@@ -49,12 +48,6 @@ export function refreshTokenOf(request: NextRequest) {
   return request.cookies.get(REFRESH_COOKIE)?.value;
 }
 
-/** 이 세션을 연 제공자. 쿠키가 없거나(이 쿠키를 두기 전의 로그인) 모르는 값이면 undefined */
-export function providerOf(request: NextRequest) {
-  const provider = request.cookies.get(PROVIDER_COOKIE)?.value;
-  return provider && PROVIDERS.has(provider) ? provider : undefined;
-}
-
 /** API 서버에 JSON POST. 닿지 못하면 null */
 export async function callApi(
   path: `/v1/${string}`,
@@ -83,24 +76,20 @@ export async function passThrough(upstream: Response) {
   });
 }
 
-/**
- * 로그인·refresh 성공(TokenPair): refresh token은 쿠키에 넣고 본문에서는 뺀다.
- * 세션을 연 제공자도 쿠키에 두고(수명을 refresh token과 맞춘다) 본문에 싣는다. 모르면 null
- */
-export async function sessionResponse(upstream: Response, provider?: string) {
+/** 로그인·refresh 성공(TokenPair): refresh token은 쿠키에 넣고 본문에서는 뺀다 */
+export async function sessionResponse(upstream: Response) {
   const { accessToken, refreshToken, user } =
     (await upstream.json()) as TokenPair;
   const response = NextResponse.json(
-    { accessToken, user, provider: provider ?? null },
+    { accessToken, user },
     { headers: { 'Cache-Control': 'no-store' } },
   );
   response.cookies.set(REFRESH_COOKIE, refreshToken, sessionCookie);
-  if (provider) response.cookies.set(PROVIDER_COOKIE, provider, sessionCookie);
   return response;
 }
 
 export function clearSessionCookies(response: NextResponse) {
-  for (const name of [REFRESH_COOKIE, PROVIDER_COOKIE])
+  for (const name of [REFRESH_COOKIE, OLD_PROVIDER_COOKIE])
     response.cookies.set(name, '', { ...sessionCookie, maxAge: 0 });
   return response;
 }

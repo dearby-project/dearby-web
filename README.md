@@ -99,18 +99,13 @@ src/
 - 애플 웹 방식(`apple-web`, 서버 콜백으로 돌아오는 흐름)은 Android 앱용이라 웹은 쓰지 않습니다.
 - 디스코드는 떠나기 전에 verifier · state와 돌아갈 화면을 `sessionStorage`(그 탭에만 남는다)에 두고, 콜백 페이지가 한 번 꺼내 씁니다. 로그인하면 떠났던 화면(메뉴에서 열었으면 가려던 화면)으로 갑니다.
 - 서버가 그 제공자를 꺼 두면(503 `PROVIDER_DISABLED`) 버튼을 숨깁니다. 클라이언트 id 환경 변수가 비어 있어도 숨깁니다.
-- 로그인 응답의 `roles`에 `DELETED`가 있으면(탈퇴하고 30일 안, 서버 로그인 API "탈퇴와 복구") 같은 시트가 제목 "계정 복구"로 바뀌어 복구할지 묻습니다(`RestoreOptions`, 시안에 없어 로그인 시트 모양을 따른다). 그동안 다른 API는 403이라 로그인하지 않은 것처럼 보입니다(화면 머리는 로그인 버튼, 로그인해야 하는 화면은 막힘).
-  - 복구하기(주 행동이라 청록 채움): `PATCH /v1/users/me {"deleted": false}` 뒤 BFF refresh로 원래 역할의 토큰을 받으면 로그인했을 때처럼 시트를 닫고 가려던 화면으로 갑니다. 닫히는 동안에는 복구 내용을 그대로 둡니다(로그인 버튼을 다시 그리지 않는다).
-  - 복구하지 않기(연결 해제라 빨강 글자): 이 세션을 연 제공자(아래 `dearby_provider`)의 연결만 `DELETE /v1/identities/{provider}`로 끊고(이미 끊겨 404여도) 로그아웃해 로그인 버튼으로 돌아갑니다. 같은 외부 계정으로 다시 로그인하면 새 계정이고, 남은 연결로 로그인하면 다시 이 시트가 뜹니다. 제공자를 모르면(이 쿠키를 두기 전의 로그인) 로그아웃만 둡니다.
-  - 409 `RESTORE_PERIOD_EXPIRED`(30일 지남) · `NO_SIGN_IN_METHOD`(연결이 모두 끊김)면 로그아웃하고 로그인 시트에 안내를 남깁니다(다시 로그인하면 새 계정).
-  - 시트가 닫힌 채 탈퇴 계정으로 로그인하면(홈의 One Tap, 디스코드 콜백) 시트를 엽니다. 새로 고침(첫 refresh)으로 탈퇴 상태를 되찾아도 한 번 엽니다(#48). 첫 refresh는 페이지를 열 때 한 번이라 닫으면 다시 띄우지 않고, 그 뒤에는 로그인 버튼을 누르면 이 시트가 보입니다.
 
 ### 구글 One Tap
 
 로그인하지 않았으면 홈(`/`)에서, 그리고 로그인 시트를 열 때 구글 One Tap(`google.accounts.id.prompt`)을 띄웁니다(`features/auth/model/google.ts`, `LoginModal`).
 
 - GIS `initialize`는 페이지에 하나라(다시 부르면 마지막 설정만 남는다) 버튼과 One Tap이 같은 설정 · 콜백 · nonce를 씁니다. nonce(10분, 한 번만)는 증표를 받으면 바로, 9분이 지나도 버리고, 쓸 곳(홈 · 시트)이 있으면 새로 받아 다시 `initialize`합니다. 그러면 버튼은 다시 그리고 One Tap은 다시 띄웁니다.
-- 받은 증표는 버튼이든 One Tap이든 같은 길로 로그인합니다. 로그인하면 시트를 닫고 가려던 화면으로 갑니다. 시트가 닫힌 홈에서 실패하거나 탈퇴 계정이면 시트를 열어 알립니다.
+- 받은 증표는 버튼이든 One Tap이든 같은 길로 로그인합니다. 로그인하면 시트를 닫고 가려던 화면으로 갑니다. 시트가 닫힌 홈에서 실패하면 시트를 열어 알립니다.
 - 자동 로그인(`auto_select`)은 끕니다. 그래서 로그아웃할 때 `disableAutoSelect`도 부르지 않습니다.
 - 닫으면 Google의 쿨다운을 따릅니다. FedCM이 아닐 때는 연달아 닫은 횟수에 따라 2시간 · 하루 · 일주일 · 4주 동안 띄우지 않고, FedCM(Chrome)은 브라우저가 기간을 정합니다. 구글로 로그인하면 풀리고, Chrome은 주소창의 자물쇠에서 권한을 재설정해 풀 수 있습니다.
 - Chrome은 One Tap을 FedCM으로 브라우저가 그립니다(위치 · 크기를 바꿀 수 없다). `use_fedcm_for_prompt`는 Google 문서에 deprecated · 무시로 적혀 있어 넣지 않습니다. 버튼은 지금처럼 FedCM 없는 팝업입니다(`use_fedcm_for_button`을 켜지 않음).
@@ -124,12 +119,12 @@ src/
 
 | 경로(모두 POST) | 하는 일 |
 | --- | --- |
-| `/api/auth/login/{google\|apple\|discord}` | 본문을 서버 `POST /v1/auth/{provider}`로 넘기고, 받은 refresh token과 제공자 이름은 쿠키에 넣은 뒤 `{accessToken, user, provider}`를 돌려준다 |
-| `/api/auth/refresh` | 쿠키의 refresh token으로 새 쌍을 받아 쿠키를 바꾸고, 제공자 쿠키 값을 `provider`로 함께 준다. 서버가 401이면 두 쿠키를 지우고, 서버 오류 · 연결 실패면 쿠키를 남긴다 |
-| `/api/auth/logout` | 서버의 refresh token을 무효로 하고 두 쿠키를 지운다 |
+| `/api/auth/login/{google\|apple\|discord}` | 본문을 서버 `POST /v1/auth/{provider}`로 넘기고, 받은 refresh token은 쿠키에 넣은 뒤 `{accessToken, user}`를 돌려준다 |
+| `/api/auth/refresh` | 쿠키의 refresh token으로 새 쌍을 받아 쿠키를 바꾼다. 서버가 401이면 쿠키를 지우고, 서버 오류 · 연결 실패면 쿠키를 남긴다 |
+| `/api/auth/logout` | 서버의 refresh token을 무효로 하고 쿠키를 지운다 |
 
 - 쿠키 `dearby_refresh`: httpOnly, SameSite=Lax, Path=`/api/auth`(이 경로에만 실린다), 90일(서버 refresh token 수명), 운영 빌드에서 Secure. 자바스크립트는 refresh token을 보지 못합니다.
-- 쿠키 `dearby_provider`: 이 세션을 연 로그인 제공자(apple · google · discord). 탈퇴 계정의 "복구하지 않기"가 끊을 연결이라, 새로 고쳐도 알 수 있게 `dearby_refresh`와 같은 속성 · 수명으로 두고 함께 지웁니다. 세션(`entities/session`)의 `provider`이고, 쿠키가 없으면(이 쿠키를 두기 전의 로그인) `null`입니다.
+- 쿠키 `dearby_provider`는 더 두지 않습니다(탈퇴 복구용이었다, #75). 이미 심어진 것은 로그아웃하거나 refresh가 401일 때 `dearby_refresh`와 함께 지웁니다.
 - access token(1분)은 메모리(Zustand, `entities/session`)에만 둡니다. 새로고침하면 사라지고, 처음 열 때 `/api/auth/refresh`로 다시 받습니다.
 - CSRF: 세 경로 모두 POST만 받고, `Origin`이 요청 받은 주소(`Host`, 프록시 뒤면 `X-Forwarded-Host`)와 다르면 403입니다.
 - refresh token은 쓸 때마다 바뀝니다. 같은 브라우저의 탭들이 같은 쿠키로 동시에 refresh하면 늦은 쪽이 401을 받고 쿠키를 지우므로, refresh · 로그인 · 로그아웃은 Web Locks(`navigator.locks`)로 탭 사이에서도 하나씩 돕니다.
@@ -142,10 +137,10 @@ src/
 | --- | --- | --- | --- |
 | 구글 | Google Cloud 콘솔 › API 및 서비스 › 사용자 인증 정보 › OAuth 클라이언트 ID(웹 애플리케이션) › 승인된 JavaScript 원본: `http://localhost`, `http://localhost:3000`, `https://<웹 도메인>`. 팝업 방식이라 리디렉션 URI는 쓰지 않는다 | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` = 그 웹 클라이언트 id | `GOOGLE_CLIENT_IDS`에 같은 id(iOS · Android id와 쉼표로 함께) |
 | 디스코드 | 개발자 포털 › 앱 › OAuth2 › Redirects: `http://localhost:3000/auth/discord/callback`, `https://<웹 도메인>/auth/discord/callback` | `NEXT_PUBLIC_DISCORD_CLIENT_ID` = Client ID | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `DISCORD_REDIRECT_URIS`(위 Redirects와 글자 그대로 같은 값, 앱 scheme과 쉼표로 함께) |
-| 애플 | Apple Developer › Identifiers › Services IDs › Sign in with Apple › Configure: Domains and Subdomains에 웹 도메인, Return URLs에 `https://<웹 도메인>/`(웹이 Apple JS에 넣는 redirectURI. https와 도메인만 되고 localhost · IP는 안 됨) | `NEXT_PUBLIC_APPLE_SERVICES_ID` = 그 Services ID | `APPLE_CLIENT_IDS`에 Services ID(웹에서 받은 identity token의 aud가 Services ID다. iOS 번들 ID와 쉼표로 함께), `APPLE_TEAM_ID` · `APPLE_KEY_ID` · `APPLE_PRIVATE_KEY_PATH`(.p8 키, 애플 토큰 보관 · 폐기용) |
+| 애플 | Apple Developer › Identifiers › Services IDs › Sign in with Apple › Configure: Domains and Subdomains에 웹 도메인, Return URLs에 `https://<웹 도메인>/`(웹이 Apple JS에 넣는 redirectURI. https와 도메인만 되고 localhost · IP는 안 됨) | `NEXT_PUBLIC_APPLE_SERVICES_ID` = 그 Services ID | `APPLE_CLIENT_IDS`에 Services ID(웹에서 받은 identity token의 aud가 Services ID다. iOS 번들 ID와 쉼표로 함께), `APPLE_REDIRECT_URIS`에 Return URLs와 같은 `https://<웹 도메인>/`, `APPLE_TEAM_ID` · `APPLE_KEY_ID` · `APPLE_PRIVATE_KEY_PATH`(.p8 키, 애플 토큰 보관 · 폐기용) |
 
 - 애플은 Return URL로 localhost를 받지 않아 로컬에서 실제 애플 로그인을 끝까지 하려면 https 터널(도메인)이 필요합니다.
-- 서버는 Services ID로 받은 code를 애플 토큰으로 바꿀 때 `redirect_uri`로 서버 콜백 주소(`APPLE_CALLBACK_URL`, Android 웹 방식용)를 보냅니다. 애플 문서는 처음 인가 요청에 보낸 `redirect_uri`와 같아야 한다고 해서, 웹 팝업에서 받은 code는 바꾸지 못할 수 있습니다. 그래도 로그인은 되지만 애플 refresh token이 저장되지 않아 연결 해제 · 계정 삭제 때 애플 토큰을 폐기하지 못합니다. 서버에서 웹 redirect URI로 바꾸는 길이 필요합니다.
+- 애플은 code를 애플 토큰으로 바꿀 때 처음 인가 요청과 같은 `redirect_uri`를 요구합니다. 그래서 로그인 · 연결 본문에 Apple JS `init`의 `redirectURI`와 같은 값(`appleRedirectUri()`, `https://<웹 도메인>/`)을 `redirectUri`로 함께 보내고(#68), 서버는 그 값이 `APPLE_REDIRECT_URIS`에 있으면 교환에 씁니다(서버 #44). 목록에 없으면 400이라 서버에 환경 변수를 먼저 넣은 뒤 이 웹을 배포합니다. 교환이 실패해도 로그인은 되지만 애플 refresh token이 저장되지 않아 연결 해제 · 계정 삭제 때 애플 토큰을 폐기하지 못합니다.
 - 구글 버튼이 출처를 확인할 수 있게 `Referrer-Policy`는 `strict-origin-when-cross-origin`(구글 권장, 브라우저 기본값)입니다.
 
 ## 프로필
@@ -166,7 +161,7 @@ src/
 - 소셜 링크는 서버가 사용자 이름만 주고 주소는 웹이 붙입니다(`entities/profile/lib/link.ts`). 수정 화면은 입력 칸 앞에 주소 앞부분(`linkedin.com/in/`)을 보이고 사용자 이름만 받습니다. Threads · TikTok은 주소의 사용자 이름 앞에 `@`가 붙어(`https://www.threads.com/@이름`, `https://www.tiktok.com/@이름`) 입력 칸 앞부분도 `threads.com/@` · `tiktok.com/@`입니다. 저장한 값에는 `@`가 없고, 입력에 앞 `@`를 붙여도 서버가 하나를 뗍니다. Facebook은 사용자 이름이 없는 계정이면 숫자 사용자 ID를 넣고 같은 꼴(`facebook.com/{ID}`)로 붙입니다. 앞부분이 있는 칸(Instagram 연락처 포함)에 그 서비스의 프로필 주소를 통째로 붙여 넣으면 사용자 이름만 남깁니다(`usernameFromUrl`): 스킴 · `www` · `m` · `mobile`, 쿼리, 끝 `/`, 앞 `@`를 떼고, 옛 주소 `twitter.com` · `threads.net`과 Facebook `profile.php?id=숫자`도 받습니다. 사용자 이름 뒤에 경로가 더 있는 주소(공유 링크 · 글 주소)는 그대로 두어 서버가 알립니다. Notion만 페이지 주소를 받습니다. GitHub는 사용자 이름을 입력받지 않고 아래 "GitHub 연결"로 넣습니다.
 - 고치기는 소셜 링크 · 링크 · 연락처를 배열 통째로 바꿉니다. 그래서 시트는 그 배열 하나만, 적용하기는 이름 · 직업 · 소개(와 공개)만 보내고(배열은 보내지 않는다), 본문은 `features/edit-profile/model/patch.ts`가 저장된 값에 바꿀 것만 얹어 만듭니다(바꾸지 않은 항목은 지금 공개 여부와 함께, 웹이 아직 모르는 종류도 남긴다). GitHub(소셜 링크)와 디스코드(연락처)는 연결해서 넣는 것이라 본문에서 늘 빼고 따로 부릅니다. 고치기는 모두 `useUpdateProfile` 하나로 차례대로(같은 scope) 보내고 본문은 보내는 순간의 캐시로 만들어, 시트 저장 직후 적용하기를 눌러도 앞의 것을 덮지 않습니다. 링크 시트는 연 때의 링크를 잡아 두고 보내는 순간 주소로 다시 찾아, 앞 지우기로 순서가 밀려도 다른 링크를 덮지 않고 이미 없으면 보내지 않습니다(본문 함수가 null). 값 한 칸을 넣는 시트(연락처 · 입력 종류 소셜 링크)는 `EntryForm` 하나로 그립니다. 링크 주소에 스킴이 없으면 `https://`를 붙여 보냅니다. 글자 수 · 줄 수는 서버가 보고 400의 안내 문장(detail)을 그대로 보입니다.
 - 불러오는 동안은 항목 스켈레톤을 모아 그립니다: 내 프로필은 `ProfileSummarySkeleton`(디자인 시스템 `ProfileHeaderSkeleton` · `SocialLinksSkeleton`과 `ContactListSkeleton`)과 `ProjectRowSkeleton` 세 줄, 프로필 수정은 `EditProfileFormSkeleton`. 로그인 상태를 되찾는 동안에도 로그인 게이트가 내용을 그려 같은 스켈레톤이 보입니다. 영역마다 `shared/ui`의 `LoadingRegion`이 aria-busy와 화면에 안 보이는 role="status" 글자 하나로 "불러오는 중"을 알립니다(디자인 시스템 README "컴포넌트". status는 비운 채로 그린 뒤 채운다). `/users/{핸들}`은 서버에서 그려 넣지 않습니다.
-- 처음 로그인 모달(`features/create-profile`의 `CreateProfileModal`, 앱 공급자에 하나): 프로필이 없으면 핸들 · 이름을 반응형 시트(좁으면 바텀시트, 넓으면 대화상자)로 받습니다. 로그인 직후(어느 로그인 수단이든 세션이 `signedOut` → `signedIn`, 탈퇴 계정을 복구한 직후도 같다)에는 로그인 시트가 닫힌 뒤(300ms, 시트 닫힘 150ms보다 길게) 열고, 프로필이 필요한 화면(내 프로필 · 프로필 수정 · 명함)에는 올 때마다 엽니다. 새로 고침으로 로그인 상태를 되찾은 것(`loading` → `signedIn`)은 로그인 직후가 아니라 이 화면들에서만 뜹니다. "나중에"나 바깥 누르기 · Esc(넓은 화면은 머리의 X)로 닫고, 만들면 닫고 있던 화면 그대로입니다. 로그아웃하거나 탈퇴 계정이면 닫습니다(탈퇴 안내는 로그인 시트). 프로필이 있는지는 로그인 직후와 그 화면들에서만 확인합니다.
+- 처음 로그인 모달(`features/create-profile`의 `CreateProfileModal`, 앱 공급자에 하나): 프로필이 없으면 핸들 · 이름을 반응형 시트(좁으면 바텀시트, 넓으면 대화상자)로 받습니다. 로그인 직후(어느 로그인 수단이든 세션이 `signedOut` → `signedIn`)에는 로그인 시트가 닫힌 뒤(300ms, 시트 닫힘 150ms보다 길게) 열고, 프로필이 필요한 화면(내 프로필 · 프로필 수정 · 명함)에는 올 때마다 엽니다. 새로 고침으로 로그인 상태를 되찾은 것(`loading` → `signedIn`)은 로그인 직후가 아니라 이 화면들에서만 뜹니다. "나중에"나 바깥 누르기 · Esc(넓은 화면은 머리의 X)로 닫고, 만들면 닫고 있던 화면 그대로입니다. 로그아웃하면 닫습니다. 프로필이 있는지는 로그인 직후와 그 화면들에서만 확인합니다.
 - 핸들은 웹이 형식(영문 소문자 · 숫자 · 밑줄 · 마침표 3~20자)을 먼저 보고, 맞을 때만 입력이 0.3초 멈추면 사용 가능 확인을 부릅니다. 입력은 소문자로 바꿔 둡니다.
 - `/users/{핸들}`은 서버 컴포넌트가 불러 링크 미리 보기용 제목(이름 (@핸들)) · 설명(공개된 직업 · 소개)을 넣습니다. 핸들 형식이 아니면 부르지 않고 404입니다. 핸들은 소문자로 저장되므로 대문자가 섞인 주소(`/users/Doyun`)는 소문자 주소로 영구 리다이렉트(308)합니다(소문자로 바꿔 핸들 형식일 때만). 없는 핸들도 상태 404로 나가게 `loading.tsx`를 두지 않습니다(스트리밍이 먼저 시작되면 200이 된다). 페이지에서 `notFound()`를 던지면 Next 16.4는 404 화면을 서버 HTML에 넣지 않고 하이드레이션 뒤 그립니다(상태 404 · `noindex`는 그대로).
 - `/users/{핸들}`은 검색 엔진 수집에서 뺍니다(`<meta name="robots" content="noindex, nofollow">`). 공개로 켠 연락처가 검색에 남지 않게 하려는 것이고, 링크 미리 보기용 제목 · 설명 · og는 그대로 싣습니다(robots 메타는 검색 크롤러에 적용된다고 Google이 밝히고, Meta · 카카오 스크랩 문서는 robots 메타를 다루지 않는다). 링크는 거의 사용자가 넣은 주소라 nofollow도 붙입니다. 없는 핸들 · 오류 화면은 Next가 `noindex`를 넣습니다. robots.txt로 `/users`를 막으면 크롤러가 noindex를 읽지 못하므로 막지 않습니다.
@@ -234,7 +229,7 @@ src/
 - 들어가는 곳: 모든 화면 머리 오른쪽 끝의 설정 버튼(로그인했을 때, 위 "구조"의 웹 셸). 옆의 알림 버튼은 알림 목록 `/notifications`(시안 ㉗-g)로 가고, 아직 알림 종류가 없어 빈 상태(㉗-g2: 작은 종 원과 "아직 알림이 없어요" 한 줄)만 그립니다. CTA가 없는 화면이라 시안의 둘째 줄 설명은 두지 않습니다. 이 주소도 로그인해야 열립니다.
 - 줄은 디자인 시스템 `ListRow`입니다(청록 아이콘 · 이름 · 오른쪽 값 · 꺾쇠). 시트를 여는 줄(핸들 · 연결하기 · 프로필 만들기 · 로그아웃)은 `onClick`이고, 다른 화면으로 가는 줄(사진 · 이름 카드 · 계정 설정 · 알림 · 화면 모드 · 지원팀 문의하기)은 `asChild`로 링크 요소(Next `Link`, 메일은 `<a>`)를 받습니다(디자인 시스템 8ab9c99부터, 디자인 시스템 README "ListRow 링크 줄"). 메일처럼 앱 밖으로 나가면 꺾쇠 대신 ↗입니다.
 - 로그아웃은 확인 대화상자(`ConfirmDialog`, 되돌릴 수 있어 기본 색)로 한 번 묻고, 확인하면 홈으로 옮긴 뒤 설정 화면이 사라질 때 로그아웃합니다. 먼저 로그아웃하면 이 화면의 로그인 막기가 로그인 시트를 띄우기 때문입니다. 서버의 refresh token을 무효로 하는 것은 이 브라우저의 것뿐이라 다른 기기는 그대로입니다.
-- 계정 삭제(탈퇴, 시안 ㉗-c 맨 아래 빨강 줄. 로그아웃 줄처럼 가운데)는 확인 대화상자(`destructive-fill`)로 한 번 묻고 30일 안에 다시 로그인하면 복구할 수 있다는 것과, 탈퇴해도 지금 핸들은 2년 동안 다시 쓸 수 없다는 것(서버가 지운 프로필 행으로 쥐고 있다, #48)을 알립니다. 지우면(`DELETE /v1/users/me` 204) 로그아웃과 같이 홈으로 옮긴 뒤 이 화면이 사라질 때 로그아웃하고, 실패하면 시트에 안내합니다. 서버가 그 계정의 refresh token을 모두 지우므로 다른 기기도 다음 refresh에서 로그아웃됩니다. 복구는 위 "로그인"의 탈퇴 계정 시트입니다.
+- 계정 삭제(탈퇴, 시안 ㉗-c 맨 아래 빨강 줄. 로그아웃 줄처럼 가운데)는 확인 대화상자(`destructive-fill`)로 한 번 묻고 되돌릴 수 없다는 것(로그인 연결이 모두 끊기고 프로필 · 프로젝트는 바로 보이지 않으며 30일 뒤 지워진다, 2026-11-10 사용자 결정 #75)과, 탈퇴해도 지금 핸들은 2년 동안 다시 쓸 수 없다는 것(서버가 지운 프로필 행으로 쥐고 있다, #48)을 알립니다. 지우면(`DELETE /v1/users/me` 204) 로그아웃과 같이 홈으로 옮긴 뒤 이 화면이 사라질 때 로그아웃하고, 실패하면 대화상자에 안내합니다. 서버가 그 계정의 refresh token을 모두 지우므로 다른 기기도 다음 refresh에서 로그아웃됩니다. 탈퇴한 뒤 같은 외부 계정으로 로그인하면 새 계정입니다(복구 화면은 없다).
 - 버전은 서버 컴포넌트(`src/app/settings/page.tsx`)가 빌드할 때 `package.json`의 `version`을 읽어 넘깁니다(화면 코드에 `package.json`을 싣지 않으려는 것). 뒤에 배포 커밋을 `0.1.0 (abc1234)`처럼 붙이는데, Vercel이 빌드할 때 주는 `VERCEL_GIT_COMMIT_SHA`의 앞 7자리이고 없으면(로컬 빌드) 버전만 보입니다.
 - 불러오는 동안 사진 · 이름 카드, 핸들 줄, 연결된 로그인 세 줄을 스켈레톤으로 그리고 `LoadingRegion`이 "불러오는 중"을 알립니다.
 

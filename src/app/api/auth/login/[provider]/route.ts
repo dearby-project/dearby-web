@@ -26,7 +26,5 @@ export async function POST(
 
   const upstream = await callApi(`/v1/auth/${provider}`, credential);
   if (!upstream) return unreachable();
-  return upstream.ok
-    ? sessionResponse(upstream, provider)
-    : passThrough(upstream);
+  return upstream.ok ? sessionResponse(upstream) : passThrough(upstream);
 }
