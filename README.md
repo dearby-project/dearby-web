@@ -68,7 +68,7 @@ src/
 - 조각마다 `index.ts`로 바깥에 쓸 것만 내보냅니다. `package.json`의 `sideEffects`(CSS만)로 index가 다시 내보내는 모듈 가운데 쓰는 것만 실립니다(#50). 실리는 단위는 파일이라, 다른 화면이 그리는 스켈레톤은 화면 · 폼과 다른 파일(`ui/skeletons.tsx` 등)에 둡니다.
 - 부품 · 토큰 · 글꼴 · 다크 모드는 디자인 시스템 것을 그대로 씁니다. 웹에는 shadcn 부품(components.json)을 따로 두지 않습니다.
 - 디자인 시스템 컴포넌트는 서버 컴포넌트에서도 그릴 수 있지만, `TopBar.Title`처럼 점으로 꺼내는 부품은 `'use client'` 파일에서 조립합니다.
-- 웹 셸(`widgets/app-shell`, 2026-11-09 결정 #21): 사이드바 없이 모든 폭에서 화면 머리(`TopBar`)와 내용을 가운데 한 열(최대 680, 안쪽 좌우 24)로 두고, 탭 막대(디자인 시스템 `TabBar`)는 아래 가운데에 떠 있습니다. 막대는 시안 `.tabs` 값(아래 24 · 좌우 18 · 높이 64)이고 넓은 화면에서는 440까지만 넓힙니다(디자인 시스템 `FloatingBar` 폭). 스크롤은 페이지(문서) 전체가 하고(#27) 화면 머리는 위에 붙어 있습니다(sticky, 시안 상단 바의 배경: 라이트는 흰 .82 · blur 16, 다크는 흐림 없이 바탕색이 78%부터 투명해지는 그러데이션(#34)). 내용은 머리와 막대 뒤로 지나가고, 마지막 줄이 가리지 않게 아래 여백 120(시안 `.home`)을 둡니다. 초점 이동 · `scrollIntoView`로 올라온 요소가 머리 아래에 숨지 않게 `html`에 `scroll-padding-top: 76px`(`globals.css`)를 둡니다. 막대 아래 위치는 24와 iOS 아래 안전 영역 중 큰 값이고(`max(24px, env(safe-area-inset-bottom))`, `viewport-fit=cover`), 내용 아래 여백은 늘 막대 위로 32를 더 둡니다(#27). 페이지는 스크롤 · 폭 래퍼 없이 내용만 넘깁니다. 화면 머리 왼쪽은 화면 제목이고 홈만 글자 로고(디자인 시스템 `Wordmark`)입니다(#27). 하위 화면은 제목 왼쪽에 뒤로 가기 아이콘 버튼을 둘 수 있습니다(`AppShell`의 `back`: 디자인 시스템 `Button` plain · icon-sm와 `back` 아이콘, 이름 "뒤로"는 툴팁, 다른 화면으로 가는 동안은 그리지 않음). 지금은 프로필 수정만 씁니다(#80). 오른쪽 끝은 모든 화면에서 같은 고정 자리로(시안 ㉗-a), 로그인했으면 설정 · 알림(디자인 시스템 `GlassGroup`과 같은 유리 캡슐, 이름은 툴팁), 로그인하지 않았으면 로그인 버튼입니다(`features/auth`의 `AuthAction`). 화면 액션(수정)은 그 왼쪽이고 사이에 구분선을 둡니다. 화면 액션은 버튼 하나까지이고, 둘 이상이면 버튼을 모두 빼고 ⋯ 버튼 하나의 드롭다운(디자인 시스템 `DropdownMenu`)에 넣습니다(#52 사용자 결정, 아직 그런 화면은 없습니다). 프로필 수정의 저장은 머리가 아니라 바꾼 게 있을 때만 탭 막대 위 12에 막대와 같은 폭으로 올라오는 "변경 되돌리기" · "적용하기" 막대입니다(`AppShell`의 `floating`, 디스코드 설정의 저장 막대처럼, #65 사용자 결정). 막대가 있는 동안만 내용 아래 여백을 막대 높이와 간격(64 + 12)만큼 더 둡니다. 키보드로 아래쪽 칸에 초점이 가도 막대 뒤에 숨지 않게 문서(html)의 `scroll-padding-bottom`도 내용 아래 여백과 같은 값(`--content-bottom`, 셸이 `:root`에 둔다)입니다. 요소의 `scroll-margin`은 Chrome이 textarea 초점에서 보지 않아 쓰지 않습니다(#65). 로그아웃은 설정 안에만 있고 화면 머리에 다크 토글은 두지 않습니다(#39 사용자 결정).
+- 웹 셸(`widgets/app-shell`, 2026-11-09 결정 #21): 사이드바 없이 모든 폭에서 화면 머리(`TopBar`)와 내용을 가운데 한 열(최대 680, 안쪽 좌우 24)로 두고, 탭 막대(디자인 시스템 `TabBar`)는 아래 가운데에 떠 있습니다. 막대는 시안 `.tabs` 값(아래 24 · 좌우 18 · 높이 64)이고 넓은 화면에서는 440까지만 넓힙니다(디자인 시스템 `FloatingBar` 폭). 스크롤은 페이지(문서) 전체가 하고(#27) 화면 머리는 위에 붙어 있습니다(sticky, 시안 상단 바의 배경: 라이트는 흰 .82 · blur 16, 다크는 흐림 없이 바탕색이 78%부터 투명해지는 그러데이션(#34)). 내용은 머리와 막대 뒤로 지나가고, 마지막 줄이 가리지 않게 아래 여백 120(시안 `.home`)을 둡니다. 초점 이동 · `scrollIntoView`로 올라온 요소가 머리 아래에 숨지 않게 `html`에 `scroll-padding-top: 76px`(`globals.css`)를 둡니다. 막대 아래 위치는 24와 iOS 아래 안전 영역 중 큰 값이고(`max(24px, env(safe-area-inset-bottom))`, `viewport-fit=cover`), 내용 아래 여백은 늘 막대 위로 32를 더 둡니다(#27). 페이지는 스크롤 · 폭 래퍼 없이 내용만 넘깁니다. 화면 머리 왼쪽은 화면 제목이고 홈만 워드마크(디자인 시스템 `Wordmark`의 머리용 작은 판, 높이 22의 SVG 그림이고 화면 읽기 이름은 "dearby")입니다(#27, 새 로고 #81). 하위 화면은 제목 왼쪽에 뒤로 가기 아이콘 버튼을 둘 수 있습니다(`AppShell`의 `back`: 디자인 시스템 `Button` plain · icon-sm와 `back` 아이콘, 이름 "뒤로"는 툴팁, 다른 화면으로 가는 동안은 그리지 않음). 지금은 프로필 수정만 씁니다(#80). 오른쪽 끝은 모든 화면에서 같은 고정 자리로(시안 ㉗-a), 로그인했으면 설정 · 알림(디자인 시스템 `GlassGroup`과 같은 유리 캡슐, 이름은 툴팁), 로그인하지 않았으면 로그인 버튼입니다(`features/auth`의 `AuthAction`). 화면 액션(수정)은 그 왼쪽이고 사이에 구분선을 둡니다. 화면 액션은 버튼 하나까지이고, 둘 이상이면 버튼을 모두 빼고 ⋯ 버튼 하나의 드롭다운(디자인 시스템 `DropdownMenu`)에 넣습니다(#52 사용자 결정, 아직 그런 화면은 없습니다). 프로필 수정의 저장은 머리가 아니라 바꾼 게 있을 때만 탭 막대 위 12에 막대와 같은 폭으로 올라오는 "변경 되돌리기" · "적용하기" 막대입니다(`AppShell`의 `floating`, 디스코드 설정의 저장 막대처럼, #65 사용자 결정). 막대가 있는 동안만 내용 아래 여백을 막대 높이와 간격(64 + 12)만큼 더 둡니다. 키보드로 아래쪽 칸에 초점이 가도 막대 뒤에 숨지 않게 문서(html)의 `scroll-padding-bottom`도 내용 아래 여백과 같은 값(`--content-bottom`, 셸이 `:root`에 둔다)입니다. 요소의 `scroll-margin`은 Chrome이 textarea 초점에서 보지 않아 쓰지 않습니다(#65). 로그아웃은 설정 안에만 있고 화면 머리에 다크 토글은 두지 않습니다(#39 사용자 결정).
 - 메뉴 주소: 홈 `/`, 명함 `/cards/mine`, 내 프로필 `/profile`(웹 시안 "주소 규칙"). 발견은 아직 화면이 없어 눌러도 그대로입니다. 탭 막대는 링크가 아니라 `router.push`로 가서 Next가 스스로 미리 받지 않으므로, 셸이 그려질 때 메뉴 주소를 `router.prefetch`로 미리 받습니다(#50). 메뉴 주소는 모두 정적이고 사용자 데이터는 화면에서 따로 불러와, 로그인해야 하는 주소도 미리 받아 둡니다. 경로 전환용 `loading.tsx`는 두지 않습니다: 미리 받은 경로에서는 보일 틈이 없고, React가 대체 화면을 한 번 보이면 300ms까지 붙잡아 두어 미리 받지 않은 동적 경로(프로젝트 상세)는 오히려 늦어졌습니다(#50 측정). 불러오는 동안은 화면마다 자기 스켈레톤을 그립니다. 미리 받기 전에 눌러 0.1초 넘게 도착하지 않으면, 셸이 이전 화면을 숨기고 도착 화면의 제목 · 탭 · 스켈레톤을 그립니다(#50). 가는 중인 주소는 `shared/lib`의 `startNavigation`으로 남기고(탭은 `router.push` 직전, 링크는 `onNavigate`), 주소별 도착 화면은 `app/pending-screens.tsx`에 적습니다. 화면을 더하면 그 링크의 `onNavigate`와 이 표를 함께 고칩니다. 메뉴 밖 주소는 프로필 수정 `/profile/edit`, 다른 사람 프로필 `/users/{핸들}`(아래 "프로필"), 설정 `/settings` · 알림 `/notifications`(아래 "설정")입니다.
 
 ## 상태와 데이터
@@ -265,12 +265,28 @@ src/
 ```sh
 npm install github:fixabley/dearby-design-system#<커밋>
 cmp node_modules/@dearby/design-system/static/fonts/pretendard/LICENSE.txt public/licenses/Pretendard-LICENSE.txt
+cmp node_modules/@dearby/design-system/static/logo/symbol-icon-rounded.svg src/app/icon.svg
 ```
 
 1. 디자인 시스템 `main`에서 쓸 커밋을 고릅니다.
 2. 위 명령으로 package.json의 커밋과 package-lock.json을 함께 바꿉니다.
-3. `cmp`가 다르다고 하면 라이선스 파일을 다시 복사합니다.
+3. `cmp`가 다르다고 하면 라이선스 파일을 다시 복사합니다. 로고 쪽이 다르면 아래 "아이콘 파일"대로 다시 만듭니다.
 4. `npm run lint` · `npm run typecheck` · `npm run build`를 돌리고 화면을 확인한 뒤 함께 커밋합니다.
+
+### 아이콘 파일
+
+파비콘 · 앱 아이콘은 심벌 S2 그대로이고(#81 사용자 결정, 16px 전용 단순판 없음) 디자인 시스템 패키지의 원본 SVG(`static/logo/`)에서 만듭니다. `src/app`의 파일은 Next 파일 관례로 `<head>`에 링크가 저절로 들어갑니다.
+
+| 파일 | 주소 | 원본 |
+| --- | --- | --- |
+| `src/app/icon.svg` | `/icon.svg` | `symbol-icon-rounded.svg` 사본(둥근 사각) |
+| `src/app/favicon.ico` | `/favicon.ico` | 같은 그림 32px PNG를 담은 ICO. SVG 파비콘을 읽지 못하는 브라우저와 `/favicon.ico`를 바로 찾는 도구용 |
+| `src/app/apple-icon.png` | `/apple-icon.png` | `symbol-app-icon.svg` 180(모서리 없는 정사각, iOS가 모서리를 깎음) |
+| `public/icons/icon-192.png` · `icon-512.png` | 매니페스트 | `symbol-icon-rounded.svg` 192 · 512 |
+| `public/icons/icon-maskable-512.png` | 매니페스트(`maskable`) | `symbol-app-icon.svg` 512. 그림이 가운데 80% 원 안에 들어옵니다 |
+
+- 매니페스트(`src/app/manifest.ts`, 주소 `/manifest.webmanifest`): 이름 Dearby, `theme_color` · `background_color`는 디자인 시스템 라이트 바탕 `--background`(`#ffffff`)입니다. 매니페스트는 색을 하나만 받아 다크 값은 없습니다. `display`는 정하지 않았습니다(브라우저 기본, 설치형 앱으로 열지 않음).
+- 만드는 법: PNG는 macOS `sips`로 원본 SVG에서 바로 만듭니다(`sips -s format png -z 180 180 node_modules/@dearby/design-system/static/logo/symbol-app-icon.svg --out src/app/apple-icon.png`, 다른 크기도 같은 식). `favicon.ico`는 32px PNG 앞에 ICO 머리 22바이트(1장, 32×32, PNG 그대로)를 붙인 파일입니다.
 
 ## 예시 화면
 
