@@ -259,11 +259,11 @@ function ProjectForm({
           <div
             className={
               suggestion
-                ? 'flex items-center justify-between gap-3 px-3'
+                ? 'flex items-center justify-between gap-3 px-4'
                 : 'contents'
             }
           >
-            <StatusText>
+            <StatusText className="px-0">
               {!suggestion
                 ? null
                 : suggested

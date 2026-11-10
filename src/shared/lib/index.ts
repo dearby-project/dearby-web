@@ -2,6 +2,7 @@ export { loadGoogleAccounts, requestGoogleCode, type GoogleId } from './gis';
 export { isProviderOff, markProviderOff } from './disabled';
 export {
   authorizeInPopup,
+  GITHUB_CALLBACK_PATH,
   isPopupReturn,
   onPopupNotice,
   postPopupNotice,

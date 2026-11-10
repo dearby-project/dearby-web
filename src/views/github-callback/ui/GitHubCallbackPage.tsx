@@ -39,9 +39,11 @@ export function GitHubCallbackPage() {
       // 조직 멤버가 고르면 소유자에게 설치 요청만 간다(setup_action=request). 그때는 아직 가져올 것이 없어 알리지 않는다
       const requested = setup === 'request';
       if (!requested) postPopupNotice(GITHUB_APP_INSTALLED);
-      // 주소는 안내를 그릴 때 고친다(개발 모드가 effect를 두 번 돌려도 두 번째가 같은 주소를 본다)
+      // 쓰지 않는 code만 주소에서 지운다. setup_action · installation_id는 남겨 새로 고쳐도 같은 안내가 보이게 한다
       const timer = setTimeout(() => {
-        history.replaceState(null, '', location.pathname); // 쓰지 않는 code를 주소에서 지운다
+        const kept = new URLSearchParams(location.search);
+        kept.delete('code');
+        history.replaceState(null, '', `${location.pathname}?${kept}`);
         setInstalled(requested ? 'request' : 'install');
       }, 0);
       return () => clearTimeout(timer);

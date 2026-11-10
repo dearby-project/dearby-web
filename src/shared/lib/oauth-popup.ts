@@ -77,10 +77,19 @@ export async function authorizeInPopup({
   });
 }
 
-/** 지금 주소가 팝업으로 시작한 인가의 답인지(콜백 페이지). 이 창은 답을 넘기고 바로 닫히므로 세션 refresh를 보내지 않는다 */
+/** 팝업으로 받는 인가(GitHub 연결 · GitHub App)가 돌아오는 이 웹의 주소. 화면 이동으로 하는 GitHub 연결도 같은 주소를 쓴다 */
+export const GITHUB_CALLBACK_PATH = '/auth/github/callback';
+
+/**
+ * 지금 주소가 팝업으로 시작한 인가의 답인지: 콜백 경로이고 state가 팝업의 것일 때만.
+ * 이 창은 답을 넘기고 바로 닫히므로 세션 refresh를 보내지 않는다. 다른 화면에 같은 state가 붙어 들어온 것은 해당하지 않는다
+ */
 export const isPopupReturn = () =>
-  new URLSearchParams(location.search).get('state')?.startsWith(STATE_PREFIX) ??
-  false;
+  location.pathname === GITHUB_CALLBACK_PATH &&
+  (new URLSearchParams(location.search)
+    .get('state')
+    ?.startsWith(STATE_PREFIX) ??
+    false);
 
 /**
  * 콜백 페이지에서: 팝업으로 시작한 인가의 답이면 연 쪽에 넘기고 창을 닫는다.

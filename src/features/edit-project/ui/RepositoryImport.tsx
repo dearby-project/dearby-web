@@ -56,10 +56,12 @@ function PopupWait({
     // 기다리지 않을 때는 줄이 간격을 차지하지 않게 한다(알림 영역은 그대로 둔다)
     <div
       className={
-        waiting ? 'flex items-center justify-between gap-2' : 'contents'
+        waiting ? 'flex items-center justify-between gap-2 px-1' : 'contents'
       }
     >
-      <StatusText>{waiting ? 'GitHub 창에서 계속해 주세요' : null}</StatusText>
+      <StatusText className="px-0">
+        {waiting ? 'GitHub 창에서 계속해 주세요' : null}
+      </StatusText>
       {waiting && (
         <Button type="button" variant="plain" size="sm" onClick={onCancel}>
           그만두기
@@ -159,7 +161,7 @@ export function RepositoryPicker({
   const list = useGitHubRepositories(true);
   const more = useImportGitHubRepositories();
   const popup = useGitHubPopup();
-  // GitHub App으로 더 가져온 저장소(공개 목록에 없는 것만 보인다)
+  // GitHub App으로 더 가져온 저장소. 목록 맨 위에 두고, 공개 목록에 같은 이름이 있으면 그쪽을 뺀다
   const [granted, setGranted] = useState<GitHubRepository[] | null>(null);
   const [truncated, setTruncated] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);

@@ -342,11 +342,11 @@ function PlayImport({ onLoaded }: { onLoaded: (apps: PlayApp[]) => void }) {
           <div
             className={
               step === 'consent'
-                ? 'flex items-center justify-between gap-2'
+                ? 'flex items-center justify-between gap-2 px-1'
                 : 'contents'
             }
           >
-            <StatusText>
+            <StatusText className="px-0">
               {step === 'consent' ? 'Google 창에서 계속해 주세요' : null}
             </StatusText>
             {step === 'consent' && (
