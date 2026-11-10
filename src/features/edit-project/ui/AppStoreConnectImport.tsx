@@ -69,14 +69,14 @@ const NOTE: Record<KeyKind, string> = {
 
 const FILE_PROBLEM: Record<KeyFileProblem, string> = {
   'not-pem':
-    '키 파일이 아니에요. App Store Connect에서 받은 AuthKey_….p8 파일을 골라 주세요',
+    '키 파일이 아니에요. App Store Connect에서 받은 .p8 키 파일을 골라 주세요',
   'wrong-key':
     'App Store Connect 키로 읽을 수 없는 파일이에요. 다른 곳에서 만든 키가 아닌지 확인해 주세요',
 };
 
 /**
  * "App Store Connect로 확인"(시안 ㉙-u3 · ㉙-u3b, #89): 개별 키 | 팀 키를 고르고 .p8 파일을 고르면 브라우저 안에서 확인 요청(JWT)을 서명해
- * 서버에 보내고 내 앱 목록을 받는다. 파일을 고르면 키 ID 입력 칸에 파일 이름(AuthKey_<키 ID>.p8)에서 읽은 값을 채우고(이름을 바꾼 파일이면
+ * 서버에 보내고 내 앱 목록을 받는다. 파일을 고르면 키 ID 입력 칸에 파일 이름(개별 키 ApiKey_<키 ID>.p8, 팀 키 AuthKey_<키 ID>.p8)에서 읽은 값을 채우고(이름을 바꾼 파일이면
  * 고칠 수 있다), 못 읽으면 빈 칸으로 두고 알린다. 팀 키는 Issuer ID도 받는다.
  * 키는 꺼낼 수 없는 CryptoKey로만 이 폼의 상태에 있고(저장소 · 주소 · 로그에 두지 않는다) 시트를 닫으면 폼과 함께 사라진다.
  * 시트를 닫기 시작했거나 이 화면을 떠난 뒤에 온 답은 버린다. 확인하는 동안에는 키 종류를 바꿀 수 없다
@@ -308,7 +308,7 @@ const GUIDE: Record<KeyKind, string[]> = {
   individual: [
     '사용자 및 액세스에서 내 계정을 눌러요',
     '개별 API 키에서 키를 만들어요',
-    'API 키 다운로드로 AuthKey_<키 ID>.p8 파일을 받아요',
+    'API 키 다운로드로 ApiKey_<키 ID>.p8 파일을 받아요',
   ],
   team: [
     '팀 키는 팀 관리자만 만들 수 있어요. 관리자에게 받은 .p8 파일을 준비해요',
