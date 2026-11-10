@@ -1,12 +1,6 @@
 'use client';
 
-import {
-  useEffect,
-  useRef,
-  useState,
-  type ComponentProps,
-  type ReactNode,
-} from 'react';
+import { type ComponentProps, type ReactNode } from 'react';
 import {
   cn,
   DialogContent,
@@ -14,15 +8,15 @@ import {
   SheetHeader,
 } from '@dearby/design-system';
 import { useMediaQuery } from '../lib';
+import { useOpenerFocus } from './opener-focus';
 
 /**
  * 시트 내용(디자인 시스템 Sheet 뿌리 안에 둔다). 좁은 화면(768 미만)은 아래에서 올라오는 바텀시트(SheetContent),
  * 넓은 화면은 가운데 대화상자(DialogContent)다. Sheet와 Dialog는 같은 Radix Dialog 뿌리라 내용만 바꿔 끼우고,
- * 두 모양 모두 머리(왼쪽 제목·오른쪽 닫기)와 내용이 같다.
+ * 머리는 디자인 시스템 SheetHeader다(#69): 바텀시트는 보이는 닫기 없이(바깥 누르기 · Esc, 키보드 초점이 오면 "닫기" 글자가 보인다),
+ * 대화상자는 오른쪽 X 닫기. 내용은 두 모양이 같다.
  * size="large"는 긴 폼(프로젝트 만들기)용이다: 대화상자 폭을 480으로 넓히고, 내용이 화면보다 길면 머리 아래만 스크롤한다.
- * 닫히면 초점을 연 요소(연필 · 추가 줄 등)로 돌린다. Trigger 없이 열어 Radix가 돌아갈 곳을 모르기 때문이다. 연 요소는 내용이 열리며
- * 처음 그려질 때(OpenerCapture) 잡는다. 이 컴포넌트는 닫혀도 남는 시트가 있고, onOpenAutoFocus는 입력의 autoFocus가 먼저 초점을 가져가면
- * 불리지 않아 둘 다 쓸 수 없다. 연 요소가 사라졌으면(지움) 그대로 둔다
+ * 닫히면 초점을 연 요소로 돌린다(useOpenerFocus)
  */
 export function AdaptiveSheetContent({
   title,
@@ -37,20 +31,10 @@ export function AdaptiveSheetContent({
 }) {
   const wide = useMediaQuery('(min-width: 768px)');
   const large = size === 'large';
-  const opener = useRef<Element | null>(null);
-  const restoreFocus = (event: Event) => {
-    const element = opener.current;
-    if (!(element instanceof HTMLElement) || !element.isConnected) return;
-    event.preventDefault();
-    element.focus();
-  };
+  const { capture, restoreFocus } = useOpenerFocus();
   const content = (
     <>
-      <OpenerCapture
-        onCapture={(element) => {
-          opener.current = element;
-        }}
-      />
+      {capture}
       <SheetHeader title={title} />
       {large ? (
         // 스크롤 영역을 시트 좌우 여백까지 넓혀 입력 칸의 초점 테두리가 잘리지 않게 한다
@@ -87,15 +71,4 @@ export function AdaptiveSheetContent({
       {content}
     </SheetContent>
   );
-}
-
-/** 내용이 열리며 처음 그려질 때의 초점 요소(연 요소)를 잡는다. 입력의 autoFocus는 그 뒤 커밋에서 초점을 가져간다 */
-function OpenerCapture({
-  onCapture,
-}: {
-  onCapture: (element: Element | null) => void;
-}) {
-  const [opener] = useState(() => document.activeElement);
-  useEffect(() => onCapture(opener), [onCapture, opener]);
-  return null;
 }

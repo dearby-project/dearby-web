@@ -24,7 +24,7 @@ const signedInNow = () => useSession.getState().status === 'signedIn';
  * - 로그인 직후(어느 로그인 수단이든, signedOut → signedIn) 프로필이 없으면 로그인 시트가 닫힌 뒤 연다
  * - 프로필이 필요한 화면(PROFILE_REQUIRED)에 올 때마다 프로필이 없으면 연다. 새로 고침으로 로그인 상태를 되찾았을 때(loading → signedIn)는
  *   로그인 직후가 아니라서 이 화면들에서만 뜬다
- * - "나중에"나 닫기로 닫는다. 만들면 닫고 있던 화면 그대로다. 로그아웃하면 닫는다
+ * - "나중에"나 바깥 누르기 · Esc(넓은 화면은 머리의 X)로 닫는다. 만들면 닫고 있던 화면 그대로다. 로그아웃하면 닫는다
  */
 export function CreateProfileModal() {
   const pathname = usePathname();

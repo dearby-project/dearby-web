@@ -1,3 +1,4 @@
+import type { IconName } from '@dearby/design-system';
 import type { Contact, ContactType } from '../model/types';
 
 // 연락처 종류마다 이름(서버 docs/api/profile.md "연락처"). 응답에 오는 순서와 같다
@@ -16,6 +17,12 @@ export const ENTERED_CONTACTS = [
 ] as const satisfies ContactType[];
 
 export const contactLabel = (type: ContactType) => LABELS[type];
+
+/** 줄로 보이는 연락처(이메일 · 전화)의 아이콘. 프로필의 연락처 목록과 프로필 수정의 연락처 묶음이 함께 쓴다 */
+export const CONTACT_ICONS = {
+  email: 'mail',
+  phone: 'phone',
+} as const satisfies Partial<Record<ContactType, IconName>>;
 
 /** Instagram 입력 칸 앞에 보이는 주소 앞부분 */
 export const INSTAGRAM_PREFIX = 'instagram.com/';

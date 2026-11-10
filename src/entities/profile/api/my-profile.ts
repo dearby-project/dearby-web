@@ -46,7 +46,9 @@ export function useCreateProfile() {
 /**
  * 고치기(PATCH /v1/profiles/me). 프로필 수정의 적용하기 · 소셜 링크와 링크 시트 · 핸들 바꾸기가 함께 쓴다.
  * 본문을 함수로 주면 보내는 순간의 캐시(앞 고치기까지 반영된 내 프로필)로 만든다. 같은 scope라 차례대로 보내므로
- * 배열을 통째로 바꾸는 고치기끼리(시트 저장 직후 적용하기) 앞의 것을 덮지 않는다. 함수가 null을 주면(고칠 항목이 앞 고치기로 이미 없다) 보내지 않는다
+ * 배열을 통째로 바꾸는 고치기끼리(시트 저장 직후 적용하기) 앞의 것을 덮지 않는다. 함수가 null을 주면(고칠 항목이 앞 고치기로 이미 없다) 보내지 않는다.
+ * 캐시를 읽기 전과 응답을 넣기 전에 진행 중인 내 프로필 조회(창 초점 · 다시 연결)를 멈춘다: 늦게 온 옛 값이 캐시를 덮으면 다음 고치기가
+ * 옛 배열로 본문을 만들어 방금 넣은 항목을 지운다. 성공하면 응답을 넣은 뒤 진행 중이던 조회(다른 고치기의 invalidate 등)를 다시 건다
  */
 export function useUpdateProfile() {
   const queryKey = useMyProfileKey();
@@ -56,6 +58,7 @@ export function useUpdateProfile() {
     mutationFn: async (
       body: ProfilePatch | ((profile: MyProfile) => ProfilePatch | null),
     ) => {
+      await queryClient.cancelQueries({ queryKey });
       const latest = queryClient.getQueryData<MyProfile>(queryKey)!;
       const patch = typeof body === 'function' ? body(latest) : body;
       return patch
@@ -65,7 +68,12 @@ export function useUpdateProfile() {
           })
         : latest;
     },
-    onSuccess: (profile) => queryClient.setQueryData(queryKey, profile),
+    onSuccess: async (profile) => {
+      const fetching = queryClient.isFetching({ queryKey }) > 0;
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData(queryKey, profile);
+      if (fetching) void queryClient.invalidateQueries({ queryKey });
+    },
   });
 }
 

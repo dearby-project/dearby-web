@@ -1,6 +1,6 @@
 export { AdaptiveSheetContent } from './adaptive-sheet';
 export { ChangeActions } from './change-actions';
-export { ConfirmSheet } from './confirm-sheet';
+export { ConfirmDialog, NoticeDialog } from './confirm-dialog';
 export { LoadError } from './load-error';
 export { LoadingRegion } from './loading-region';
 export { MoonIcon } from './theme-icon';

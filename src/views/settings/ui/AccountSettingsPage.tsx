@@ -8,7 +8,7 @@ import { isProfileMissing, useMyProfile } from '@/entities/profile';
 import { deleteAccount, signOut } from '@/entities/session';
 import { HandleSheet } from '@/features/edit-profile';
 import { errorMessage } from '@/shared/api';
-import { ConfirmSheet, LoadError, LoadingRegion } from '@/shared/ui';
+import { ConfirmDialog, LoadError, LoadingRegion } from '@/shared/ui';
 import { AppShell } from '@/widgets/app-shell';
 import { LoginMethods } from './LoginMethods';
 import { HandleRowSkeleton } from './skeletons';
@@ -76,7 +76,7 @@ export function AccountSettingsPage() {
 }
 
 /**
- * 계정 삭제 줄(시안 ㉗-c .prow.del: 로그아웃 줄처럼 가운데, 빨강 글자)과 확인 시트(탈퇴라 빨강 채움).
+ * 계정 삭제 줄(시안 ㉗-c .prow.del: 로그아웃 줄처럼 가운데, 빨강 글자)과 확인 대화상자(탈퇴라 빨강 채움).
  * 안내는 되돌릴 수 없고 로그인 연결이 모두 끊기며 30일 뒤 지워진다는 것(2026-11-10 사용자 결정, #75)과, 탈퇴한 계정의 핸들을 2년 동안 다시 쓸 수 없다는 것(#48 사용자 결정).
  * 지우면 홈으로 옮기고 이 화면이 사라질 때 로그아웃한다. 먼저 로그아웃하면 이 화면의 로그인 막기가 로그인 시트를 띄운다(설정의 로그아웃과 같다)
  */
@@ -106,7 +106,7 @@ function DeleteAccountRow() {
           <ListRow.Title className="text-destructive" />
         </ListRow>
       </ListGroup>
-      <ConfirmSheet
+      <ConfirmDialog
         open={confirming}
         onOpenChange={close}
         title="계정 삭제"
