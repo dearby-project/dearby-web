@@ -67,7 +67,7 @@ export function ProjectSheet({
     setWasOpen(open);
     if (open) setRevision(0);
   }
-  // 저장하는 동안 닫으려다 묻는 시트가 뜬 채 저장이 끝나 닫혀도 다음에 열 때 묻지 않게 함께 내린다
+  // 저장하는 동안 닫으려다 묻는 대화상자가 뜬 채 저장이 끝나 닫혀도 다음에 열 때 묻지 않게 함께 내린다
   const close = () => {
     setConfirming(false);
     onOpenChange(false);

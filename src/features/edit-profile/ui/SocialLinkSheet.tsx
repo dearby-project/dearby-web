@@ -151,7 +151,7 @@ function KindChoice({
   onChoose: (kind: SocialKind) => void;
   listRef: RefObject<HTMLDivElement | null>;
 }) {
-  // 묻는 시트가 닫히는 동안에도 제목이 남게 고른 종류와 열림을 따로 둔다
+  // 묻는 대화상자가 닫히는 동안에도 제목이 남게 고른 종류와 열림을 따로 둔다
   const [leaving, setLeaving] = useState<'github' | 'discord'>('github');
   const [asking, setAsking] = useState(false);
   const connect = (kind: 'github' | 'discord') =>
@@ -236,7 +236,7 @@ function Connected({
   // 훅은 조건으로 부를 수 없어 둘 다 부르고 이 종류의 것만 쓴다
   const publicSave = kind === 'github' ? githubPublic : discordPublic;
   const pending = github.isPending || unlink.isPending;
-  // 유일한 로그인 수단(409)은 알림으로, 이미 끊김(404)은 닫기로 처리하니 시트에 적지 않는다
+  // 유일한 로그인 수단(409)은 알림으로, 이미 끊김(404)은 닫기로 처리하니 확인 대화상자에 적지 않는다
   const unlinkError =
     unlink.error && !isLast(unlink.error) && !isGone(unlink.error)
       ? unlink.error
