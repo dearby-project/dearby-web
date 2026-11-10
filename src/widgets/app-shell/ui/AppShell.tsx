@@ -23,6 +23,7 @@ import {
   SignInGate,
   useSignedInNavigate,
 } from '@/features/auth';
+import { InquiryModal, openInquiry } from '@/features/inquiry';
 import {
   clearNavigation,
   useDelayed,
@@ -228,7 +229,8 @@ export function AppShell({
           />
         </nav>
       </div>
-      <LoginModal />
+      <LoginModal onInquiry={openInquiry} />
+      <InquiryModal />
     </div>
   );
 }

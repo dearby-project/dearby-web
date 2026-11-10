@@ -14,14 +14,12 @@ import {
 import { isProfileMissing, useMyProfile } from '@/entities/profile';
 import { signOut } from '@/entities/session';
 import { openCreateProfile } from '@/features/create-profile';
+import { openInquiry } from '@/features/inquiry';
 import { THEME_MODE_LABEL, useThemeMode } from '@/features/theme-mode';
 import { startNavigation } from '@/shared/lib';
 import { ConfirmDialog, LoadError, LoadingRegion, MoonIcon } from '@/shared/ui';
 import { AppShell } from '@/widgets/app-shell';
 import { ProfileCardSkeleton } from './skeletons';
-
-/** 지원팀 문의 받는 주소(시안 ㉗-h 2026-11-05 결정) */
-const SUPPORT_EMAIL = 'fixabley@naver.com';
 
 /** 다른 화면으로 가는 줄의 꺾쇠 */
 const chevron = <Icon name="chevronRight" className="size-4" />;
@@ -34,7 +32,7 @@ const POLICIES = [
 ];
 
 /**
- * 설정(시안 ㉗-h, 로그인해야 열린다): 사진·이름 카드(프로필 수정) → 계정 설정 → 환경설정(알림·화면 모드) → 리소스(지원팀 문의하기)
+ * 설정(시안 ㉗-h, 로그인해야 열린다): 사진·이름 카드(프로필 수정) → 계정 설정 → 환경설정(알림·화면 모드) → 리소스(지원팀 문의하기: 문의 시트)
  * → 로그아웃(확인 대화상자) → 바닥 줄 버전과 약관 링크. 권한·스토어 리뷰는 앱 기능이라 웹에 두지 않는다(#39).
  * version은 package.json의 버전과 배포 커밋(있을 때, 서버에서 넘긴다)이다
  */
@@ -77,15 +75,11 @@ export function SettingsPage({ version }: { version: string }) {
           </ListRow>
         </ListGroup>
         <ListGroup title="리소스">
-          {/* 메일 쓰기는 앱 밖으로 나가 꺾쇠 대신 ↗ */}
           <ListRow
-            asChild
             icon="chat"
             title="지원팀 문의하기"
-            trailing={<Icon name="link" className="size-4" />}
-          >
-            <a href={`mailto:${SUPPORT_EMAIL}`} />
-          </ListRow>
+            onClick={() => openInquiry()}
+          />
         </ListGroup>
         <SignOutRow />
         <footer className="mt-5 flex flex-col items-center gap-1.5">

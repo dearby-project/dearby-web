@@ -10,14 +10,16 @@ import { LoginOptions } from './LoginOptions';
  */
 export function LoginSheet({
   onCloseAutoFocus,
+  onInquiry,
 }: {
   onCloseAutoFocus: ComponentProps<
     typeof AdaptiveSheetContent
   >['onCloseAutoFocus'];
+  onInquiry?: () => void;
 }) {
   return (
     <AdaptiveSheetContent title="로그인" onCloseAutoFocus={onCloseAutoFocus}>
-      <LoginOptions />
+      <LoginOptions onInquiry={onInquiry} />
     </AdaptiveSheetContent>
   );
 }
