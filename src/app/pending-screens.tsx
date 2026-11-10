@@ -1,6 +1,7 @@
 'use client';
 
 import { Wordmark } from '@dearby/design-system';
+import { ActivityDetailSkeleton } from '@/entities/activity';
 import { ProjectDetailSkeleton } from '@/entities/project';
 import { EditProfileFormSkeleton } from '@/features/edit-profile';
 import { ProfileContentSkeleton } from '@/views/profile';
@@ -8,7 +9,7 @@ import { AccountSettingsSkeleton, ProfileCardSkeleton } from '@/views/settings';
 import type { PendingScreen } from '@/widgets/app-shell';
 
 // 화면 안 이동으로 가는 화면(#50): 각 화면의 AppShell과 같은 제목 · 고른 탭, 불러오는 동안의 모양.
-// 불러올 데이터가 없는 화면(홈 · 명함 · 알림 · 설정의 알림 · 화면 모드)은 제목과 탭만 바꾼다
+// 홈은 목록마다 자기 스켈레톤을 그려 제목과 탭만 바꾸고, 불러올 데이터가 없는 화면(명함 · 알림 · 설정의 알림 · 화면 모드)도 같다
 const SCREENS: Record<string, PendingScreen> = {
   '/': { title: <Wordmark />, active: 'home' },
   '/cards/mine': { title: '명함', active: 'cards' },
@@ -47,8 +48,11 @@ const PROJECT: PendingScreen = {
   skeleton: <ProjectDetailSkeleton />,
 };
 
-// 활동 상세는 예시 데이터라 불러올 것이 없다(#83)
-const ACTIVITY: PendingScreen = { title: '활동', active: 'home' };
+const ACTIVITY: PendingScreen = {
+  title: '활동',
+  active: 'home',
+  skeleton: <ActivityDetailSkeleton />,
+};
 
 export const pendingScreenOf = (href: string): PendingScreen | null =>
   SCREENS[href] ??
