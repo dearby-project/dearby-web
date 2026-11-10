@@ -26,6 +26,7 @@ import { ApiError, errorMessage } from '@/shared/api';
 import { loadGoogleAccounts, requestGoogleCode } from '@/shared/lib';
 import { AdaptiveSheetContent, LoadingRegion, StatusText } from '@/shared/ui';
 import { GOOGLE_CLIENT_ID, GOOGLE_PLAY_SCOPE, MAX_ITEMS } from '../config';
+import { isAppAdded } from '../lib/app-store-id';
 import {
   importErrorMessage,
   isImportDisabled,
@@ -43,7 +44,7 @@ import { PickList, PickRow } from './PickList';
  * 찾지 못한 앱(Google Play·웹, App Store에서 못 찾은 앱)은 이름을 받는다.
  * 맨 위 "App Store Connect에서 가져오기"(#89)는 같은 시트가 키 확인(시안 ㉙-u3) · 앱 고르기(㉙-u6)로 바뀌고 제목도 따라 바뀐다.
  * "Play Console에서 가져오기"(#79)는 구글 동의 팝업으로 내 앱 목록을 받아 같은 시트에서 여러 개를 골라 넣는다.
- * added는 이미 넣은 앱의 주소(서버가 바꾼 모양)이고, 같은 앱이면 넣지 않는다. 관련 앱 상한(10개)까지만 고를 수 있다
+ * added는 이미 넣은 앱의 주소(서버가 바꾼 모양)이고, 같은 앱이면 넣지 않는다(App Store 주소끼리는 앱 번호로 견준다). 관련 앱 상한(10개)까지만 고를 수 있다
  */
 export function AppAddSheet({
   open,
@@ -91,6 +92,7 @@ export function AppAddSheet({
           view.apps ? (
             <AppStoreConnectAppPicker
               items={view.apps}
+              open={open}
               truncated={view.truncated}
               added={added}
               onAdd={add}
@@ -98,6 +100,7 @@ export function AppAddSheet({
             />
           ) : (
             <AppStoreConnectKeyForm
+              open={open}
               onLoaded={(apps, truncated) =>
                 setView({ from: 'app-store-connect', apps, truncated })
               }
@@ -143,7 +146,7 @@ function AppAddForm({
   const url = link.trim();
   const preview = useRelatedAppPreview(url);
   const app = preview.data;
-  const duplicate = app !== undefined && added.includes(app.url);
+  const duplicate = app !== undefined && isAppAdded(added, app.url);
   const appName = app?.name ?? name.trim();
 
   const submit = (event: FormEvent) => {

@@ -2,12 +2,13 @@
 // 글자는 어디에도 두지 않는다. 서버에는 서명한 JWT만 간다(dearby-server docs/api/project.md "App Store Connect에서 불러오기")
 
 /** 서버가 Apple에 보낼 수 있는 요청 하나로 좁힌다. 서버가 부르는 주소와 글자 그대로 같아야 Apple이 받는다 */
-export const APP_STORE_CONNECT_SCOPE = [
+const APP_STORE_CONNECT_SCOPE = [
   'GET /v1/apps?limit=200&fields[apps]=name,bundleId',
 ];
 const AUDIENCE = 'appstoreconnect-v1';
-/** 한 번 확인하고 버리는 요청이라 짧게 둔다(초) */
+/** 한 번 확인하고 버리는 요청이라 수명은 3분이다(초). 기기 시계가 서버 · Apple보다 조금 빨라도 받게 30초 앞에서 시작한다 */
 const LIFETIME = 180;
+const CLOCK_SKEW = 30;
 
 /** 개별 키는 발급자 없이 sub가 user이고, 팀 키는 Issuer ID가 iss다 */
 export type KeyKind = 'individual' | 'team';
@@ -69,7 +70,7 @@ const encode = (value: object) =>
   base64Url(new TextEncoder().encode(JSON.stringify(value)));
 
 /**
- * 확인 요청 JWT(ES256). issuerId가 있으면 팀 키, 없으면 개별 키 모양이다. 지금부터 3분만 쓸 수 있고 앱 목록 한 번만 읽을 수 있다.
+ * 확인 요청 JWT(ES256). issuerId가 있으면 팀 키, 없으면 개별 키 모양이다. 30초 전부터 3분(지금부터 2분 30초)만 쓸 수 있고 앱 목록 한 번만 읽을 수 있다.
  * WebCrypto의 ECDSA 서명은 JWS가 쓰는 r||s 64바이트 그대로다
  */
 export async function signAppStoreConnectToken(
@@ -80,8 +81,8 @@ export async function signAppStoreConnectToken(
   const input = `${encode({ alg: 'ES256', kid: keyId, typ: 'JWT' })}.${encode({
     ...(issuerId ? { iss: issuerId } : { sub: 'user' }),
     aud: AUDIENCE,
-    iat: now,
-    exp: now + LIFETIME,
+    iat: now - CLOCK_SKEW,
+    exp: now - CLOCK_SKEW + LIFETIME,
     scope: APP_STORE_CONNECT_SCOPE,
   })}`;
   const signature = await crypto.subtle.sign(

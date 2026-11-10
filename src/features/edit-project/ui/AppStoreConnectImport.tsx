@@ -34,9 +34,25 @@ import {
   type KeyKind,
 } from '../lib/app-store-connect-token';
 import { MAX_ITEMS } from '../config';
+import { isAppAdded } from '../lib/app-store-id';
 import { importErrorMessage } from '../model/import-errors';
 import { ImportNotice } from './ImportButton';
 import { PickList, PickRow } from './PickList';
+
+/**
+ * 답을 기다리는 화면이 아직 살아 있는지 묻는 함수를 준다: 시트가 닫히기 시작했거나(닫히는 동안에도 내용은 남아 있다)
+ * 이 화면을 떠났으면(링크로 추가하기) false다. 늦게 온 답을 버리는 데 쓴다
+ */
+function useLive(open: boolean) {
+  const live = useRef(false);
+  useEffect(() => {
+    live.current = open;
+    return () => {
+      live.current = false;
+    };
+  }, [open]);
+  return () => live.current;
+}
 
 const KINDS: KeyKind[] = ['individual', 'team'];
 const KIND_LABEL: Record<KeyKind, string> = {
@@ -60,40 +76,43 @@ const FILE_PROBLEM: Record<KeyFileProblem, string> = {
 
 /**
  * "App Store Connect로 확인"(시안 ㉙-u3 · ㉙-u3b, #89): 개별 키 | 팀 키를 고르고 .p8 파일을 고르면 브라우저 안에서 확인 요청(JWT)을 서명해
- * 서버에 보내고 내 앱 목록을 받는다. 키 ID는 파일 이름(AuthKey_<키 ID>.p8)에서 읽고 못 읽으면 입력 칸을 보인다. 팀 키는 Issuer ID도 받는다.
+ * 서버에 보내고 내 앱 목록을 받는다. 파일을 고르면 키 ID 입력 칸에 파일 이름(AuthKey_<키 ID>.p8)에서 읽은 값을 채우고(이름을 바꾼 파일이면
+ * 고칠 수 있다), 못 읽으면 빈 칸으로 두고 알린다. 팀 키는 Issuer ID도 받는다.
  * 키는 꺼낼 수 없는 CryptoKey로만 이 폼의 상태에 있고(저장소 · 주소 · 로그에 두지 않는다) 시트를 닫으면 폼과 함께 사라진다.
- * 시트를 닫은 뒤에 온 답은 버린다
+ * 시트를 닫기 시작했거나 이 화면을 떠난 뒤에 온 답은 버린다. 확인하는 동안에는 키 종류를 바꿀 수 없다
  */
 export function AppStoreConnectKeyForm({
+  open,
   onLoaded,
   onBack,
 }: {
+  /** 시트가 열려 있는지(닫히는 동안에도 내용은 남아 있다) */
+  open: boolean;
   onLoaded: (apps: AppStoreConnectApp[], truncated: boolean) => void;
   onBack: () => void;
 }) {
   const [kind, setKind] = useState<KeyKind>('individual');
+  // named는 파일 이름에서 키 ID를 읽었는지
   const [file, setFile] = useState<{
     name: string;
     key: CryptoKey;
-    keyId: string | null;
+    named: boolean;
   } | null>(null);
   const [fileProblem, setFileProblem] = useState<KeyFileProblem | null>(null);
-  const [typedKeyId, setTypedKeyId] = useState('');
+  const [keyId, setKeyId] = useState('');
   const [issuerId, setIssuerId] = useState('');
   const [guide, setGuide] = useState(false);
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
-  // 지금 기다리는 시도의 번호. 시트가 닫히면 올려, 늦게 온 답을 버린다
-  const attempt = useRef(0);
-  useEffect(
-    () => () => {
-      attempt.current++;
-    },
-    [],
-  );
+  const live = useLive(open);
+  // 종류를 바꾸면 앞 종류로 받은 안내는 맞지 않는다. 확인하는 동안에는 보낸 종류와 화면이 달라지지 않게 막는다
+  const changeKind = (next: KeyKind) => {
+    if (pending) return;
+    setKind(next);
+    setNotice(null);
+  };
 
-  const keyId = file?.keyId ?? typedKeyId.trim();
   const issuer = issuerId.trim();
   const ready =
     file !== null && isKeyId(keyId) && (kind === 'individual' || issuer !== '');
@@ -102,13 +121,10 @@ export function AppStoreConnectKeyForm({
     setNotice(null);
     try {
       const key = await readSigningKey(chosen);
-      setFile({
-        name: chosen.name,
-        key,
-        keyId: keyIdFromFileName(chosen.name),
-      });
+      const named = keyIdFromFileName(chosen.name);
+      setFile({ name: chosen.name, key, named: named !== null });
       setFileProblem(null);
-      setTypedKeyId('');
+      setKeyId(named ?? '');
     } catch (error) {
       setFile(null);
       setFileProblem(error instanceof KeyFileError ? error.problem : 'not-pem');
@@ -118,8 +134,6 @@ export function AppStoreConnectKeyForm({
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (!file || !ready || pending) return;
-    const mine = ++attempt.current;
-    const current = () => attempt.current === mine;
     setPending(true);
     setNotice(null);
     try {
@@ -129,14 +143,14 @@ export function AppStoreConnectKeyForm({
           issuerId: kind === 'team' ? issuer : undefined,
         }),
       );
-      if (!current()) return;
+      if (!live()) return;
       if (result.items.length > 0)
         onLoaded(result.items, result.truncated === true);
       else setNotice('이 키로 볼 수 있는 앱이 없어요');
     } catch (error) {
-      if (current()) setNotice(importErrorMessage('app-store-connect', error));
+      if (live()) setNotice(importErrorMessage('app-store-connect', error));
     } finally {
-      if (current()) setPending(false);
+      if (live()) setPending(false);
     }
   };
 
@@ -146,9 +160,10 @@ export function AppStoreConnectKeyForm({
         <Segmented
           items={KINDS}
           value={kind}
-          onChange={setKind}
+          onChange={changeKind}
           labels={KIND_LABEL}
           label="키 종류"
+          className={pending ? 'pointer-events-none opacity-60' : undefined}
         />
         <div className="flex flex-col gap-1.5">
           <ItemGroup>
@@ -165,7 +180,6 @@ export function AppStoreConnectKeyForm({
               }
               onClick={() => input.current?.click()}
             />
-            {file?.keyId && <ListRow title="키 ID" trailing={file.keyId} />}
           </ItemGroup>
           <input
             ref={input}
@@ -185,17 +199,21 @@ export function AppStoreConnectKeyForm({
             {fileProblem && FILE_PROBLEM[fileProblem]}
           </ImportNotice>
         </div>
-        {((file && !file.keyId) || kind === 'team') && (
-          <div className="flex flex-col gap-1.5">
+        <div
+          className={
+            file || kind === 'team' ? 'flex flex-col gap-1.5' : 'contents'
+          }
+        >
+          {(file || kind === 'team') && (
             <FieldGroup>
-              {file && !file.keyId && (
+              {file && (
                 <Field>
                   <FieldLabel htmlFor="asc-key-id">키 ID</FieldLabel>
                   <Input
                     id="asc-key-id"
-                    value={typedKeyId}
+                    value={keyId}
                     onChange={(event) =>
-                      setTypedKeyId(event.target.value.toUpperCase())
+                      setKeyId(event.target.value.trim().toUpperCase())
                     }
                     maxLength={20}
                     required
@@ -207,7 +225,6 @@ export function AppStoreConnectKeyForm({
                     }
                     autoCapitalize="characters"
                     spellCheck={false}
-                    aria-describedby="asc-key-id-note"
                   />
                 </Field>
               )}
@@ -228,19 +245,14 @@ export function AppStoreConnectKeyForm({
                 </Field>
               )}
             </FieldGroup>
-            {file && !file.keyId && (
-              <Text
-                id="asc-key-id-note"
-                variant="caption"
-                tone="muted"
-                className="px-1"
-              >
-                파일 이름에서 키 ID를 읽지 못했어요. App Store Connect에 보이는
-                키 ID(영문 대문자 · 숫자 8~20자)를 넣어 주세요
-              </Text>
-            )}
-          </div>
-        )}
+          )}
+          {/* 알림 영역은 글이 없을 때도 그려 둔다(글자가 바뀌어야 읽힌다) */}
+          <StatusText>
+            {file && !file.named
+              ? '파일 이름에서 키 ID를 읽지 못했어요. App Store Connect에 보이는 키 ID(영문 대문자 · 숫자 8~20자)를 넣어 주세요'
+              : null}
+          </StatusText>
+        </div>
         <ItemGroup>
           <ListRow
             add
@@ -274,7 +286,7 @@ export function AppStoreConnectKeyForm({
         open={guide}
         onOpenChange={setGuide}
         kind={kind}
-        onKindChange={setKind}
+        onKindChange={changeKind}
       />
     </>
   );
@@ -366,18 +378,21 @@ function KeyGuideSheet({
 /**
  * 앱 고르기(시안 ㉙-u6): Play Console 고르기와 같은 규칙(PickList · PickRow)으로 여러 개를 골라 한 번에 넣는다(2026-11-10 사용자 결정,
  * 시안은 하나 고르기). 이미 넣은 앱은 고른 채로 막고, 남은 자리(10개 상한)까지만 고를 수 있다.
- * 이미 넣었는지는 주소 글자가 아니라 앱 번호로 본다: 받은 주소는 나라가 없고 전에 링크로 넣은 같은 앱은 /kr/app/이름/id… 모양일 수 있다.
+ * 이미 넣었는지는 주소 글자가 아니라 앱 번호로 본다(lib/app-store-id).
  * 고른 앱마다 링크로 넣을 때와 같은 미리 보기(아이콘 · 개발자 · 출시 · 첫 출시일)를 받아 넣고, App Store에 없거나(출시 전) 미리 보기가 실패하면
  * App Store Connect의 이름으로 넣는다(서버는 링크로 넣은 앱으로 저장한다). App Store Connect에 이름이 없는 앱은 bundleId를 제목으로 보이고,
  * 고르면 Play Console의 이름 없는 앱처럼 그 줄에서 이름을 받는다. 팀별 묶음과 출시 · 미출시 캡슐은 서버 응답에 그 값이 생긴 뒤 붙인다
  */
 export function AppStoreConnectAppPicker({
+  open,
   items,
   truncated,
   added,
   onAdd,
   onBack,
 }: {
+  /** 시트가 열려 있는지(닫히는 동안에도 내용은 남아 있다) */
+  open: boolean;
   items: AppStoreConnectApp[];
   truncated: boolean;
   added: string[];
@@ -388,21 +403,11 @@ export function AppStoreConnectAppPicker({
   const [chosen, setChosen] = useState<string[]>([]);
   const [names, setNames] = useState<Record<string, string>>({});
   const [pending, setPending] = useState(false);
-  const addedIds = added.flatMap(
-    (url) => /^https:\/\/apps\.apple\.com\/.*\/id(\d+)/.exec(url)?.[1] ?? [],
-  );
   const remaining = MAX_ITEMS - added.length;
   const picked = items
     .filter((app) => chosen.includes(app.appId))
     .map((app) => ({ app, name: app.name ?? (names[app.appId] ?? '').trim() }));
-  // 시트가 닫힌 뒤에 온 미리 보기로 앱을 넣지 않는다
-  const mounted = useRef(false);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
+  const live = useLive(open);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -426,7 +431,8 @@ export function AppStoreConnectAppPicker({
             };
       }),
     );
-    if (mounted.current) onAdd(apps);
+    // 시트를 닫기 시작한 뒤에 온 미리 보기로 앱을 넣지 않는다
+    if (live()) onAdd(apps);
   };
 
   return (
@@ -448,7 +454,7 @@ export function AppStoreConnectAppPicker({
               title={app.name ?? app.bundleId ?? '이름 없는 앱'}
               description={app.name && app.bundleId ? app.bundleId : undefined}
               checked={chosen.includes(app.appId)}
-              added={addedIds.includes(app.appId)}
+              added={isAppAdded(added, app.url)}
               full={chosen.length >= remaining}
               onCheckedChange={(checked) =>
                 setChosen(

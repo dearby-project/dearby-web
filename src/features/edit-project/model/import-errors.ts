@@ -28,13 +28,12 @@ const SOURCE_NAME: Record<ImportSource, string> = {
 
 const TOO_OFTEN = '너무 자주 가져왔어요. 잠시 뒤 다시 시도해 주세요';
 
-const TOKEN_INVALID =
-  '확인 요청을 만들지 못했어요. 키 ID와 Issuer ID를 다시 확인해 주세요';
-
 const MESSAGES: Record<string, string> = {
   // App Store Connect 불러오기(dearby-server docs/api/project.md). 코드 이름이 바뀌면 여기만 고친다.
-  // INVALID는 서버가 확인 요청의 모양을 받지 않은 것(Apple을 부르지 않음), REJECTED는 Apple이 거절한 것
-  APP_STORE_CONNECT_TOKEN_INVALID: TOKEN_INVALID,
+  // INVALID는 서버가 확인 요청의 모양을 받지 않은 것(Apple을 부르지 않음)이고, 이 웹이 만드는 요청에서는 기기 시계가 어긋났을 때뿐이다.
+  // REJECTED는 Apple이 거절한 것
+  APP_STORE_CONNECT_TOKEN_INVALID:
+    '확인 요청이 받아들여지지 않았어요. 기기 시계가 맞는지 확인하고 다시 시도해 주세요',
   APP_STORE_CONNECT_RATE_LIMITED: TOO_OFTEN,
   APP_STORE_CONNECT_TOKEN_REJECTED:
     'App Store Connect가 이 키를 받아 주지 않았어요. 키 파일과 키 ID, 팀 키라면 Issuer ID가 맞는지 확인해 주세요',
@@ -65,9 +64,6 @@ export function importErrorMessage(source: ImportSource, error: unknown) {
       return `지금은 ${SOURCE_NAME[source]} 가져올 수 없어요`;
     if (error.code && MESSAGES[error.code]) return MESSAGES[error.code];
     if (error.status === 429) return TOO_OFTEN;
-    // code 없는 400: 확인 요청이 너무 길다(키 ID · Issuer ID에 넣은 글자)
-    if (source === 'app-store-connect' && error.status === 400)
-      return TOKEN_INVALID;
   }
   return `${SOURCE_NAME[source]} 가져오지 못했어요. 잠시 뒤 다시 시도해 주세요`;
 }
