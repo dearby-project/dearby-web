@@ -1,69 +1,15 @@
-import type { ActivityKind, Step, Thumb } from '@dearby/design-system';
+import type { ActivityKind, Thumb } from '@dearby/design-system';
 
-/** 조직 · 프로그램(행의 조직 줄) */
-export type ActivityHost = {
-  logo?: string;
-  initial?: string;
-  organization: string;
-  program: string;
-};
-
-/** 구분 묶음(캠퍼스 · 트랙). 값은 줄이지 않고 모두 보인다 */
-export type ActivityBundle = {
-  kind: 'campus' | 'track';
-  label: string;
-  values: string[];
-};
-
-/** 상세의 일정 묶음(선발 과정 · 활동 일정). time이 참이면 시각까지 쓰고 마감으로 본다 */
-export type ActivitySchedule = {
-  title: string;
-  items: { title: string; at: string; time?: boolean }[];
-};
-
-/** 활동 한 개. 날짜는 시간대가 붙은 ISO 문자열 */
-export type HomeActivity = {
+/** 대기열 프로그램 화면의 "모집 중" 행으로 싣는 예시 활동 */
+export type QueueActivity = {
   id: string;
-  programId: string;
   kind: ActivityKind;
   title: string;
-  host: ActivityHost;
+  host: { logo?: string; initial?: string; text: string };
   thumb: Thumb;
-  /** 상세 커버(없으면 커버 없이 머리부터) */
-  cover?: string;
-  /** 모집 기간. 없으면 모집 목록에 나오지 않는다(내 활동에만 있는 활동) */
-  recruit?: { from?: string; to?: string };
-  /** 짧은 장소(시·도 + 구·군) */
+  /** 모집 마감(시간대가 붙은 ISO 문자열) */
+  deadline: string;
   placeShort?: string;
-  bundles?: ActivityBundle[];
-  /** 상세의 장소 줄(없으면 placeShort) */
-  placeDetail?: string;
-  /** 상세의 활동 줄 */
-  period?: string;
-  /** 구분(캠퍼스 · 트랙)을 고르는 활동 */
-  picker?: boolean;
-  /** 상세의 일정 묶음. 없으면 모집 마감(시작) 한 줄만 그린다 */
-  schedule?: ActivitySchedule[];
-  /** 일정 카드 아래 안내 */
-  note?: string;
-  /** 신청하는 곳(공식 사이트). 없으면 신청 버튼을 누를 수 없다 */
-  applyUrl?: string;
-};
-
-/** 내 활동의 상태. 홈은 이 순서로 늘어놓는다 */
-export type MyActivityStatus = 'participating' | 'waiting' | 'selecting';
-
-/** 내가 담은 활동: 상태 · 다음 일정 · 진행 단계 */
-export type MyActivity = {
-  activityId: string;
-  status: MyActivityStatus;
-  /** 다음 일정(참여 중이면 종료) */
-  next: { label: string; at: string };
-  /** 고른 구분으로 해석한 장소 */
-  placeShort?: string;
-  steps: Step[];
-  more?: number;
-  timetable?: boolean;
 };
 
 /** 맞춤 대기열 카드의 태그 칩 */
