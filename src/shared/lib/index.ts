@@ -11,7 +11,7 @@ export {
 } from './oauth-popup';
 export { randomToken, sha256Base64Url } from './pkce';
 export { useIsDark } from './use-is-dark';
-export { useMediaQuery } from './use-media-query';
+export { useMediaQuery, WIDE_QUERY } from './use-media-query';
 export {
   clearNavigation,
   startNavigation,

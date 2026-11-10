@@ -7,7 +7,7 @@ import {
   SheetContent,
   SheetHeader,
 } from '@dearby/design-system';
-import { useMediaQuery } from '../lib';
+import { useMediaQuery, WIDE_QUERY } from '../lib';
 import { useOpenerFocus } from './opener-focus';
 
 /**
@@ -29,7 +29,7 @@ export function AdaptiveSheetContent({
   onCloseAutoFocus?: ComponentProps<typeof SheetContent>['onCloseAutoFocus'];
   children: ReactNode;
 }) {
-  const wide = useMediaQuery('(min-width: 768px)');
+  const wide = useMediaQuery(WIDE_QUERY);
   const large = size === 'large';
   const { capture, restoreFocus } = useOpenerFocus();
   const content = (
