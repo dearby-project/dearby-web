@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { toast } from '@dearby/design-system';
 import { useUpdateProfile } from '@/entities/profile';
@@ -19,7 +19,7 @@ import { PhotoDecodeError, squareJpeg } from '../lib/photo-image';
 const STORAGE = 'storage';
 
 /** 저장소가 꺼져 있다고 답한 적이 있는지. 브라우저에서만 부른다 */
-export const isStorageOff = () => isProviderOff(STORAGE);
+const isStorageOff = () => isProviderOff(STORAGE);
 
 /** 201 응답에서 쓰는 칸. method는 늘 PUT이다 */
 type UploadTicket = {
@@ -43,6 +43,7 @@ type Prepared = { blob: Blob; uploadId?: string };
 export function useChangePhoto() {
   const update = useUpdateProfile();
   const last = useRef<Prepared | null>(null);
+  const [storageOff, setStorageOff] = useState(isStorageOff);
   const mutation = useMutation({
     mutationFn: async (photo: File | Prepared) => {
       const prepared =
@@ -74,8 +75,10 @@ export function useChangePhoto() {
     // 화면을 떠난 뒤 끝나도 알린다(저장은 이미 됐다)
     onSuccess: () => toast('사진을 바꿨어요'),
     onError: (error) => {
-      if (error instanceof ApiError && error.code === 'STORAGE_DISABLED')
+      if (error instanceof ApiError && error.code === 'STORAGE_DISABLED') {
         markProviderOff(STORAGE);
+        setStorageOff(true);
+      }
     },
   });
   const retry = () => {
@@ -95,6 +98,8 @@ export function useChangePhoto() {
     isPending: mutation.isPending,
     error: mutation.error,
     reset: mutation.reset,
+    /** 저장소가 꺼져 있다(이 탭에서 답을 받은 적이 있다). 바꾸기를 숨긴다 */
+    storageOff,
   };
 }
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Avatar,
   Button,
@@ -12,33 +12,37 @@ import {
   toast,
 } from '@dearby/design-system';
 import { type MyProfile, useUpdateProfile } from '@/entities/profile';
-import { ApiError, errorMessage } from '@/shared/api';
+import { errorMessage } from '@/shared/api';
 import { ConfirmDialog, StatusText } from '@/shared/ui';
-import {
-  isStorageOff,
-  photoErrorMessage,
-  useChangePhoto,
-} from '../model/photo';
+import { photoErrorMessage, useChangePhoto } from '../model/photo';
 
 /**
  * 프로필 수정 맨 위 사진(시안 ㉗-b: 가운데 96 원, 아래 청록 글자 "사진 바꾸기"). 사진이 없으면 누르면 바로 파일 고르기,
  * 있으면 메뉴로 "새 사진 고르기" · "사진 지우기"(시안에 지우기가 없어 디자인 시스템 DropdownMenu로 가장 작게).
  * 지우기는 다른 지우기처럼 확인 대화상자(빨강 채움)로 한 번 묻는다. 고르면 바로 올려 저장하고(적용하기와 따로) 바뀐 사진은 저장 응답의 주소로 그린다.
  * 올리는 동안은 사진을 흐리게 하고 버튼을 막으며 화면 읽기에 "사진을 올리는 중"을 알린다.
- * 서버가 저장소를 꺼 두었으면(503 STORAGE_DISABLED) 그 탭에서 바꾸기를 숨기고 사진이 있으면 지우기만 남긴다
+ * 서버가 저장소를 꺼 두었으면(503 STORAGE_DISABLED) 그 탭에서 바꾸기를 숨기고 사진이 있으면 지우기만 남긴다.
+ * 올리기 · 지우기가 끝나면 사진이 생기고 없어지며 버튼이 새로 그려지므로, 초점을 잃었으면(막힌 버튼 · 메뉴에서 연 대화상자) 지금 버튼으로 돌린다
  */
 export function PhotoField({ profile }: { profile: MyProfile }) {
   const input = useRef<HTMLInputElement>(null);
   const photo = useChangePhoto();
   const remove = useUpdateProfile();
   const [confirming, setConfirming] = useState(false);
-  const [storedOff] = useState(isStorageOff);
-  const storageOff =
-    storedOff ||
-    (photo.error instanceof ApiError &&
-      photo.error.code === 'STORAGE_DISABLED');
+  const { storageOff } = photo;
+  const trigger = useRef<HTMLButtonElement>(null);
   const hasPhoto = profile.imageUrl !== null;
   const busy = photo.isPending || remove.isPending;
+
+  // 올리는 동안 버튼이 막혀 초점이 문서로 떨어진다. 끝나면(성공 · 실패) 그때만 돌린다
+  const uploading = useRef(false);
+  useEffect(() => {
+    if (photo.isPending) uploading.current = true;
+    else if (uploading.current) {
+      uploading.current = false;
+      if (document.activeElement === document.body) trigger.current?.focus();
+    }
+  }, [photo.isPending]);
 
   const pick = () => input.current?.click();
   const openRemove = () => {
@@ -71,6 +75,7 @@ export function PhotoField({ profile }: { profile: MyProfile }) {
       {storageOff ? (
         hasPhoto && (
           <Button
+            ref={trigger}
             type="button"
             variant="link"
             disabled={busy}
@@ -82,7 +87,7 @@ export function PhotoField({ profile }: { profile: MyProfile }) {
       ) : hasPhoto ? (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button type="button" variant="link" disabled={busy}>
+            <Button ref={trigger} type="button" variant="link" disabled={busy}>
               사진 바꾸기
             </Button>
           </DropdownMenuTrigger>
@@ -97,7 +102,13 @@ export function PhotoField({ profile }: { profile: MyProfile }) {
           </DropdownMenuContent>
         </DropdownMenu>
       ) : (
-        <Button type="button" variant="link" disabled={busy} onClick={pick}>
+        <Button
+          ref={trigger}
+          type="button"
+          variant="link"
+          disabled={busy}
+          onClick={pick}
+        >
           사진 바꾸기
         </Button>
       )}
@@ -128,6 +139,11 @@ export function PhotoField({ profile }: { profile: MyProfile }) {
         action="지우기"
         variant="destructive-fill"
         pending={remove.isPending}
+        // 메뉴 항목에서 열어 연 요소가 없다. 지운 뒤에는 "사진 바꾸기"가 새로 그려진다
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          trigger.current?.focus();
+        }}
         error={
           remove.error
             ? errorMessage(remove.error, '지우지 못했어요. 다시 시도해 주세요')

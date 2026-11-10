@@ -73,7 +73,9 @@ export async function squareJpeg(file: File): Promise<Blob> {
     const blob = await new Promise<Blob | null>((resolve) =>
       canvas.toBlob(resolve, 'image/jpeg', 0.9),
     );
-    if (!blob || blob.size > PHOTO_MAX_BYTES) throw new PhotoDecodeError();
+    // JPEG를 만들지 못하는 브라우저는 PNG를 돌려준다. 신청한 종류와 달라 붙이기에서 거절되므로 여기서 끝낸다
+    if (blob?.type !== 'image/jpeg' || blob.size > PHOTO_MAX_BYTES)
+      throw new PhotoDecodeError();
     return blob;
   } finally {
     image.close();

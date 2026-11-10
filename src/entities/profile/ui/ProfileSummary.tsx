@@ -95,6 +95,7 @@ export function ProfileSummary({
     <ProfileHeader p={person}>
       <div className="flex items-center gap-4">
         <Avatar
+          aria-hidden
           size="lg"
           src={imageUrl ?? undefined}
           fallback={person.initial}
