@@ -32,6 +32,7 @@ import {
   AdaptiveSheetContent,
   ChangeActions,
   ConfirmDialog,
+  StatusText,
 } from '@/shared/ui';
 import { MAX_ITEMS } from '../config';
 import {
@@ -254,30 +255,34 @@ function ProjectForm({
           <FieldError className="px-4">
             {backwards && '끝은 시작과 같은 달이거나 그 뒤여야 해요'}
           </FieldError>
-          {suggestion && (
-            <div
-              role="status"
-              className="flex items-center justify-between gap-3 px-4"
-            >
-              <Text variant="caption" tone="muted">
-                {suggested
+          {/* 알림 영역은 제안이 없을 때도 그려 둔다(글자가 바뀌어야 읽힌다). 적용 버튼은 알림 밖에 둔다 */}
+          <div
+            className={
+              suggestion
+                ? 'flex items-center justify-between gap-3 px-3'
+                : 'contents'
+            }
+          >
+            <StatusText>
+              {!suggestion
+                ? null
+                : suggested
                   ? `${BASIS_LABEL[suggestion.basis]}로 제안한 기간이에요. 바꿀 수 있어요`
                   : `${BASIS_LABEL[suggestion.basis]}로 본 제안: ${period(suggestion.from, suggestion.to)}`}
-              </Text>
-              {!suggested && (
-                <Button
-                  type="button"
-                  variant="mint"
-                  size="sm"
-                  className="shrink-0"
-                  aria-label={`제안한 기간 ${period(suggestion.from, suggestion.to)} 적용`}
-                  onClick={() => applyPeriod(suggestion)}
-                >
-                  적용
-                </Button>
-              )}
-            </div>
-          )}
+            </StatusText>
+            {suggestion && !suggested && (
+              <Button
+                type="button"
+                variant="mint"
+                size="sm"
+                className="shrink-0"
+                aria-label={`제안한 기간 ${period(suggestion.from, suggestion.to)} 적용`}
+                onClick={() => applyPeriod(suggestion)}
+              >
+                적용
+              </Button>
+            )}
+          </div>
         </FieldSet>
 
         <FieldSet className="min-w-0">

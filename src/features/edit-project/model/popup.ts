@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
+import { GITHUB_OAUTH } from '@/entities/profile';
 import { authorizeInPopup, type PopupCode } from '@/shared/lib';
-import { GITHUB_AUTHORIZE_URL, GITHUB_CALLBACK_PATH } from '../config';
 
 /**
  * GitHub 인가를 팝업으로 받는다(GitHub 연결의 OAuth 앱, 저장소 가져오기의 GitHub App이 주소 · PKCE는 같고 client id만 다르다).
@@ -20,10 +20,10 @@ export function useGitHubPopup() {
     setController(next);
     try {
       return await authorizeInPopup({
-        authorizeUrl: GITHUB_AUTHORIZE_URL,
+        authorizeUrl: GITHUB_OAUTH.authorizeUrl,
         clientId,
         params,
-        callbackPath: GITHUB_CALLBACK_PATH,
+        callbackPath: GITHUB_OAUTH.callbackPath,
         signal: next.signal,
       });
     } finally {

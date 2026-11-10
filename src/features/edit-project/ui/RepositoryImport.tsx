@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   Button,
   Icon,
@@ -9,7 +9,11 @@ import {
   Text,
   TextSkeleton,
 } from '@dearby/design-system';
-import { useConnectGitHub, useMyProfile } from '@/entities/profile';
+import {
+  GITHUB_OAUTH,
+  useConnectGitHub,
+  useMyProfile,
+} from '@/entities/profile';
 import {
   REPOSITORY_ROLE_LABEL,
   useGitHubRepositories,
@@ -18,17 +22,19 @@ import {
   type RepositoryRole,
 } from '@/entities/project';
 import { ApiError } from '@/shared/api';
-import { LoadingRegion } from '@/shared/ui';
+import { onPopupNotice } from '@/shared/lib';
+import { LoadingRegion, StatusText } from '@/shared/ui';
 import {
   GITHUB_APP_CLIENT_ID,
+  GITHUB_APP_INSTALLED,
   GITHUB_APP_NAME,
-  GITHUB_CLIENT_ID,
   MAX_ITEMS,
 } from '../config';
 import {
   connectErrorMessage,
   importErrorMessage,
   isImportDisabled,
+  rememberDisabled,
 } from '../model/import-errors';
 import { useGitHubPopup } from '../model/popup';
 import { ImportButton, ImportNotice } from './ImportButton';
@@ -38,16 +44,27 @@ const ROLES: RepositoryRole[] = ['OWNER', 'CONTRIBUTOR'];
 const POPUP_BLOCKED =
   'GitHub 화면을 열지 못했어요. 팝업 차단을 풀고 다시 시도해 주세요';
 
-/** GitHub 창을 다녀오는 동안의 안내와 그만두기 */
-function PopupWait({ onCancel }: { onCancel: () => void }) {
+/** GitHub 창을 다녀오는 동안의 안내와 그만두기. 알림 영역이 먼저 있어야 읽히므로 기다리지 않을 때도 그려 둔다 */
+function PopupWait({
+  waiting,
+  onCancel,
+}: {
+  waiting: boolean;
+  onCancel: () => void;
+}) {
   return (
-    <div className="flex items-center justify-between gap-2 px-1">
-      <Text variant="caption" tone="muted" role="status">
-        GitHub 창에서 계속해 주세요
-      </Text>
-      <Button type="button" variant="plain" size="sm" onClick={onCancel}>
-        그만두기
-      </Button>
+    // 기다리지 않을 때는 줄이 간격을 차지하지 않게 한다(알림 영역은 그대로 둔다)
+    <div
+      className={
+        waiting ? 'flex items-center justify-between gap-2' : 'contents'
+      }
+    >
+      <StatusText>{waiting ? 'GitHub 창에서 계속해 주세요' : null}</StatusText>
+      {waiting && (
+        <Button type="button" variant="plain" size="sm" onClick={onCancel}>
+          그만두기
+        </Button>
+      )}
     </div>
   );
 }
@@ -68,15 +85,16 @@ export function GitHubImport({ onOpen }: { onOpen: () => void }) {
   const connected = profile.data.socialLinks.some(
     (link) => link.type === 'github' && link.username,
   );
-  const hidden = disabled || (!connected && !GITHUB_CLIENT_ID);
+  const hidden = disabled || (!connected && !GITHUB_OAUTH.clientId);
 
   const connectAndOpen = async () => {
     setNotice(null);
     try {
       // GitHub에 로그인돼 있어도 연결할 계정을 고르게 한다(프로필 수정의 연결과 같다)
-      const code = await popup.authorize(GITHUB_CLIENT_ID, {
-        prompt: 'select_account',
-      });
+      const code = await popup.authorize(
+        GITHUB_OAUTH.clientId,
+        GITHUB_OAUTH.params,
+      );
       if (!code) return;
       await connect.mutateAsync(code);
       onOpen();
@@ -86,7 +104,7 @@ export function GitHubImport({ onOpen }: { onOpen: () => void }) {
           ? connectErrorMessage(error)
           : POPUP_BLOCKED,
       );
-      setDisabled(isImportDisabled('github'));
+      if (rememberDisabled('github', error)) setDisabled(true);
     }
   };
 
@@ -106,7 +124,9 @@ export function GitHubImport({ onOpen }: { onOpen: () => void }) {
                 : 'GitHub 연결하고 가져오기'}
           </ImportButton>
         )}
-        {popup.waiting && <PopupWait onCancel={popup.cancel} />}
+        {!hidden && (
+          <PopupWait waiting={popup.waiting} onCancel={popup.cancel} />
+        )}
         <ImportNotice>{notice}</ImportNotice>
       </div>
     )
@@ -124,7 +144,8 @@ const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
  * GitHub 저장소 고르기: 연결한 계정의 공개 저장소(최근 push 순, 100개씩 더 보기)를 먼저 보이고,
  * GitHub App 설정이 있으면 "비공개 · 조직 저장소 더 가져오기"로 인가를 받아 사용자가 내어 준 저장소를 맨 위에 합친다(이름이 같으면 한 번만).
  * 여러 개를 골라 한 번에 넣고, 역할은 내 저장소면 소유자 · 아니면 기여자로 채워 두고 고칠 수 있다. 비공개 저장소는 자물쇠로 표시한다.
- * 이미 넣은 저장소(대소문자 무시)는 고른 채로 막고, 남은 자리(10개 상한)까지만 고를 수 있다
+ * 이미 넣은 저장소(대소문자 무시)는 고른 채로 막고, 남은 자리(10개 상한)까지만 고를 수 있다.
+ * 설치 주소(새 탭)에서 GitHub App 설치를 마치면 그 탭이 알려 와 "다시 가져오기"로 바꾸고 초점을 준다(인가는 사용자가 눌러야 다시 띄운다)
  */
 export function RepositoryPicker({
   added,
@@ -151,14 +172,26 @@ export function RepositoryPicker({
   const [chosen, setChosen] = useState<string[]>([]);
   const [roles, setRoles] = useState<Record<string, RepositoryRole>>({});
 
-  const listed = list.data?.pages.flatMap((page) => page.items) ?? [];
-  const items = [
-    ...(granted ?? []).filter(
-      (repository) =>
-        !listed.some((other) => sameName(other.fullName, repository.fullName)),
-    ),
-    ...listed,
-  ];
+  // 설치를 마쳤다는 알림을 받았고 아직 다시 가져오지 않았는지
+  const [installed, setInstalled] = useState(false);
+  const moreButton = useRef<HTMLButtonElement>(null);
+  useEffect(
+    () =>
+      onPopupNotice(GITHUB_APP_INSTALLED, () => {
+        setInstalled(true);
+        moreButton.current?.focus();
+      }),
+    [],
+  );
+
+  // 더 가져온 것 · 공개 목록의 쪽들을 이어 붙이며 같은 이름은 한 번만 둔다(쪽을 넘기는 사이 순서가 바뀌면 같은 저장소가 또 온다)
+  const items: GitHubRepository[] = [];
+  for (const repository of [
+    ...(granted ?? []),
+    ...(list.data?.pages.flatMap((page) => page.items) ?? []),
+  ])
+    if (!items.some((other) => sameName(other.fullName, repository.fullName)))
+      items.push(repository);
   const remaining = MAX_ITEMS - added.length;
   const roleOf = (repository: GitHubRepository) =>
     roles[repository.fullName] ?? (repository.owned ? 'OWNER' : 'CONTRIBUTOR');
@@ -168,6 +201,7 @@ export function RepositoryPicker({
 
   const importMore = async () => {
     setNotice(null);
+    setInstalled(false);
     try {
       const code = await popup.authorize(GITHUB_APP_CLIENT_ID);
       if (!code) return;
@@ -180,7 +214,7 @@ export function RepositoryPicker({
           ? importErrorMessage('github-app', error)
           : POPUP_BLOCKED,
       );
-      setAppHidden(isImportDisabled('github-app'));
+      if (rememberDisabled('github-app', error)) setAppHidden(true);
     }
   };
 
@@ -204,6 +238,11 @@ export function RepositoryPicker({
   useEffect(() => {
     if (disconnected) void refetchProfile();
   }, [disconnected, refetchProfile]);
+  // 서버가 꺼 두었으면(503) 다음에 시트를 열 때 가져오기 버튼을 숨긴다
+  const { error } = list;
+  useEffect(() => {
+    rememberDisabled('github', error);
+  }, [error]);
 
   return (
     <form onSubmit={submit} className="flex min-h-0 flex-col gap-4 pt-2">
@@ -233,6 +272,8 @@ export function RepositoryPicker({
             {items.length > 0 ? (
               <PickList
                 heading={`넣을 저장소를 골라 주세요(${remaining}개까지)`}
+                remaining={remaining}
+                full={chosen.length >= remaining}
               >
                 {items.map((repository) => (
                   <PickRow
@@ -307,35 +348,52 @@ export function RepositoryPicker({
         <div className="flex flex-col gap-2">
           {!appHidden && (
             <ImportButton
+              ref={moreButton}
               provider="github"
               pending={popup.waiting || more.isPending}
               onClick={importMore}
             >
               {more.isPending
                 ? '비공개 · 조직 저장소 가져오는 중'
-                : '비공개 · 조직 저장소 더 가져오기'}
+                : installed || granted
+                  ? '비공개 · 조직 저장소 다시 가져오기'
+                  : '비공개 · 조직 저장소 더 가져오기'}
             </ImportButton>
           )}
-          {popup.waiting && <PopupWait onCancel={popup.cancel} />}
+          {!appHidden && (
+            <PopupWait waiting={popup.waiting} onCancel={popup.cancel} />
+          )}
           <ImportNotice>{notice}</ImportNotice>
-          {granted && !appHidden && (
-            <div className="flex flex-col items-start gap-1 px-1">
-              <Text variant="caption" tone="muted" role="status">
-                {truncated
-                  ? `일부만 가져왔어요(${granted.length}개). 목록에 없는 저장소는 직접 입력해 주세요`
-                  : granted.length > 0
-                    ? `Dearby GitHub App에 내어 준 저장소 ${granted.length}개를 가져왔어요`
-                    : 'Dearby GitHub App에 내어 준 저장소가 없어요. GitHub에서 앱을 설치하고 저장소를 고른 뒤 다시 가져와 주세요'}
-              </Text>
-              <Button asChild variant="link" size="auto">
-                <a
-                  href={`https://github.com/apps/${encodeURIComponent(GITHUB_APP_NAME)}/installations/new`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  GitHub에서 저장소 고르기
-                </a>
-              </Button>
+          {!appHidden && (
+            <div
+              className={
+                granted || installed
+                  ? 'flex flex-col items-start gap-1'
+                  : 'contents'
+              }
+            >
+              <StatusText>
+                {installed
+                  ? 'GitHub App 설치가 끝났어요. 다시 가져와 주세요'
+                  : !granted
+                    ? null
+                    : truncated
+                      ? `일부만 가져왔어요(${granted.length}개). 목록에 없는 저장소는 직접 입력해 주세요`
+                      : granted.length > 0
+                        ? `Dearby GitHub App에 내어 준 저장소 ${granted.length}개를 가져왔어요`
+                        : 'Dearby GitHub App에 내어 준 저장소가 없어요. GitHub에서 앱을 설치하고 저장소를 고른 뒤 다시 가져와 주세요'}
+              </StatusText>
+              {(granted || installed) && (
+                <Button asChild variant="link" size="auto" className="px-1">
+                  <a
+                    href={`https://github.com/apps/${encodeURIComponent(GITHUB_APP_NAME)}/installations/new`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    GitHub에서 저장소 고르기
+                  </a>
+                </Button>
+              )}
             </div>
           )}
         </div>

@@ -30,7 +30,8 @@ const times = (values: string[]) =>
  * 시작: 포크를 뺀 저장소 가운데 가장 이른 만든 날의 달(포크만 있으면 그 가운데 가장 이른 달).
  *       저장소가 없으면 App Store 첫 출시일 가운데 가장 이른 달.
  * 끝: 저장소의 가장 늦은 push(없으면 만든 날)가 최근 3달 안이면 진행 중, 아니면 그 달. 앱만 있으면 진행 중.
- * 근거가 없으면 null
+ *     끝은 시작보다 앞서지 않는다: push한 적 없는 포크는 마지막 push(원본의 것)가 포크한 날보다 앞이라, 그때는 시작과 같은 달로 본다.
+ * 근거가 없거나 날짜를 읽을 수 없으면 null
  */
 export function suggestPeriod(
   repositories: RepositoryDates[],
@@ -42,13 +43,15 @@ export function suggestPeriod(
     (own.length > 0 ? own : repositories).map((r) => r.createdAt),
   );
   if (created.length > 0) {
+    const first = Math.min(...created);
     const last = Math.max(
+      first,
       ...times(repositories.map((r) => r.pushedAt ?? r.createdAt)),
     );
     const active = new Date(now);
     active.setMonth(active.getMonth() - ACTIVE_MONTHS);
     return {
-      from: yearMonth(new Date(Math.min(...created))),
+      from: yearMonth(new Date(first)),
       to: last >= active.getTime() ? null : yearMonth(new Date(last)),
       basis: 'repository',
     };

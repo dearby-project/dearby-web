@@ -1,6 +1,12 @@
+import { GITHUB_OAUTH } from '@/entities/profile';
 import { authorizedFetch, isSignedIn } from '@/entities/session';
 import { ApiError, errorMessage } from '@/shared/api';
-import { randomToken, sha256Base64Url } from '@/shared/lib';
+import {
+  isProviderOff,
+  markProviderOff,
+  randomToken,
+  sha256Base64Url,
+} from '@/shared/lib';
 
 // 프로필 수정의 외부 계정 연결(GitHub 소셜 링크, 디스코드 연락처). PKCE로 그 서비스의 인가 화면에 갔다가 콜백 페이지로 돌아온다.
 // 떠나기 전에 verifier·state를 sessionStorage(그 탭에만 남는다)에 두고 콜백에서 한 번 꺼내 쓴다. 디스코드 로그인과 같은 짜임이다.
@@ -25,15 +31,11 @@ type Provider = {
   conflicts: Record<string, string>;
 };
 
-/** GitHub 소셜 링크(dearby-server docs/api/profile.md "GitHub 연결"). scope 없이 공개 정보(login·id)만 읽는다 */
+/** GitHub 소셜 링크(dearby-server docs/api/profile.md "GitHub 연결"). 인가 값은 프로젝트 폼의 가져오기와 함께 쓴다(entities/profile) */
 export const GITHUB: Provider = {
   key: 'github',
   name: 'GitHub',
-  clientId: process.env.NEXT_PUBLIC_GITHUB_CLIENT_ID ?? '',
-  authorizeUrl: 'https://github.com/login/oauth/authorize',
-  // GitHub에 로그인돼 있어도 연결할 계정을 고르게 한다(#19)
-  params: { prompt: 'select_account' },
-  callbackPath: '/auth/github/callback',
+  ...GITHUB_OAUTH,
   connectPath: '/v1/social-links/github',
   conflicts: {
     SOCIAL_LINK_ALREADY_CONNECTED:
@@ -65,8 +67,6 @@ export const DISCORD: Provider = {
 export const CONNECT_RETURN_PATH = '/profile/edit';
 
 const pendingKey = (p: Provider) => `dearby-${p.key}-connect`;
-// 서버가 그 연결을 꺼 두었다고(503 PROVIDER_DISABLED) 답한 탭에서는 버튼을 숨긴다
-const disabledKey = (p: Provider) => `dearby-${p.key}-disabled`;
 const redirectUri = (p: Provider) => location.origin + p.callbackPath;
 
 /** returnTo: 연결을 마치거나 실패 안내에서 돌아갈 화면(연결을 시작한 화면) */
@@ -82,7 +82,7 @@ const readPending = (p: Provider): Pending | null => {
 
 /** 연결 버튼을 보일지. 브라우저에서만 부른다(내 프로필을 불러온 뒤에 그려지는 수정 폼 안) */
 export const canConnect = (p: Provider) =>
-  p.clientId !== '' && sessionStorage.getItem(disabledKey(p)) === null;
+  p.clientId !== '' && !isProviderOff(p.key);
 
 // 개발 모드의 Strict Mode가 효과를 두 번 돌려도 code를 한 번만 쓴다(같은 주소면 같은 결과)
 const completions = new Map<string, Promise<ConnectResult>>();
@@ -128,8 +128,9 @@ export type ConnectResult = ({ ok: true } | { ok: false; message: string }) & {
 
 function failureMessage(p: Provider, error: unknown) {
   if (error instanceof ApiError) {
+    // 서버가 그 연결을 꺼 두었다고 답한 탭에서는 버튼을 숨긴다
     if (error.code === 'PROVIDER_DISABLED') {
-      sessionStorage.setItem(disabledKey(p), '1');
+      markProviderOff(p.key);
       return `지금은 ${p.name}를 연결할 수 없어요`;
     }
     if (error.code && p.conflicts[error.code]) return p.conflicts[error.code];

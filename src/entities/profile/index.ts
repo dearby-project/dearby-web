@@ -15,6 +15,7 @@ export {
   ENTERED_CONTACTS,
   INSTAGRAM_PREFIX,
 } from './lib/contact';
+export { GITHUB_OAUTH } from './lib/github';
 export { isHandleFormat } from './lib/handle';
 export {
   ENTERED_SOCIAL_LINKS,

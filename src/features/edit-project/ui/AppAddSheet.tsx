@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   Button,
   InputGroup,
@@ -23,9 +23,13 @@ import {
 } from '@/entities/project';
 import { ApiError, errorMessage } from '@/shared/api';
 import { loadGoogleAccounts, requestGoogleCode } from '@/shared/lib';
-import { AdaptiveSheetContent, LoadingRegion } from '@/shared/ui';
+import { AdaptiveSheetContent, LoadingRegion, StatusText } from '@/shared/ui';
 import { GOOGLE_CLIENT_ID, GOOGLE_PLAY_SCOPE, MAX_ITEMS } from '../config';
-import { importErrorMessage, isImportDisabled } from '../model/import-errors';
+import {
+  importErrorMessage,
+  isImportDisabled,
+  rememberDisabled,
+} from '../model/import-errors';
 import { ImportButton, ImportNotice } from './ImportButton';
 import { PickList, PickRow } from './PickList';
 
@@ -257,14 +261,23 @@ function PreviewError({
 
 /**
  * "Play Console에서 가져오기": 구글 동의 팝업(GIS code 방식)으로 받은 code를 서버에 보내 내 앱 목록을 받는다.
- * 클라이언트 id가 없거나 서버가 꺼 두었으면(503 PROVIDER_DISABLED) 그리지 않는다. 팝업을 닫거나 동의를 거절하면 아무 말 없이 그대로 둔다
+ * 클라이언트 id가 없거나 서버가 꺼 두었으면(503 PROVIDER_DISABLED) 그리지 않는다. 팝업을 닫거나 동의를 거절하면 아무 말 없이 그대로 둔다.
+ * 구글 창을 기다리는 동안 "그만두기"로 풀 수 있고, 그만두었거나 시트를 닫은 뒤에 온 code는 버린다(서버에 보내지 않는다)
  */
 function PlayImport({ onLoaded }: { onLoaded: (apps: PlayApp[]) => void }) {
   const load = useImportPlayApps();
-  const [pending, setPending] = useState(false);
+  const [step, setStep] = useState<'idle' | 'consent' | 'loading'>('idle');
   const [notice, setNotice] = useState<string | null>(null);
   const [hidden, setHidden] = useState(
     () => !GOOGLE_CLIENT_ID || isImportDisabled('google-play'),
+  );
+  // 지금 기다리는 시도의 번호. 그만두거나 시트가 닫히면 올려, 늦게 온 답을 버린다
+  const attempt = useRef(0);
+  useEffect(
+    () => () => {
+      attempt.current++;
+    },
+    [],
   );
   // 누른 순간에 팝업이 열리도록(팝업 차단) GIS를 미리 불러 둔다. 실패는 누를 때 알린다
   useEffect(() => {
@@ -272,45 +285,85 @@ function PlayImport({ onLoaded }: { onLoaded: (apps: PlayApp[]) => void }) {
   }, [hidden]);
 
   const start = async () => {
-    setPending(true);
+    const mine = ++attempt.current;
+    const current = () => attempt.current === mine;
+    setStep('consent');
     setNotice(null);
     try {
+      // 스크립트를 받지 못한 것(오프라인 · 광고 차단)은 팝업 차단과 따로 알린다
+      await loadGoogleAccounts().catch(() => {
+        throw new Error(GIS_UNAVAILABLE);
+      });
       const code = await requestGoogleCode(GOOGLE_CLIENT_ID, GOOGLE_PLAY_SCOPE);
-      if (!code) return;
+      if (!code || !current()) return;
+      setStep('loading');
       // 팝업 방식의 redirect_uri는 팝업을 연 페이지의 origin이다(끝 / 없음)
       const apps = await load.mutateAsync({
         code,
         redirectUri: location.origin,
       });
+      if (!current()) return;
       if (apps.length > 0) onLoaded(apps);
       else setNotice('이 Google 계정의 Play Console에 앱이 없어요');
     } catch (error) {
+      if (!current()) return;
       setNotice(
         error instanceof ApiError || error instanceof TypeError
           ? importErrorMessage('google-play', error)
-          : 'Google 화면을 열지 못했어요. 팝업 차단을 풀고 다시 시도해 주세요',
+          : error instanceof Error && error.message === GIS_UNAVAILABLE
+            ? GIS_UNAVAILABLE
+            : 'Google 화면을 열지 못했어요. 팝업 차단을 풀고 다시 시도해 주세요',
       );
-      setHidden(isImportDisabled('google-play'));
+      if (rememberDisabled('google-play', error)) setHidden(true);
     } finally {
-      setPending(false);
+      if (current()) setStep('idle');
     }
+  };
+  const cancel = () => {
+    attempt.current++;
+    setStep('idle');
   };
 
   return (
     (!hidden || notice) && (
       <div className="flex flex-col gap-2">
         {!hidden && (
-          <ImportButton provider="google" pending={pending} onClick={start}>
-            {pending
+          <ImportButton
+            provider="google"
+            pending={step !== 'idle'}
+            onClick={start}
+          >
+            {step === 'loading'
               ? 'Play Console에서 가져오는 중'
               : 'Play Console에서 가져오기'}
           </ImportButton>
+        )}
+        {!hidden && (
+          <div
+            className={
+              step === 'consent'
+                ? 'flex items-center justify-between gap-2'
+                : 'contents'
+            }
+          >
+            <StatusText>
+              {step === 'consent' ? 'Google 창에서 계속해 주세요' : null}
+            </StatusText>
+            {step === 'consent' && (
+              <Button type="button" variant="plain" size="sm" onClick={cancel}>
+                그만두기
+              </Button>
+            )}
+          </div>
         )}
         <ImportNotice>{notice}</ImportNotice>
       </div>
     )
   );
 }
+
+const GIS_UNAVAILABLE =
+  'Google 화면을 불러오지 못했어요. 인터넷 연결이나 광고 차단을 확인하고 다시 시도해 주세요';
 
 /** Play Console에서 불러온 앱을 폼의 관련 앱 모양으로(서버는 다른 Google Play 앱과 똑같이 링크로 넣은 앱으로 저장한다) */
 const toRelatedApp = (app: PlayApp, name: string): RelatedApp => ({
@@ -354,7 +407,11 @@ function PlayAppPicker({
 
   return (
     <form onSubmit={submit} className="flex min-h-0 flex-col gap-4 pt-2">
-      <PickList heading={`넣을 앱을 골라 주세요(${remaining}개까지)`}>
+      <PickList
+        heading={`넣을 앱을 골라 주세요(${remaining}개까지)`}
+        remaining={remaining}
+        full={chosen.length >= remaining}
+      >
         {items.map((app) => (
           <PickRow
             key={app.url}
