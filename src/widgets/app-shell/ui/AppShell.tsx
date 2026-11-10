@@ -1,6 +1,12 @@
 'use client';
 
-import { createContext, useContext, useEffect, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   Button,
@@ -48,6 +54,28 @@ export const PendingScreens = createContext<
 // 지연이 없어도 안 보이지만, 몇 프레임 걸리는 이동에서 스켈레톤이 잠깐 번쩍이지 않게 한다. 0.1초 안의 반응은 바로 된 것으로 느낀다
 const PENDING_DELAY = 100;
 
+// 두 칸 화면(split)의 넓은 화면 폭: 한 열의 최대 680 × 2 + 열 사이 48 + 바깥 여백 24 × 2
+const SPLIT_WIDTH = 'md:max-w-[1456px]';
+
+// 두 칸 화면에서 탭 막대가 붙는 자리(넓은 화면만, #88 사용자 결정 2026-11-10): 가운데, 또는 한쪽 칸의 가운데.
+// 칸 폭은 내용 폭(화면과 1456 중 작은 쪽)에서 바깥 여백 24 × 2와 열 사이 48을 뺀 절반이고, 막대는 칸 폭을 넘지 않는다
+const PANE = 'calc((min(100vw, 1456px) - 96px) / 2)';
+const DOCK = {
+  center: { left: '50%', width: 'min(440px, calc(100vw - 36px))' },
+  left: {
+    left: `calc(50% - 24px - ${PANE} / 2)`,
+    width: `min(440px, ${PANE})`,
+  },
+  right: {
+    left: `calc(50% + 24px + ${PANE} / 2)`,
+    width: `min(440px, ${PANE})`,
+  },
+};
+// 가운데에서 한쪽 칸으로 미끄러져 간다(디자인 시스템 FloatingBar와 같은 0.3초 · ease-spring).
+// 동작 줄이기에서는 디자인 시스템 styles.css의 전역 규칙이 전환을 막아 바로 옮겨진다(여기서 따로 끄지 않는다)
+const DOCKED =
+  'md:inset-x-auto md:left-(--dock-left) md:w-(--dock-width) md:max-w-none md:-translate-x-1/2 md:transition-[left,width] md:duration-300 md:ease-spring';
+
 /**
  * 화면 제목(머리의 h1)으로 초점을 옮긴다. 누른 버튼이 곧 사라질 때(프로필 수정 막대의 적용하기 · 되돌리기, #65)
  * 초점이 body로 떨어지지 않게 한다. 제목은 Tab 순서에 넣지 않고(tabIndex -1) 누를 수 있는 요소가 아니라 초점 테두리를 그리지 않는다
@@ -79,6 +107,12 @@ export function focusScreenTitle() {
  * 화면의 저장은 머리가 아니라 floating이다: 탭 막대 위 12에 막대와 같은 폭으로 떠 있다(프로필 수정의 변경 되돌리기 · 적용하기 막대, #65).
  * 미리 받지 못한 화면으로 가는 동안(가는 중인 주소가 PENDING_DELAY보다 오래 남으면)은 이전 화면에 멈춰 있지 않고 도착 화면의 제목 · 탭 · 스켈레톤을 그린다.
  * Suspense 대체 화면(loading.tsx)은 React가 한 번 보이면 300ms를 붙잡아 쓰지 않는다(#50).
+ * split은 넓은 화면(md, 768 이상)에서 내용을 두 칸으로 쓰는 화면이다(홈, #83): 셸 높이를 화면에 맞춰 문서가 스크롤하지 않고
+ * 칸마다 따로 스크롤하게 하며, 머리와 내용의 폭 제한을 두 칸 몫(칸마다 한 열의 최대 680 + 열 사이 48 + 바깥 여백 24씩 = 1456)으로 넓힌다.
+ * 내용 아래 여백은 칸이 스스로 둔다. 좁은 화면에서는 다른 화면과 같다.
+ * dock은 split 화면의 넓은 화면에서 탭 막대가 붙는 쪽이다: 한쪽 칸 바닥에 CTA가 있으면 막대가 반대편 칸의 가운데로 옮겨 가고(left · right),
+ * 없으면 가운데(center, 기본)다. split이 아닌 화면과 좁은 화면의 막대는 그대로다.
+ * header는 화면 머리 줄 위에 겹쳐 놓는 것이다(홈 두 칸의 상세 닫기: 머리 줄 높이에서 상세가 뜬 칸의 왼쪽 끝). 자리는 넘기는 쪽이 머리 상자 기준으로 잡는다.
  */
 export function AppShell({
   active,
@@ -86,6 +120,9 @@ export function AppShell({
   back,
   actions,
   floating,
+  split,
+  dock = 'center',
+  header,
   children,
 }: {
   active?: NavKey;
@@ -93,6 +130,9 @@ export function AppShell({
   back?: { onClick: () => void; disabled?: boolean };
   actions?: ReactNode;
   floating?: ReactNode;
+  split?: boolean;
+  dock?: keyof typeof DOCK;
+  header?: ReactNode;
   children: ReactNode;
 }) {
   const router = useRouter();
@@ -115,11 +155,11 @@ export function AppShell({
   };
   return (
     <div
-      className={`flex min-h-dvh flex-col [:root:has(&)]:scroll-pb-(--content-bottom) [:root:has(&)]:[--bar-bottom:max(24px,env(safe-area-inset-bottom))] ${floating && !pending ? '[:root:has(&)]:[--content-bottom:calc(var(--bar-bottom)+172px)]' : '[:root:has(&)]:[--content-bottom:calc(var(--bar-bottom)+96px)]'}`}
+      className={`flex min-h-dvh flex-col ${split ? 'md:h-dvh' : ''} [:root:has(&)]:scroll-pb-(--content-bottom) [:root:has(&)]:[--bar-bottom:max(24px,env(safe-area-inset-bottom))] ${floating && !pending ? '[:root:has(&)]:[--content-bottom:calc(var(--bar-bottom)+172px)]' : '[:root:has(&)]:[--content-bottom:calc(var(--bar-bottom)+96px)]'}`}
     >
       <div
         data-screen-header
-        className="sticky top-0 z-20 [&_h1]:outline-none mx-auto w-full max-w-[680px] bg-background/82 backdrop-blur-[16px] dark:bg-transparent dark:bg-linear-to-b dark:from-background dark:from-78% dark:to-transparent dark:backdrop-blur-none"
+        className={`sticky top-0 z-20 [&_h1]:outline-none mx-auto w-full max-w-[680px] ${split ? SPLIT_WIDTH : ''} bg-background/82 backdrop-blur-[16px] dark:bg-transparent dark:bg-linear-to-b dark:from-background dark:from-78% dark:to-transparent dark:backdrop-blur-none`}
       >
         <TopBar
           title={pending ? pending.title : title}
@@ -155,15 +195,29 @@ export function AppShell({
           <TopBar.Title />
           <TopBar.Actions />
         </TopBar>
+        {!pending && header}
       </div>
-      <main className="mx-auto flex w-full max-w-[680px] flex-1 flex-col px-6 pb-(--content-bottom)">
+      <main
+        className={`mx-auto flex w-full max-w-[680px] flex-1 flex-col px-6 pb-(--content-bottom) ${split ? `${SPLIT_WIDTH} md:min-h-0 md:pb-0` : ''}`}
+      >
         {pending && <LoadingRegion loading>{pending.skeleton}</LoadingRegion>}
         {/* 가는 동안 지금 화면은 숨기기만 한다(입력 같은 상태가 남게 내리지 않는다) */}
         <div className={pending ? 'hidden' : 'contents'}>
           <SignInGate>{children}</SignInGate>
         </div>
       </main>
-      <div className="fixed inset-x-[18px] bottom-(--bar-bottom) z-30 mx-auto flex max-w-[440px] flex-col gap-3">
+      <div
+        // 다른 화면으로 가는 동안(pending)은 도착 화면의 것이라 두 칸 자리(split · dock)를 쓰지 않고 가운데에 둔다
+        className={`fixed inset-x-[18px] bottom-(--bar-bottom) z-30 mx-auto flex max-w-[440px] flex-col gap-3 ${split && !pending ? DOCKED : ''}`}
+        style={
+          split && !pending
+            ? ({
+                '--dock-left': DOCK[dock].left,
+                '--dock-width': DOCK[dock].width,
+              } as CSSProperties)
+            : undefined
+        }
+      >
         {/* 떠 있는 버튼은 지금 화면 것이라 다른 화면으로 가는 동안은 그리지 않는다 */}
         {!pending && floating}
         <nav aria-label="탐색">

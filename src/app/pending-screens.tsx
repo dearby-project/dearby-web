@@ -47,5 +47,13 @@ const PROJECT: PendingScreen = {
   skeleton: <ProjectDetailSkeleton />,
 };
 
+// 활동 상세는 예시 데이터라 불러올 것이 없다(#83)
+const ACTIVITY: PendingScreen = { title: '활동', active: 'home' };
+
 export const pendingScreenOf = (href: string): PendingScreen | null =>
-  SCREENS[href] ?? (href.startsWith('/projects/') ? PROJECT : null);
+  SCREENS[href] ??
+  (href.startsWith('/projects/')
+    ? PROJECT
+    : href.startsWith('/activities/')
+      ? ACTIVITY
+      : null);
