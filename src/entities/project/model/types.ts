@@ -20,10 +20,35 @@ export type RelatedApp = {
   released: boolean | null;
   /** 어떻게 넣었는지. 1단계는 모두 링크로 넣은 LINK(화면의 직접 입력)이고, 2단계에서 콘솔로 불러온 앱의 값이 더해진다 */
   appSource: string;
+  /** App Store에 처음 출시한 시각(ISO 8601). 미리 보기에만 오고 찾지 못한 앱·Google Play·웹은 null이다. 작업 기간 제안에만 쓴다 */
+  firstReleasedAt?: string | null;
 };
+
+/** Play Console에서 불러온 내 앱(POST /v1/related-apps/google-play). name은 콘솔에 적힌 제목이고 비어 있으면 null, url은 저장하는 모양의 스토어 주소 */
+export type PlayApp = { packageName: string; name: string | null; url: string };
 
 /** GitHub 저장소. fullName은 소유자/저장소 */
 export type Repository = { fullName: string; repositoryRole: RepositoryRole };
+
+/**
+ * 가져올 수 있는 GitHub 저장소(dearby-server docs/api/profile.md "GitHub 저장소 목록·가져오기").
+ * owned는 저장소 소유자가 연결한 계정인지, createdAt·pushedAt은 작업 기간 제안의 근거(포크는 포크한 시각, push가 없으면 null)
+ */
+export type GitHubRepository = {
+  fullName: string;
+  private: boolean;
+  owned: boolean;
+  fork: boolean;
+  createdAt: string;
+  pushedAt: string | null;
+};
+
+/** 서버에 보내는 인가 결과(GitHub App 사용자 인가) */
+export type AuthorizationCode = {
+  code: string;
+  codeVerifier: string;
+  redirectUri: string;
+};
 
 export type Project = {
   id: string;
