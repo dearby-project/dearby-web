@@ -11,6 +11,7 @@ import { authorizedFetch, useSession } from '@/entities/session';
 import type {
   AppStoreConnectApp,
   AuthorizationCode,
+  ContributionCount,
   GitHubRepository,
   PlayApp,
   Project,
@@ -171,3 +172,16 @@ export function useImportGitHubRepositories() {
       ),
   });
 }
+
+/**
+ * 내 GitHub 기여 수 세기(POST /v1/social-links/github/contributions). 1~10개, 보낸 순서로 온다.
+ * 서버가 센 숫자를 7일 동안 기록해 두었다가 프로젝트를 저장할 때 저장소에 붙이므로 저장 본문에는 숫자를 넣지 않는다.
+ * 사용자마다 10분에 5번이라(429 GITHUB_CONTRIBUTIONS_RATE_LIMITED) 저장소를 넣을 때와 다시 세기를 누를 때만 부른다
+ */
+export const countGitHubContributions = async (fullNames: string[]) =>
+  (
+    await authorizedFetch<{ items: ContributionCount[] }>(
+      '/v1/social-links/github/contributions',
+      { method: 'POST', body: { fullNames } },
+    )
+  ).items;

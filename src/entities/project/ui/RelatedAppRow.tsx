@@ -52,7 +52,10 @@ export function AppIcon({
   );
 }
 
-/** 관련 앱 캡슐(시안 ㉙-u9): App Store에서 찾았으면 출시, 링크로 넣은 앱은 직접 입력. 미출시는 콘솔 확인(2단계)이 생긴 뒤 붙인다 */
+/**
+ * 관련 앱 캡슐(시안 ㉙-u9 · ㉙-u6): App Store에서 찾았으면 출시, 링크로 넣은 앱(appSource LINK)만 직접 입력.
+ * 콘솔로 불러온 앱(PLAY_CONSOLE · APP_STORE_CONNECT)과 웹이 모르는 값은 캡슐이 없다. 미출시는 콘솔 확인(2단계)이 생긴 뒤 붙인다
+ */
 export function AppBadges({
   app,
 }: {
