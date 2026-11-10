@@ -5,7 +5,6 @@ import {
   isSameOrigin,
   passThrough,
   problem,
-  providerOf,
   refreshTokenOf,
   sessionResponse,
   unreachable,
@@ -20,7 +19,7 @@ export async function POST(request: NextRequest) {
 
   const upstream = await callApi('/v1/auth/refresh', { refreshToken });
   if (!upstream) return unreachable();
-  if (upstream.ok) return sessionResponse(upstream, providerOf(request));
+  if (upstream.ok) return sessionResponse(upstream);
   const response = await passThrough(upstream);
   return upstream.status === 401 ? clearSessionCookies(response) : response;
 }

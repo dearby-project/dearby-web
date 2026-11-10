@@ -1,8 +1,7 @@
-import { isDeletedAccount, signIn } from '@/entities/session';
+import { signIn } from '@/entities/session';
 import { randomToken, sha256Base64Url } from '@/shared/lib';
 import { DISCORD_CALLBACK_PATH, DISCORD_CLIENT_ID } from '../config';
 import { signInErrorMessage } from './errors';
-import { openLogin } from './login-modal';
 
 // 디스코드 로그인(PKCE): 디스코드 화면으로 이동했다가 콜백 페이지로 돌아온다.
 // 떠나기 전에 verifier·state와 돌아갈 화면을 sessionStorage(이 탭에만 남는다)에 두고, 콜백에서 한 번 꺼내 쓴다.
@@ -78,13 +77,11 @@ async function complete(query: URLSearchParams): Promise<RedirectResult> {
     return fail('로그인 요청이 맞지 않아요. 다시 시도해 주세요');
   }
   try {
-    const session = await signIn('discord', {
+    await signIn('discord', {
       code,
       codeVerifier: pending.verifier,
       redirectUri: redirectUri(),
     });
-    // 탈퇴 계정이면 돌아간 화면에서 로그인 시트가 복구할지 묻는다(시트는 그 화면의 셸에 있다)
-    if (isDeletedAccount(session.user)) openLogin();
     return { ok: true, returnTo };
   } catch (e) {
     return fail(signInErrorMessage(e));

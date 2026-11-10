@@ -3,7 +3,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { Button, Text } from '@dearby/design-system';
-import { isDeletedAccount, useSession } from '@/entities/session';
+import { useSession } from '@/entities/session';
 import { needsSignIn } from '../config';
 import { openLogin } from '../model/login-modal';
 
@@ -17,15 +17,12 @@ export function SignInGate({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const gated = needsSignIn(pathname);
   const status = useSession((state) => state.status);
-  const allowed = useSession(
-    (state) => state.status === 'signedIn' && !isDeletedAccount(state.user),
-  );
 
   useEffect(() => {
     if (gated && status === 'signedOut') openLogin(pathname);
   }, [gated, status, pathname]);
 
-  if (!gated || allowed || status === 'loading') return children;
+  if (!gated || status !== 'signedOut') return children;
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6">
       <Text variant="body" tone="muted">
