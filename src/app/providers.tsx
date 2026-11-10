@@ -7,6 +7,7 @@ import { SessionBootstrap, useSession } from '@/entities/session';
 import { CreateProfileModal } from '@/features/create-profile';
 import { ThemeModeSync } from '@/features/theme-mode';
 import { ApiError } from '@/shared/api';
+import { watchScrollbars } from '@/shared/lib';
 import { PendingScreens } from '@/widgets/app-shell';
 import { pendingScreenOf } from './pending-screens';
 
@@ -28,6 +29,7 @@ const staleTime = 60_000;
  * QueryClient는 서버 요청끼리 나눠 쓰지 않게 컴포넌트 안에서 한 번만 만든다.
  * 처음 로그인 모달은 셸 밖(디스코드 콜백 등)에서 로그인해도 이어지도록 여기에 둔다.
  * 셸이 가는 중에 그릴 도착 화면(PendingScreens)은 화면(views)의 스켈레톤을 쓰므로 여기서 준다.
+ * 스크롤하는 동안만 스크롤바를 보이게 하는 듣기(watchScrollbars, #91)도 앱에 하나라 여기서 건다.
  */
 export function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(
@@ -43,6 +45,7 @@ export function Providers({ children }: { children: ReactNode }) {
       }),
     [queryClient],
   );
+  useEffect(watchScrollbars, []);
   return (
     <QueryClientProvider client={queryClient}>
       <PendingScreens value={pendingScreenOf}>

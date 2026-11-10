@@ -24,7 +24,8 @@ const MOTION = {
 
 /**
  * 넓은 화면 홈의 상세 칸(시안 ⑮-a · ⑮-b): 누른 행의 반대쪽 칸을 덮는다. 아래 목록은 그대로 남아 닫으면 보던 자리로 돌아온다.
- * 닫기는 화면 머리 줄에 있다(DetailClose). Esc로도 닫는다. 같은 목록의 다른 행을 누르면 내용만 바뀐다(초점은 그 행에 남는다).
+ * 닫기는 화면 머리 줄에 있다(DetailClose). Esc로도, 골랐던 행을 다시 눌러도 닫힌다(#92, HomePage).
+ * 같은 목록의 다른 행을 누르면 내용만 바뀐다(초점은 그 행에 남는다).
  * 내용(커버)은 머리 바로 아래에서 시작한다.
  * 고정 CTA는 칸 바닥이다(시안 ⑮-a · ⑮-b). 상세가 떠 있는 동안 탭 막대는 반대편 칸으로 옮겨 가 CTA를 가리지 않는다(셸의 dock).
  * closing이면 나가는 움직임을 재생하고 끝나면 onClosed를 부른다
@@ -55,8 +56,11 @@ export function DetailPane({
         if (event.key === 'Escape' && !event.defaultPrevented) onClose();
       }}
     >
-      {/* 다른 활동으로 바뀌면 스크롤 칸을 새로 그려 맨 위에서 시작하고 내용은 크로스페이드로 바뀐다 */}
-      <div key={activity.id} className="h-full overflow-y-auto px-3">
+      {/* 다른 활동으로 바뀌면 스크롤 칸을 새로 그려 맨 위에서 시작하고 내용은 크로스페이드로 바뀐다. 스크롤바 트랙은 바닥 CTA 자리(100)를 비운다(#91) */}
+      <div
+        key={activity.id}
+        className="h-full overflow-y-auto px-3 [&::-webkit-scrollbar-track]:mb-25"
+      >
         <div className="animate-in fade-in-0 duration-300">
           <ActivityDetail d={detailOf(activity, mine, NOW)} />
         </div>

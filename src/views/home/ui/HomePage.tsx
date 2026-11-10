@@ -43,6 +43,7 @@ const byId = (id: string) => ACTIVITIES.find((a) => a.id === id);
  * 넓은 화면(md, 768 이상. 시안 ⑮ · ⑱과 같은 규칙)은 두 칸이다: 왼쪽 = 대기열 카드 + 내 활동, 오른쪽 = 모집 목록 둘과 모두 보기.
  * 칸은 이등분 · 열 사이 48 · 구분선 없이 따로 스크롤한다. 같은 DOM을 CSS로만 나눠, 서버가 그린 것과 브라우저가 그린 것이 폭에 따라 달라지지 않는다.
  * 행을 누르면 넓은 화면은 반대쪽 칸에 상세(DetailPane), 좁은 화면은 상세 화면(/activities/{id})으로 간다.
+ * 넓은 화면의 상세는 머리 줄의 닫기 버튼이나 골랐던 행을 다시 눌러 닫는다(#92).
  * 로그인하지 않았거나 내 활동이 없으면 틀 ②(대기열 카드는 로그인 안내, "담은 활동이 없어요")이고 넓은 화면에서는 왼쪽 칸에 온다.
  * 데이터는 예시(entities/activity의 sample)이고 정렬은 그 날짜로 계산한다
  */
@@ -89,14 +90,6 @@ export function HomePage() {
     wasWide.current = wide;
   }, [wide, selection, router]);
 
-  const select = (from: ActivitySelection['from']) => (row: Activity) => {
-    setClosing(false);
-    selectActivity({ id: row.id, from });
-    if (matchMedia(WIDE_QUERY).matches) return;
-    const href = `/activities/${row.id}`;
-    startNavigation(href);
-    router.push(href);
-  };
   // 닫으면 그 칸이 원래 목록으로 돌아오고 초점은 고른 행으로 간다
   const closed = () => {
     const row = rootRef.current?.querySelector<HTMLElement>(
@@ -110,6 +103,23 @@ export function HomePage() {
   const close = () => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) closed();
     else setClosing(true);
+  };
+  // 넓은 화면에서 상세가 떠 있는 그 행(같은 목록의 같은 활동)을 다시 누르면 닫기 버튼처럼 닫는다(#92). 닫히는 중에 누르면 다시 연다
+  const select = (from: ActivitySelection['from'], row: Activity) => {
+    const wideNow = matchMedia(WIDE_QUERY).matches;
+    if (
+      wideNow &&
+      !closing &&
+      selection?.id === row.id &&
+      selection.from === from
+    )
+      return close();
+    setClosing(false);
+    selectActivity({ id: row.id, from });
+    if (wideNow) return;
+    const href = `/activities/${row.id}`;
+    startNavigation(href);
+    router.push(href);
   };
   // 상세가 뜨는 칸: 누른 행의 반대쪽
   const detailSide =
@@ -175,7 +185,7 @@ export function HomePage() {
             items={myItems}
             loading={status === 'loading'}
             selectedId={selection?.from === 'mine' ? selection.id : undefined}
-            onSelect={select('mine')}
+            onSelect={(row) => select('mine', row)}
           />
         </Pane>
         <Pane detail={detail('right')}>
@@ -188,7 +198,7 @@ export function HomePage() {
               at={(a) => a.recruit!.to!}
               mine={mine}
               selectedId={selection?.from === 'feed' ? selection.id : undefined}
-              onSelect={select('feed')}
+              onSelect={(row) => select('feed', row)}
             />
             <FeedSection
               id="home-upcoming"
@@ -198,7 +208,7 @@ export function HomePage() {
               at={(a) => a.recruit!.from!}
               mine={mine}
               selectedId={selection?.from === 'feed' ? selection.id : undefined}
-              onSelect={select('feed')}
+              onSelect={(row) => select('feed', row)}
             />
             <SeeAll />
           </div>
@@ -212,7 +222,8 @@ export function HomePage() {
 /**
  * 홈의 한 칸. 좁은 화면에서는 그냥 흐르고, 넓은 화면에서는 칸 안에서 따로 스크롤한다.
  * 행의 고른 면과 누름 덧칠이 글 자리 밖 12까지 나가므로 칸을 좌우 12 넓히고 안쪽 여백으로 글 자리를 그대로 둔다(디자인 시스템 TwoPane.List와 같은 값).
- * 아래 여백은 떠 있는 탭 막대만큼(셸의 --content-bottom). 상세가 덮는 동안 목록은 그 자리에 남되 누를 수 없다(inert)
+ * 아래 여백은 떠 있는 탭 막대만큼(셸의 --content-bottom). 스크롤바 트랙도 탭 막대 자리(막대 64 + 위 12 + 막대 아래 위치)를 비운다(#91, 시안 .scr의 트랙 여백).
+ * 상세가 덮는 동안 목록은 그 자리에 남되 누를 수 없다(inert)
  */
 function Pane({
   detail,
@@ -225,7 +236,7 @@ function Pane({
     <div className="relative md:-mx-3 md:min-h-0 md:overflow-hidden">
       <div
         inert={detail !== null}
-        className="md:h-full md:overflow-y-auto md:px-3 md:pb-(--content-bottom)"
+        className="md:h-full md:overflow-y-auto md:px-3 md:pb-(--content-bottom) md:[&::-webkit-scrollbar-track]:mb-[calc(var(--bar-bottom)+76px)]"
       >
         {children}
       </div>
