@@ -41,7 +41,9 @@ npm run dev                   # http://localhost:3000
 | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | 없음 | 구글 웹 OAuth 클라이언트 id(공개 값). 비우면 구글 버튼과 One Tap을 쓰지 않는다 |
 | `NEXT_PUBLIC_APPLE_SERVICES_ID` | 없음 | 애플 Services ID(공개 값, Apple JS의 clientId). 비우면 애플 버튼을 숨긴다 |
 | `NEXT_PUBLIC_DISCORD_CLIENT_ID` | 없음 | 디스코드 앱 Client ID(공개 값). 비우면 디스코드 버튼을 숨긴다 |
-| `NEXT_PUBLIC_GITHUB_CLIENT_ID` | 없음 | GitHub OAuth 앱 Client ID(공개 값). 프로필 수정의 GitHub 연결에 쓰고, 비우면 연결 버튼을 숨긴다(아래 "외부 계정 연결") |
+| `NEXT_PUBLIC_GITHUB_CLIENT_ID` | 없음 | GitHub OAuth 앱 Client ID(공개 값). 프로필 수정의 GitHub 연결과 프로젝트 폼의 "GitHub 연결하고 가져오기"에 쓰고, 비우면 연결 버튼을 숨긴다(아래 "외부 계정 연결" · "연결해서 가져오기") |
+| `NEXT_PUBLIC_GITHUB_APP_CLIENT_ID` | 없음 | Dearby GitHub App의 Client ID(공개 값, 위 OAuth 앱과 다른 앱). 프로젝트 폼의 "비공개 · 조직 저장소 더 가져오기"에 쓴다 |
+| `NEXT_PUBLIC_GITHUB_APP_NAME` | 없음 | 그 GitHub App의 이름(설치 주소 `github.com/apps/<이름>`에 쓴다). 위 Client ID와 둘 다 있어야 "비공개 · 조직 저장소 더 가져오기"를 보인다 |
 
 - 브라우저는 같은 주소의 `/v1/*`를 부르고 Next가 `API_ORIGIN`으로 넘깁니다(`next.config.ts`의 rewrites). 브라우저가 보기에는 같은 출처라 CORS가 필요 없습니다.
 - rewrites는 `next dev`·`next build`를 시작할 때 값을 읽어 빌드 결과에 넣습니다. 운영에서는 빌드할 때 `API_ORIGIN`을 줘야 하며, `next start` 때 바꾸면 반영되지 않습니다. 로그인 라우트 핸들러(`src/app/api/auth`)는 같은 `API_ORIGIN`을 실행할 때 읽습니다.
@@ -177,7 +179,7 @@ src/
 
 ### 프로젝트
 
-서버 [프로젝트 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/project.md) 1단계(내 프로젝트)만 그립니다. 앱 콘솔(App Store Connect · Play Console) 확인, 저장소 확인 표시, 남에게 보이기는 서버 2단계 뒤에 붙입니다(#38).
+서버 [프로젝트 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/project.md) 1단계(내 프로젝트)만 그립니다. Play Console 앱 목록과 GitHub 저장소는 연결해서 가져올 수 있습니다(아래 "연결해서 가져오기", #79). 앱 콘솔 확인 표시(App Store Connect · Play Console), 저장소 확인 표시, 남에게 보이기는 서버 2단계 뒤에 붙입니다(#38).
 
 - 만들기 · 고치기는 화면이 아니라 시트입니다(`features/edit-project`의 `ProjectSheet`, 좁으면 바텀시트, 넓으면 폭 480의 대화상자이고 머리 아래만 스크롤). 시안 ㉙-u2가 프로필 수정 위 시트로 그리고 이 웹은 시안의 화면 · 시트 구분을 따릅니다. 프로필 수정에서 열어도 프로필 수정의 저장하지 않은 입력이 시트 아래 그대로 남습니다. 프로필 수정의 프로젝트 줄 · 프로젝트 추가와 상세의 수정이 같은 시트를 엽니다.
 - 시트 안: 이름 · 작업 기간(시작 필수, 끝을 비우면 진행 중) · 관련 앱 · GitHub 저장소. 저장은 폼 통째(만들기 POST, 고치기 PUT)입니다. 만들기는 이름 · 시작이 있고 끝이 시작보다 앞이 아닐 때 누를 수 있는 "추가" 하나, 고치기는 아래 줄 왼쪽에 휴지통("프로젝트 지우기")이 늘 있고 바꾼 게 있을 때만 그 오른쪽에 "변경 되돌리기" · "적용하기"가 나타나며(#65 · #69) 추가 · 적용하면 닫힙니다. 관련 앱 · 저장소 추가는 그 위 시트(시안 ㉙-u8)이고, 하위 시트의 폼 제출이 바깥 폼으로 올라가지 않게 폼 밖에 둡니다.
@@ -189,6 +191,18 @@ src/
 - 불러오는 동안 상세는 `ProjectDetailSkeleton`, 프로필 수정의 프로젝트 묶음은 줄 스켈레톤 두 개, 앱 미리 보기는 카드 스켈레톤을 `LoadingRegion`과 함께 그립니다.
 - 내 프로필의 프로젝트 행(㉙-u0)은 관련 앱 아이콘을 3개까지 보이고 상세로 갑니다. 상세는 동적 경로라 Next가 기본으로는 미리 받지 않으므로, 행이 보이면 상세 전체를 미리 받습니다(링크의 `prefetch`, #50). 상세의 403(남의 프로젝트)은 "볼 수 없는 프로젝트예요", 404 · 400(id 모양이 아님)은 "찾을 수 없어요"입니다.
 - 이 시트와 프로젝트 묶음의 누르는 줄(프로젝트 줄 · 앱 추가 · 저장소 추가)은 디자인 시스템 `ListRow`의 `onClick`입니다. 3e4adc4부터 줄(listitem) 안에 button을 둬 버튼으로 읽힙니다(디자인 시스템 #35).
+
+### 연결해서 가져오기(Play Console · GitHub)
+
+프로젝트 폼의 앱 추가 · 저장소 추가 시트 맨 위에 가져오기 버튼이 있습니다(#79). 직접 입력은 그 아래에 그대로 있습니다. 서버 [Play Console에서 불러오기](https://github.com/fixabley/dearby-server/blob/main/docs/api/project.md) · [GitHub 저장소 목록·가져오기](https://github.com/fixabley/dearby-server/blob/main/docs/api/profile.md)를 씁니다.
+
+- 버튼은 로그인 시트의 제공자 버튼과 같은 부품 · 크기입니다(`ImportButton`: 디자인 시스템 `Button`, 높이 40 캡슐, 같은 폭, 로고 18). GitHub는 지침이 허락하는 흑백(라이트 검정 바탕에 흰 마크, 다크는 반대)이고, 구글 로고는 디자인 시스템에 없어 Play Console 버튼은 글자만 있는 흰 면(`outline`)입니다.
+- 앱 추가 "Play Console에서 가져오기": 구글 로그인과 같은 웹 클라이언트(`NEXT_PUBLIC_GOOGLE_CLIENT_ID`)로 Google Identity Services의 code 방식 팝업(`initCodeClient`, 범위 `playdeveloperreporting`)을 띄우고, 받은 code와 `redirectUri`(이 페이지의 origin, 끝 `/` 없음)를 `POST /v1/related-apps/google-play`로 보냅니다. GIS 스크립트는 로그인과 함께 한 번만 불러오고(`shared/lib/gis.ts`), 누른 순간에 팝업이 열리도록 시트가 열릴 때 미리 받습니다. 목록이 오면 같은 시트가 고르기로 바뀝니다.
+- 저장소 추가: GitHub가 연결돼 있으면(내 프로필의 `socialLinks`) "GitHub Repository 가져오기", 아니면 "GitHub 연결하고 가져오기"입니다. 연결은 프로필 수정의 GitHub 연결과 같은 인가(같은 OAuth 앱 · `prompt=select_account` · PKCE · 콜백 주소 · `POST /v1/social-links/github`)인데, 폼의 입력이 사라지지 않게 화면을 떠나지 않고 팝업으로 받습니다(`shared/lib/oauth-popup.ts`). 팝업의 state는 `popup.`으로 시작하고, 콜백 페이지(`/auth/github/callback`)가 그 state를 보면 code를 `BroadcastChannel`(같은 출처끼리만 닿는다)로 연 쪽에 넘기고 창을 닫습니다. verifier는 연 쪽에만 있습니다. `window.opener`에는 기대지 않습니다(인가 화면이 COOP를 걸면 끊긴다). 사용자가 창을 그냥 닫은 것은 알 수 없어, 기다리는 동안 "GitHub 창에서 계속해 주세요"와 "그만두기"를 보입니다.
+- 저장소 고르기: 공개 저장소(`GET …/repositories?page=`, 최근 push 순, "저장소 더 보기"로 100개씩)를 먼저 보이고, GitHub App 설정(`NEXT_PUBLIC_GITHUB_APP_CLIENT_ID` · `NEXT_PUBLIC_GITHUB_APP_NAME`)이 있으면 "비공개 · 조직 저장소 더 가져오기"가 같은 팝업 인가(client id만 GitHub App의 것)로 `POST …/repositories`를 불러 맨 위에 합칩니다(이름이 같으면 한 번만). 비공개 저장소는 자물쇠로 표시합니다. 가져온 뒤에는 개수(빈 목록이면 앱을 설치하라는 안내, 서버가 일부만 읽었으면(`truncated`) "일부만 가져왔어요")와 설치 주소(`https://github.com/apps/<이름>/installations/new`) 링크를 보입니다. GitHub App의 Callback URL과 서버 `GITHUB_APP_REDIRECT_URIS`에도 `/auth/github/callback` 주소가 글자 그대로 있어야 합니다.
+- 고르기(`PickList` · `PickRow`): 줄마다 체크박스(줄 어디를 눌러도 고르고 화면 읽기에는 고른 상태로 읽힌다), 여러 개를 골라 "n개 추가". 이미 넣은 것은 고른 채로 막고 "이미 넣었어요", 남은 자리(10개 상한)를 다 고르면 나머지 줄을 막습니다. Play Console에 이름이 없는 앱은 고르면 이름을 받고, 저장소는 고르면 내 역할(내 저장소면 소유자, 아니면 기여자로 채움)을 바꿀 수 있습니다. 목록으로 바뀌면 초점은 목록 머리로, "링크로 추가하기" · "직접 입력하기"로 돌아오면 입력 칸으로 갑니다. Play Console에서 가져온 앱도 서버가 링크로 넣은 앱과 똑같이 저장해 캡슐은 "직접 입력"입니다.
+- 오류 안내는 `features/edit-project/model/import-errors.ts` 한 곳에 서버 code마다 둡니다(`GOOGLE_PLAY_*`, `GITHUB_*`, `SOCIAL_LINK_NOT_CONNECTED`, 429는 "너무 자주 가져왔어요", 그 밖은 "잠시 뒤 다시"). 503 `PROVIDER_DISABLED`면 그 탭에서 그 버튼을 숨깁니다(구글 · GitHub 공개 목록 · GitHub App 따로). 팝업을 닫거나 동의를 거절하면 아무 말 없이 그대로 둡니다.
+- 작업 기간 제안(`features/edit-project/lib/suggest-period.ts`, 규칙은 이 파일에만): 시작은 포크를 뺀 저장소의 가장 이른 만든 달(포크만 있으면 그 가운데), 저장소가 없으면 App Store 첫 출시 달(미리 보기의 `firstReleasedAt`). 끝은 가장 늦은 push가 최근 3달 안이면 진행 중, 아니면 그 달입니다. 기간이 비어 있거나 앞 제안 그대로면 넣을 때 바로 채우고 작업 기간 아래에 제안이라고 알리며, 사용자가 넣은 기간은 덮어쓰지 않고 제안과 "적용" 버튼만 보입니다. 저장소 · 앱을 빼도 기간을 스스로 바꾸지 않습니다. 날짜는 이 폼에서 가져온 저장소와 미리 보기로 넣은 App Store 앱에만 있고 저장하지 않습니다(저장한 프로젝트를 다시 열면 제안이 없다).
 
 ### 외부 계정 연결(GitHub · 디스코드)
 
