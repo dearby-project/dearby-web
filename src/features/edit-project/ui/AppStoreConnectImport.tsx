@@ -339,22 +339,31 @@ function KeyGuideSheet({
 /**
  * 앱 고르기(시안 ㉙-u6): 받은 앱에서 하나를 골라 넣는다. 이미 넣은 앱은 막고 "이미 넣었어요"로 알린다.
  * 고른 앱은 링크로 넣을 때와 같은 미리 보기(아이콘 · 개발자 · 출시 · 첫 출시일)를 받아 넣고, App Store에 없거나(출시 전) 미리 보기가 실패하면
- * App Store Connect의 이름으로 넣는다(서버는 링크로 넣은 앱으로 저장한다). 팀별 묶음과 출시 · 미출시 캡슐은 서버 응답에 그 값이 생긴 뒤 붙인다
+ * App Store Connect의 이름으로 넣는다(서버는 링크로 넣은 앱으로 저장한다). 어디에도 이름이 없으면 링크로 넣을 때처럼 이름을 받게
+ * 그 주소를 링크 입력으로 넘긴다(onNameless). 이미 넣었는지는 주소 글자가 아니라 앱 번호로 본다: 받은 주소는 나라가 없고
+ * 전에 링크로 넣은 같은 앱은 /kr/app/이름/id… 모양일 수 있다. 이름이 없는 앱은 bundleId를 제목으로 보인다. 팀별 묶음과 출시 · 미출시 캡슐은 서버 응답에 그 값이 생긴 뒤 붙인다
  */
 export function AppStoreConnectAppPicker({
   items,
   truncated,
   added,
   onAdd,
+  onNameless,
   onBack,
 }: {
   items: AppStoreConnectApp[];
   truncated: boolean;
   added: string[];
   onAdd: (app: RelatedApp) => void;
+  /** 미리 보기에도 App Store Connect에도 이름이 없는 앱을 골랐다 */
+  onNameless: (url: string) => void;
   onBack: () => void;
 }) {
+  // 고른 앱의 앱 번호
   const [chosen, setChosen] = useState('');
+  const addedIds = added.flatMap(
+    (url) => /^https:\/\/apps\.apple\.com\/.*\/id(\d+)/.exec(url)?.[1] ?? [],
+  );
   const [pending, setPending] = useState(false);
   // 목록으로 바뀌면 누른 확인 버튼이 사라지므로 초점을 목록으로 옮긴다
   const list = useRef<HTMLDivElement>(null);
@@ -370,19 +379,21 @@ export function AppStoreConnectAppPicker({
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    const app = items.find((item) => item.url === chosen);
+    const app = items.find((item) => item.appId === chosen);
     if (!app || pending) return;
     setPending(true);
     const preview = await fetchRelatedAppPreview(app.url).catch(() => null);
     if (!mounted.current) return;
+    const name = preview?.name ?? app.name;
+    if (!name) return onNameless(app.url);
     onAdd(
       preview
-        ? { ...preview, name: preview.name ?? app.name }
+        ? { ...preview, name }
         : {
             appLinkType: 'APP_STORE',
             appPlatform: 'IOS',
             url: app.url,
-            name: app.name,
+            name,
             iconUrl: null,
             developer: null,
             released: null,
@@ -412,7 +423,8 @@ export function AppStoreConnectAppPicker({
           >
             <ItemGroup>
               {items.map((app) => {
-                const disabled = added.includes(app.url);
+                const disabled = addedIds.includes(app.appId);
+                const title = app.name ?? app.bundleId ?? '이름 없는 앱';
                 return (
                   <Item key={app.appId}>
                     <label
@@ -422,14 +434,21 @@ export function AppStoreConnectAppPicker({
                           : 'flex min-w-0 flex-1 cursor-pointer items-center gap-3 py-1'
                       }
                     >
-                      <AppIcon app={{ name: app.name, iconUrl: null }} />
+                      <AppIcon
+                        app={{
+                          name: app.name ?? app.bundleId,
+                          iconUrl: null,
+                        }}
+                      />
                       <ItemContent>
-                        <ItemTitle>{app.name}</ItemTitle>
-                        <ItemDescription>
-                          {disabled ? '이미 넣었어요' : app.bundleId}
-                        </ItemDescription>
+                        <ItemTitle>{title}</ItemTitle>
+                        {(disabled || (app.name && app.bundleId)) && (
+                          <ItemDescription>
+                            {disabled ? '이미 넣었어요' : app.bundleId}
+                          </ItemDescription>
+                        )}
                       </ItemContent>
-                      <RadioGroupItem value={app.url} disabled={disabled} />
+                      <RadioGroupItem value={app.appId} disabled={disabled} />
                     </label>
                   </Item>
                 );

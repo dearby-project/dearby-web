@@ -27,11 +27,14 @@ export type RelatedApp = {
 /** Play Console에서 불러온 내 앱(POST /v1/related-apps/google-play). name은 콘솔에 적힌 제목이고 비어 있으면 null, url은 저장하는 모양의 스토어 주소 */
 export type PlayApp = { packageName: string; name: string | null; url: string };
 
-/** App Store Connect에서 불러온 내 앱(POST /v1/related-apps/app-store-connect). url은 저장하는 모양의 App Store 주소 */
+/**
+ * App Store Connect에서 불러온 내 앱(POST /v1/related-apps/app-store-connect). appId는 앱 번호(숫자),
+ * name · bundleId는 비어 있으면 null, url은 저장하는 모양의 App Store 주소(https://apps.apple.com/app/id{appId}, 나라 없음)
+ */
 export type AppStoreConnectApp = {
   appId: string;
-  bundleId: string;
-  name: string;
+  bundleId: string | null;
+  name: string | null;
   url: string;
 };
 
