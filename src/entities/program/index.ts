@@ -5,4 +5,4 @@ export type {
   ProgramImage,
   ProgramKind,
 } from './model/types';
-export { isKnownKind, KindText } from './ui/KindText';
+export { KindText } from './ui/KindText';

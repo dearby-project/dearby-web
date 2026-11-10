@@ -45,7 +45,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 /** 구분 묶음이 바꾸는 칸이면 값 대신 어떤 묶음을 골라야 보이는지 안내하고, 아니면 값을 그린다(표시 규칙) */
 function Pending({ names }: { names: string[] }) {
   return (
-    <Text as="p" variant="caption" tone="muted">
+    <Text as="span" variant="caption" tone="muted" block>
       {chooseText(names)}
     </Text>
   );
@@ -61,7 +61,7 @@ function Pending({ names }: { names: string[] }) {
 export function ActivityDetailView({ activity }: { activity: ActivityRecord }) {
   const nowMin = nowMinute(useNow());
   const d = detailOf(activity, nowMin);
-  const groups = scheduleGroupsOf(activity, nowMin);
+  const { groups, note } = scheduleGroupsOf(activity, nowMin);
   const eligibilityPending = groupsChanging(activity, 'eligibility');
   const feePending = groupsChanging(activity, 'fee');
   const benefitsPending = groupsChanging(activity, 'benefits');
@@ -81,7 +81,7 @@ export function ActivityDetailView({ activity }: { activity: ActivityRecord }) {
         <DetailHeader.Badges />
       </DetailHeader>
       <ActivityDetail.Metas />
-      {groups.length > 0 && (
+      {(groups.length > 0 || note) && (
         <div className="mt-7">
           <ScheduleCard groups={[]}>
             <ScheduleCard.Title />
@@ -94,6 +94,7 @@ export function ActivityDetailView({ activity }: { activity: ActivityRecord }) {
                 </Timeline.Group>
               ))}
             </Timeline>
+            <ScheduleCard.Note className="mt-1">{note}</ScheduleCard.Note>
           </ScheduleCard>
         </div>
       )}
@@ -173,7 +174,7 @@ export function ActivityDetailView({ activity }: { activity: ActivityRecord }) {
                   <Svg src={trackIconOf(group.icon)} />
                   {group.name}
                 </Text>
-                <ul className="flex flex-wrap gap-1.5">
+                <ul aria-label={group.name} className="flex flex-wrap gap-1.5">
                   {group.tracks.map((track) => (
                     <li
                       key={track.id}
@@ -199,6 +200,7 @@ export function ActivityDetailView({ activity }: { activity: ActivityRecord }) {
               className="font-semibold text-primary"
             >
               공식 안내 보기
+              <span className="sr-only">, 새 창</span>
             </a>
           </Text>
         </Section>

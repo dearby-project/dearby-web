@@ -101,4 +101,4 @@ export type ActivitySummary = ActivityBase & {
   trackGroups: TrackGroupSummary[];
 };
 
-export type ActivityPage = { items: ActivitySummary[]; totalCount: number };
+export type ActivityListPage = { items: ActivitySummary[]; totalCount: number };

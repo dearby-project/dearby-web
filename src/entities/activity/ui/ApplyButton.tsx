@@ -16,6 +16,7 @@ export function ApplyButton({ activity }: { activity: ActivityRecord }) {
     <Button asChild size="lg" block>
       <a href={url} target="_blank" rel="noreferrer">
         {label}
+        <span className="sr-only">, 새 창</span>
       </a>
     </Button>
   ) : (

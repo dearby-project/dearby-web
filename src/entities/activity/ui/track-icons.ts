@@ -26,5 +26,5 @@ const ICONS: Record<TrackIcon, string> = {
   ),
 };
 
-export const trackIconOf = (icon: string | null) =>
-  ICONS[icon as TrackIcon] ?? FORK;
+export const trackIconOf = (icon: TrackIcon | null) =>
+  (icon && ICONS[icon]) ?? FORK;

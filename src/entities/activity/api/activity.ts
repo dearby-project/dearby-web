@@ -8,7 +8,7 @@ import {
 } from '@tanstack/react-query';
 import { ApiError, apiFetch } from '@/shared/api';
 import type {
-  ActivityPage,
+  ActivityListPage,
   ActivityRecord,
   RecruitmentStatus,
 } from '../model/activity';
@@ -34,7 +34,7 @@ export function useActivityList(status: 'OPEN' | 'UPCOMING') {
   return useInfiniteQuery({
     queryKey: listKey(status),
     queryFn: ({ pageParam }) =>
-      apiFetch<ActivityPage>(
+      apiFetch<ActivityListPage>(
         `/v1/activities?recruitmentStatus=${status}&page=${pageParam}&size=${PAGE_SIZE}`,
       ),
     initialPageParam: 0,
@@ -45,7 +45,9 @@ export function useActivityList(status: 'OPEN' | 'UPCOMING') {
 }
 
 /** 쪽을 합친 항목. 쪽을 넘기는 사이 겹친 활동은 먼저 받은 것만 남긴다 */
-export function flattenActivities(data: { pages: ActivityPage[] } | undefined) {
+export function flattenActivities(
+  data: { pages: ActivityListPage[] } | undefined,
+) {
   const seen = new Set<string>();
   return (data?.pages ?? [])
     .flatMap((page) => page.items)

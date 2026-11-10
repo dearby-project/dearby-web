@@ -12,7 +12,7 @@ export { placeLine } from './lib/detail';
 export { dayKeyAt, dateOf, minuteAt, nowMinute, timeOf } from './lib/moment';
 export { programDetailOf } from './lib/queue';
 export type {
-  ActivityPage,
+  ActivityListPage,
   ActivityRecord,
   ActivitySummary,
   Moment,

@@ -9,11 +9,12 @@ import {
   type Activity,
 } from '@dearby/design-system';
 import { KindText } from '@/entities/program';
+import type { TrackIcon } from '../model/activity';
 import { trackIconOf } from './track-icons';
 
 /** 행의 구분 줄 한 개: 묶음 이름과 항목 이름들 */
 export type RowBundle = {
-  icon: string | null;
+  icon: TrackIcon | null;
   label: string;
   values: string[];
 };

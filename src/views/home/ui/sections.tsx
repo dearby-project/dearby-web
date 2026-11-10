@@ -164,8 +164,9 @@ export function FeedSection({
   const today = dayOf(dayKeyAt(nowMin));
   return (
     <Section id={id} title={title} sub={sub}>
-      {groupByDay(activities, status).map((group) => (
-        <Fragment key={group.day}>
+      {groupByDay(activities, status).map((group, index) => (
+        // 쪽 사이 이동으로 같은 날짜가 떨어져 두 번 나올 수 있어 순서를 key에 더한다
+        <Fragment key={`${group.day}-${index}`}>
           <DateHeader date={dayOf(group.day)} today={today} />
           <RowList>
             {group.items.map((activity) => (
@@ -192,9 +193,12 @@ export function FeedSection({
             variant="mint"
             size="sm"
             className="mt-3"
-            disabled={list.isFetchingNextPage}
+            // disabled로 하면 누른 순간 초점을 잃는다
+            aria-disabled={list.isFetchingNextPage || undefined}
             aria-busy={list.isFetchingNextPage || undefined}
-            onClick={() => void list.fetchNextPage()}
+            onClick={() => {
+              if (!list.isFetchingNextPage) void list.fetchNextPage();
+            }}
           >
             {list.isFetchingNextPage
               ? '불러오는 중'

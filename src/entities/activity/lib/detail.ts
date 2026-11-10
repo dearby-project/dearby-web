@@ -70,12 +70,12 @@ function whenOf(schedule: Schedule, nowMin: number) {
 /**
  * 일정 카드의 묶음: 선발 과정(모집 한 줄 + 선발 일정) · 활동 일정. 순서는 서버가 준 대로다.
  * 항목이 대신하는 기본 일정은 날짜 대신 어떤 묶음을 골라야 보이는지 안내하고(표시 규칙),
- * 기본 일정이 하나도 없는데 더하는 일정이 있으면 모집 줄만 남기고 안내한다(시안 ③-h)
+ * 더하는 일정을 가진 항목이 있으면 카드 아래에 어떤 묶음을 골라야 보이는지 안내한다(기본 일정이 없으면 모집 줄만 남는다, 시안 ③-h)
  */
 export function scheduleGroupsOf(
   activity: ActivityRecord,
   nowMin: number,
-): ScheduleGroup[] {
+): { groups: ScheduleGroup[]; note?: string } {
   const { recruitment, schedules } = activity;
   const row = (schedule: Schedule): ScheduleRow => {
     const replacing = groupsReplacing(activity, schedule.id);
@@ -108,16 +108,22 @@ export function scheduleGroupsOf(
   ];
   const doing = schedules.filter((s) => s.phase === 'ACTIVITY').map(row);
   const adding = groupsAdding(activity);
-  if (schedules.length === 0 && adding.length > 0)
-    selection.push({
-      id: 'choose',
-      title: chooseText(adding, '일정을 볼 수 있어요'),
-      when: '',
-    });
-  return [
-    { title: '선발 과정', items: selection },
-    { title: '활동 일정', items: doing },
-  ].filter((group) => group.items.length > 0);
+  return {
+    groups: [
+      { title: '선발 과정', items: selection },
+      { title: '활동 일정', items: doing },
+    ].filter((group) => group.items.length > 0),
+    // 고르지 않은 묶음은 더하는 일정을 늘 바꾼다: 기본 일정이 없으면 일정을 볼 수 있다는, 있으면 더 있다는 안내
+    note:
+      adding.length > 0
+        ? chooseText(
+            adding,
+            schedules.length === 0
+              ? '일정을 볼 수 있어요'
+              : '더 볼 수 있는 일정이 있어요',
+          )
+        : undefined,
+  };
 }
 
 /** 디자인 시스템 ActivityDetail의 머리 · 메타에 넘기는 모양. 구분이 바꾸는 칸은 값 대신 안내를 쓴다 */
