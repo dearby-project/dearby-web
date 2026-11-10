@@ -12,16 +12,19 @@ import {
   type Activity,
 } from '@dearby/design-system';
 import {
+  bundlesOf,
   dayKeyAt,
   dayOf,
   FeedRow,
+  feedRow,
   flattenActivities,
+  groupByDay,
   nowMinute,
   useActivityList,
+  type FeedStatus,
 } from '@/entities/activity';
 import { useNow } from '@/shared/lib';
 import { LoadError, LoadingRegion } from '@/shared/ui';
-import { bundlesOf, feedRow, groupByDay, type FeedStatus } from '../lib/rows';
 
 /** 홈 섹션(시안 .h2 · .sub2): 섹션 제목 22/700과 그 아래 보조 줄(정렬 기준). 시안의 제목 꺾쇠는 갈 곳(전체 화면)이 생길 때 둔다 */
 function Section({
@@ -132,7 +135,7 @@ export function FeedSection({
   id: string;
   title: string;
   sub: string;
-  status: FeedStatus;
+  status: Exclude<FeedStatus, 'CLOSED'>;
   selectedId?: string;
   onSelect: (row: Activity) => void;
 }) {
@@ -167,7 +170,7 @@ export function FeedSection({
       {groupByDay(activities, status).map((group, index) => (
         // 쪽 사이 이동으로 같은 날짜가 떨어져 두 번 나올 수 있어 순서를 key에 더한다
         <Fragment key={`${group.day}-${index}`}>
-          <DateHeader date={dayOf(group.day)} today={today} />
+          {group.day && <DateHeader date={dayOf(group.day)} today={today} />}
           <RowList>
             {group.items.map((activity) => (
               <FeedRow

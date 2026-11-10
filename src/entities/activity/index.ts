@@ -9,6 +9,7 @@ export {
 export { NOW, QUEUE_PROGRAMS, QUEUE_SEEN } from './api/sample';
 export { dayOf, ddayOf } from './lib/date';
 export { placeLine } from './lib/detail';
+export { bundlesOf, feedRow, groupByDay, type FeedStatus } from './lib/rows';
 export { dayKeyAt, dateOf, minuteAt, nowMinute, timeOf } from './lib/moment';
 export { programDetailOf } from './lib/queue';
 export type {
