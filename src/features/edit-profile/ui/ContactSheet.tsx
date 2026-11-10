@@ -14,7 +14,7 @@ import {
 } from '@/entities/profile';
 import { AdaptiveSheetContent } from '@/shared/ui';
 import { useBackFocus } from '../lib/back-focus';
-import { withContacts } from '../model/patch';
+import { withContacts, type EnteredContact } from '../model/patch';
 import { Connected } from './Connected';
 import { EntryForm } from './EntryForm';
 import { KindChoice } from './KindChoice';
@@ -33,15 +33,15 @@ export const CONTACT_KINDS: ContactKind[] = [
 ];
 
 /** 종류의 아이콘: 이메일 · 전화는 줄 아이콘, 나머지는 서비스 로고 */
+const isRowKind = (kind: ContactKind): kind is RowKind =>
+  Object.hasOwn(CONTACT_ICONS, kind);
 export const contactKindIcon = (kind: ContactKind) =>
-  kind in CONTACT_ICONS
-    ? CONTACT_ICONS[kind as RowKind]
-    : socialKindIcon(kind as SocialKindIn<'contact'>);
+  isRowKind(kind) ? CONTACT_ICONS[kind] : socialKindIcon(kind);
 
 /** 종류마다 입력 칸(휴대전화 키보드 · 자동 완성을 종류에 맞춘다). LINE ID는 서버가 소문자로 바꿔 저장하니 첫 글자 대문자 자동 변환만 끈다 */
 const CONTACT_INPUTS: Record<
-  Exclude<ContactKind, 'discord'>,
-  ComponentProps<'input'>
+  Extract<ContactKind, EnteredContact>,
+  ComponentProps<typeof EntryForm>['input']
 > = {
   email: { type: 'email', autoComplete: 'email', placeholder: '이메일 주소' },
   phone: { type: 'tel', autoComplete: 'tel', placeholder: '전화번호' },
@@ -52,7 +52,6 @@ const CONTACT_INPUTS: Record<
     placeholder: 'LINE ID',
   },
   whatsapp: {
-    type: 'tel',
     inputMode: 'tel',
     autoComplete: 'off',
     placeholder: '+82 10 1234 5678',
@@ -114,7 +113,7 @@ export function ContactSheet({
           <EntryForm
             id={`sheet-${chosen}`}
             label={contactLabel(chosen)}
-            prefix={chosen === 'line' ? socialKindPrefix(chosen) : undefined}
+            prefix={isRowKind(chosen) ? undefined : socialKindPrefix(chosen)}
             saved={{
               value: saved?.value ?? '',
               public: saved?.public ?? false,

@@ -79,6 +79,8 @@ export const socialLinkPrefix = (type: SocialLinkType) =>
 const OLD_PREFIXES: Record<string, string> = {
   'threads.com/@': 'threads.net/@',
   'x.com/': 'twitter.com/',
+  // LINE이 ID 공유로 주는 주소는 /R/ 없이 온다
+  'line.me/R/ti/p/~': 'line.me/ti/p/~',
 };
 
 /**
@@ -130,7 +132,7 @@ export type SocialKind = SocialLinkType | LogoContact;
 type LogoContact = 'instagram' | 'discord' | 'line' | 'whatsapp';
 
 // 연락처 종류의 로고(SNS 버튼이라 흑백 기본). 디스코드는 공식 심볼, Instagram은 디자인 시스템 #51, LINE · WhatsApp은 디자인 시스템 cc43e9c
-const CONTACT_ICONS: Record<LogoContact, IconName> = {
+const CONTACT_LOGOS: Record<LogoContact, IconName> = {
   instagram: 'instagram',
   discord: 'discord',
   line: 'line',
@@ -138,7 +140,7 @@ const CONTACT_ICONS: Record<LogoContact, IconName> = {
 };
 
 const isLogoContact = (kind: string): kind is LogoContact =>
-  kind in CONTACT_ICONS;
+  Object.hasOwn(CONTACT_LOGOS, kind);
 
 /** 프로필 보기의 아이콘 줄과 프로필 수정의 묶음(#97 사용자 결정) */
 export type KindGroup = 'contact' | 'sns';
@@ -178,6 +180,7 @@ export type SocialKindIn<G extends KindGroup> = {
  * 종류의 순서: 연결한 계정(GitHub · 디스코드) 먼저, 연락처로 입력하는 LINE · WhatsApp(서버 순서), 사용자 이름을 입력하는 종류(서버 순서, Instagram은 그 끝), 페이지 주소를 받는 Notion.
  * 입력 종류 목록(ENTERED_SOCIAL_LINKS)에서 만들어 종류가 늘어도 빠지지 않는다
  */
+// 닫힌 목록 가운데 종류가 빠져도 컴파일이 못 잡는 유일한 곳이라 종류를 더할 때 여기도 챙긴다
 const SOCIAL_KINDS: SocialKind[] = [
   'github',
   'discord',
@@ -210,7 +213,7 @@ export const socialKindPrefix = (kind: SocialKind) =>
 
 /** 종류의 로고. 아이콘 줄 · 프로필 수정의 줄 · 시트 · 추가 줄이 모두 이것을 본다 */
 export const socialKindIcon = (kind: SocialKind) =>
-  isLogoContact(kind) ? CONTACT_ICONS[kind] : SOCIAL_LINKS[kind].icon;
+  isLogoContact(kind) ? CONTACT_LOGOS[kind] : SOCIAL_LINKS[kind].icon;
 
 /**
  * 프로필 보기의 아이콘 줄: 묶음(연락처 · SNS)마다 이름과 칸들. 칸은 종류 순서이고 사용자가 넣은 링크는 SNS 끝에 링크 아이콘으로 붙는다.
