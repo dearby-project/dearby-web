@@ -66,7 +66,7 @@ export function QueueIntro({
         </Text>
       </div>
       <div className="absolute inset-x-0 bottom-0 px-6 pb-9 md:px-4 md:pb-5">
-        <Button size="lg" block onClick={onStart}>
+        <Button size="lg" block data-queue-start onClick={onStart}>
           첫 카드 보기
         </Button>
       </div>

@@ -24,8 +24,9 @@ const MOTION = {
 
 /**
  * 넓은 화면 홈의 상세 칸(시안 ⑮-a · ⑮-b): 누른 행의 반대쪽 칸을 덮는다. 아래 목록은 그대로 남아 닫으면 보던 자리로 돌아온다.
- * 좌상단 닫기(2026-11-10 사용자 결정)와 Esc로 닫는다. 열리면 초점이 닫기로 오고, 같은 목록의 다른 행을 누르면 내용만 바뀐다(초점은 그 행에 남는다).
- * 고정 CTA는 칸 바닥인데, 웹은 탭 막대가 아래 가운데에 떠 있어 막대 높이만큼 위에 두고 그 아래는 바탕색으로 채운다.
+ * 닫기는 화면 머리 줄에 있다(DetailClose). Esc로도 닫는다. 같은 목록의 다른 행을 누르면 내용만 바뀐다(초점은 그 행에 남는다).
+ * 내용(커버)은 머리 바로 아래에서 시작한다.
+ * 고정 CTA는 칸 바닥이다(시안 ⑮-a · ⑮-b). 상세가 떠 있는 동안 탭 막대는 반대편 칸으로 옮겨 가 CTA를 가리지 않는다(셸의 dock).
  * closing이면 나가는 움직임을 재생하고 끝나면 onClosed를 부른다
  */
 export function DetailPane({
@@ -43,9 +44,6 @@ export function DetailPane({
   onClose: () => void;
   onClosed: () => void;
 }) {
-  const closeRef = useRef<HTMLButtonElement>(null);
-  // 처음 열릴 때만 초점을 옮긴다. 다른 행으로 바꿀 때는 이 부품이 그대로 남아 다시 돌지 않는다
-  useEffect(() => closeRef.current?.focus({ preventScroll: true }), []);
   return (
     <section
       aria-label={`${activity.title} 상세`}
@@ -57,27 +55,50 @@ export function DetailPane({
         if (event.key === 'Escape' && !event.defaultPrevented) onClose();
       }}
     >
-      <div className="h-full overflow-y-auto px-3 pb-[calc(var(--bar-bottom)+64px)] pt-14">
-        {/* 다른 활동으로 바뀌면 내용이 크로스페이드로 바뀐다 */}
-        <div key={activity.id} className="animate-in fade-in-0 duration-300">
+      {/* 다른 활동으로 바뀌면 스크롤 칸을 새로 그려 맨 위에서 시작하고 내용은 크로스페이드로 바뀐다 */}
+      <div key={activity.id} className="h-full overflow-y-auto px-3">
+        <div className="animate-in fade-in-0 duration-300">
           <ActivityDetail d={detailOf(activity, mine, NOW)} />
         </div>
       </div>
-      <Button
-        ref={closeRef}
-        variant="glass"
-        size="icon"
-        icon="close"
-        aria-label="상세 닫기"
-        className="absolute left-3 top-0"
-        onClick={onClose}
-      />
-      <div className="absolute inset-x-0 bottom-0 h-[calc(var(--bar-bottom)+64px)] bg-background" />
-      <div className="absolute inset-x-3 bottom-[calc(var(--bar-bottom)+64px)]">
+      <div className="absolute inset-x-3 bottom-0">
         <PaneFooter>
           <ApplyButton url={activity.applyUrl} />
         </PaneFooter>
       </div>
     </section>
+  );
+}
+
+/**
+ * 상세 닫기(2026-11-10 사용자 결정): 화면 머리 줄에, 머리의 액션 그룹(설정 · 알림)과 같은 높이로 둔다(셸의 header 자리, 넓은 화면만).
+ * 상세가 오른쪽 칸에 뜨면 오른쪽 칸의 왼쪽 끝, 왼쪽 칸에 뜨면 왼쪽 끝(워드마크 자리, 그동안 워드마크는 감춘다)이다.
+ * 머리 줄에 있어 상세를 스크롤해도 그 자리에 남는다. 상세가 처음 열릴 때 초점이 여기로 오고(다른 행으로 바꿀 때는 그대로 남아 다시 옮기지 않는다),
+ * 여기서 Esc를 눌러도 닫힌다. 나타나고 사라질 때 0.3초 페이드, 동작 줄이기면 바로
+ */
+export function DetailClose({
+  side,
+  closing,
+  onClose,
+}: {
+  side: 'left' | 'right';
+  closing: boolean;
+  onClose: () => void;
+}) {
+  const ref = useRef<HTMLButtonElement>(null);
+  useEffect(() => ref.current?.focus({ preventScroll: true }), []);
+  return (
+    <Button
+      ref={ref}
+      variant="glass"
+      size="icon"
+      icon="close"
+      aria-label="상세 닫기"
+      className={`absolute top-1/2 hidden -translate-y-1/2 md:inline-flex motion-reduce:animate-none ${side === 'left' ? 'left-6' : 'left-[calc(50%+24px)]'} ${closing ? 'animate-pane-fade-out' : 'animate-pane-fade'}`}
+      onClick={onClose}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') onClose();
+      }}
+    />
   );
 }

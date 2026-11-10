@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Icon, KINDS, Svg } from '@dearby/design-system';
 import { ddayOf, NOW, type QueueProgram } from '@/entities/activity';
 import { FLAG_ICON, TAG_ICON } from './icons';
@@ -34,14 +34,18 @@ export function ProgramCard({
   const click = useRef<ReturnType<typeof setTimeout>>(undefined);
   const downY = useRef<number | null>(null);
   const swiped = useRef(false);
+  // 기다리던 한 번 누름은 카드가 내려가거나 다른 프로그램으로 바뀌면 버린다(다음 카드의 프로그램 화면이 열리지 않게)
+  useEffect(() => () => clearTimeout(click.current), [program.id]);
   // 모집 예정은 "마감" 없이 같은 D-day만 쓴다(시안 배지 규칙)
   const deadline = program.deadline
     ? `마감 ${ddayOf(program.deadline, NOW)}`
     : program.opensAt && ddayOf(program.opensAt, NOW);
   return (
     <article
+      // 눌러서 프로그램 화면(시트)을 열었다 닫으면 초점이 카드로 돌아오게 초점을 받을 수 있게 둔다(Tab 순서에는 넣지 않는다)
+      tabIndex={-1}
       aria-label={`${program.title}, ${program.organization}`}
-      className={`relative z-1 flex min-h-0 flex-1 touch-pan-x overflow-hidden rounded-xl text-white shadow-control ${leaving ? 'animate-queue-fly' : 'animate-in fade-in-0 duration-100'}`}
+      className={`relative z-1 outline-none flex min-h-0 flex-1 touch-pan-x overflow-hidden rounded-xl text-white shadow-control ${leaving ? 'animate-queue-fly' : 'animate-in fade-in-0 duration-100'}`}
       style={
         program.cover ? undefined : { background: program.color ?? '#007F80' }
       }

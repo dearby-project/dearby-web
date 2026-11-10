@@ -8,6 +8,7 @@ import {
   MY_ACTIVITIES,
   NOW,
   openActivities,
+  QUEUE_PROGRAMS,
   selectActivity,
   sortMyActivities,
   upcomingActivities,
@@ -17,6 +18,7 @@ import {
 import { useSession } from '@/entities/session';
 import { openLogin } from '@/features/auth';
 import {
+  closeQueue,
   MatchQueueModal,
   openQueue,
   QUEUE_TOTAL,
@@ -24,16 +26,14 @@ import {
 } from '@/features/match-queue';
 import { startNavigation, useMediaQuery, WIDE_QUERY } from '@/shared/lib';
 import { AppShell } from '@/widgets/app-shell';
-import { DetailPane } from './DetailPane';
+import { DetailClose, DetailPane } from './DetailPane';
 import { QueueEntry } from './QueueEntry';
 import { FeedSection, MyActivities, SeeAll } from './sections';
 
-// 대기열 카드의 커버 더미(시안 틀 ①)
-const QUEUE_COVERS = [
-  '/img/cover-22.jpg',
-  '/img/cover-13.jpg',
-  '/img/cover-42.jpg',
-];
+// 대기열 카드의 커버 더미: 커버가 있는 프로그램 앞에서부터 세 장
+const QUEUE_COVERS = QUEUE_PROGRAMS.flatMap((p) =>
+  p.cover ? [p.cover] : [],
+).slice(0, 3);
 
 const byId = (id: string) => ACTIVITIES.find((a) => a.id === id);
 
@@ -73,10 +73,15 @@ export function HomePage() {
         ?.scrollIntoView({ block: 'nearest' });
   }, []);
 
+  // 홈이 내려가면(다른 화면으로 감) 대기열을 닫힌 값으로 돌린다. 본 수와 지금 카드는 남는다
+  useEffect(() => closeQueue, []);
+
   // 넓은 화면에서 상세를 보다가 좁히면(접으면) 상세가 화면 위에 쌓인다(시안 "접는 기기": 접으면 상세가 스택 위로)
   const wasWide = useRef(wide);
   useEffect(() => {
     if (wasWide.current && !wide && selection) {
+      // 대기열이 열려 있었으면 먼저 닫는다(돌아왔을 때 열린 채 남지 않게)
+      closeQueue();
       const href = `/activities/${selection.id}`;
       startNavigation(href);
       router.push(href);
@@ -101,14 +106,19 @@ export function HomePage() {
     setClosing(false);
     row?.focus({ preventScroll: true });
   };
+  // 상세가 뜨는 칸: 누른 행의 반대쪽
+  const detailSide =
+    selected && selection
+      ? selection.from === 'mine'
+        ? 'right'
+        : 'left'
+      : null;
   const detail = (side: 'left' | 'right') =>
-    selected &&
-    selection &&
-    (selection.from === 'mine') === (side === 'right') ? (
+    selected && detailSide === side ? (
       <DetailPane
         side={side}
         activity={selected}
-        mine={MY_ACTIVITIES.find((m) => m.activityId === selected.id)}
+        mine={mine.find((m) => m.activityId === selected.id)}
         closing={closing}
         onClose={() => setClosing(true)}
         onClosed={closed}
@@ -116,7 +126,35 @@ export function HomePage() {
     ) : null;
 
   return (
-    <AppShell active="home" title={<Wordmark />} split>
+    <AppShell
+      active="home"
+      // 상세가 왼쪽 칸을 덮는 동안 머리 왼쪽은 상세의 닫기 자리라 워드마크를 감춘다(넓은 화면만, 0.3초 페이드)
+      title={
+        <span
+          className={`block transition-opacity duration-300 motion-reduce:transition-none ${detailSide === 'left' && !closing ? 'md:opacity-0' : ''}`}
+        >
+          <Wordmark />
+        </span>
+      }
+      header={
+        detailSide && (
+          <DetailClose
+            side={detailSide}
+            closing={closing}
+            onClose={() => setClosing(true)}
+          />
+        )
+      }
+      split
+      // 상세 칸 바닥의 CTA를 가리지 않게 탭 막대는 상세의 반대편(누른 행이 있는 칸)으로 옮겨 간다. 닫기 시작하면 가운데로 돌아온다
+      dock={
+        detailSide && !closing
+          ? detailSide === 'right'
+            ? 'left'
+            : 'right'
+          : 'center'
+      }
+    >
       <div
         ref={rootRef}
         className="md:grid md:min-h-0 md:flex-1 md:grid-cols-2 md:gap-12"

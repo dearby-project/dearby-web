@@ -91,7 +91,7 @@ export function MyActivities({
   onSelect: (row: Activity) => void;
 }) {
   return (
-    <Section id="home-mine" title="내 활동" chevron>
+    <Section id="home-mine" title="내 활동">
       {loading ? (
         <RowList>
           <ActivityRowSkeleton />

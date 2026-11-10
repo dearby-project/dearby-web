@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -38,8 +38,13 @@ export function ActivityPage({ id }: { id: string }) {
     ? MY_ACTIVITIES.find((m) => m.activityId === id)
     : undefined;
 
+  // 되돌아가기는 한 번만 부른다(효과가 다시 돌아도 이력을 두 칸 넘지 않게)
+  const returned = useRef(false);
   useEffect(() => {
-    if (wide && fromHome) router.replace('/');
+    if (!wide || !fromHome || returned.current) return;
+    returned.current = true;
+    // 홈에서 눌러 온 화면이라 바로 앞 이력이 홈이다. 되돌아가야 넓힘과 좁힘을 되풀이해도 이력이 쌓이지 않는다
+    router.back();
   }, [wide, fromHome, router]);
 
   return (

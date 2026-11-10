@@ -5,11 +5,9 @@ export {
   QUEUE_PROGRAMS,
   QUEUE_SEEN,
 } from './api/sample';
-export { dateOf, dayOf, ddayOf, timeOf } from './lib/date';
+export { dayOf, ddayOf } from './lib/date';
 export {
   groupByDay,
-  isOpen,
-  isUpcoming,
   openActivities,
   sortMyActivities,
   upcomingActivities,
@@ -20,14 +18,6 @@ export {
   useActivitySelection,
   type ActivitySelection,
 } from './model/selection';
-export type {
-  ActivityBundle,
-  HomeActivity,
-  MyActivity,
-  MyActivityStatus,
-  QueueProgram,
-  QueueReason,
-  QueueTag,
-} from './model/types';
+export type { HomeActivity, MyActivity, QueueProgram } from './model/types';
 export { ApplyButton } from './ui/ApplyButton';
 export { FeedRow } from './ui/FeedRow';

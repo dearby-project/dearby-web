@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, type KeyboardEvent } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   Badge,
   Button,
@@ -16,9 +17,11 @@ import {
   SheetHeader,
   Svg,
   Text,
+  type Activity,
 } from '@dearby/design-system';
-import { QUEUE_PROGRAMS } from '@/entities/activity';
-import { WIDE_QUERY } from '@/shared/lib';
+import { QUEUE_PROGRAMS, selectActivity } from '@/entities/activity';
+import { startNavigation, WIDE_QUERY } from '@/shared/lib';
+import { useOpenerFocus } from '@/shared/ui';
 import {
   QUEUE_SIGNAL,
   sendQueueSignal,
@@ -27,10 +30,11 @@ import {
 } from '../model/signals';
 import {
   closeQueue,
-  followProgram,
   nextCard,
   QUEUE_TOTAL,
   refillQueue,
+  setQueueLeaving,
+  setQueueSheet,
   startCards,
   useMatchQueue,
 } from '../model/store';
@@ -56,13 +60,16 @@ const INTRO_WAIT =
  * 맞춤 대기열(시안 "맞춤 대기열" ㉒-0 → ㉒ → ㉒-b, 흐름은 docs/flows/home.md). 홈 위에 전체 화면 모달로 뜬다.
  * 좁은 화면은 한 칸, 넓은 화면(md)은 두 칸 전체를 덮어 왼쪽 = 카드와 행동 줄, 오른쪽 = 지금 카드의 프로그램 화면이다(㉒-F).
  * 좁은 화면에서 카드나 ⓘ를 누르면 프로그램 화면이 시트로 올라온다.
- * 키보드: Esc는 닫기, 아래 · 오른쪽 화살표는 건너뛰기. 초점은 모달 안에 머물고 닫으면 홈의 대기열 카드로 돌아간다.
+ * 프로그램 화면의 "모집 중" 행을 누르면 대기열을 닫고 그 활동의 상세(/activities/{id})로 간다. 넓은 화면은 접기 규칙대로 홈의 두 칸 상세로 돌아온다.
+ * 키보드: Esc는 닫기. 아래 · 오른쪽 화살표는 초점이 왼쪽 카드 칸 안에 있을 때만 건너뛰기다(⋯ 버튼과 메뉴에서는 메뉴의 키, 오른쪽 칸에서는 스크롤, 누르고 있는 되풀이는 무시).
+ * 진입 화면을 열면 처음 초점은 "첫 카드 보기"다. 초점은 모달 안에 머물고, 닫으면 연 곳(홈의 대기열 카드)으로, 시트를 닫으면 ⓘ나 카드로 돌아간다(useOpenerFocus).
  * 데이터와 신호 전송은 없다: 예시 프로그램과 화면 안 상태로만 움직이고, 신호는 model/signals에 이름만 있다
  */
 export function MatchQueueModal() {
-  const { open, stage, index } = useMatchQueue();
-  const [leaving, setLeaving] = useState(false);
-  const [sheet, setSheet] = useState(false);
+  const router = useRouter();
+  const { open, stage, index, sheet, leaving } = useMatchQueue();
+  const modalFocus = useOpenerFocus();
+  const sheetFocus = useOpenerFocus();
   const shownAt = useRef(0);
   const program = QUEUE_PROGRAMS[index];
 
@@ -76,7 +83,10 @@ export function MatchQueueModal() {
   useEffect(() => {
     const content = contentRef.current;
     if (open && content && !content.querySelector('button:focus'))
-      content.querySelector('button')?.focus();
+      (
+        content.querySelector<HTMLElement>('[data-queue-start]') ??
+        content.querySelector('button')
+      )?.focus();
   }, [open, stage]);
 
   // 카드를 넘긴다: 위로 날아간 뒤 다음 카드. 동작 줄이기면 바로 바꾼다
@@ -84,7 +94,7 @@ export function MatchQueueModal() {
     if (!program || leaving) return;
     if (signal) sendQueueSignal(signal, program.id);
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) nextCard();
-    else setLeaving(true);
+    else setQueueLeaving(true);
   };
   const skip = () =>
     leave(
@@ -92,15 +102,36 @@ export function MatchQueueModal() {
         ? QUEUE_SIGNAL.SKIP_EARLY
         : QUEUE_SIGNAL.COMPLETE,
     );
-  const follow = () => {
-    if (program) followProgram(program.id);
-    leave(QUEUE_SIGNAL.LIKE);
-  };
+  const follow = () => leave(QUEUE_SIGNAL.LIKE);
   const openDetail = () => {
     if (!program) return;
     sendQueueSignal(QUEUE_SIGNAL.OPEN_DETAIL, program.id);
     // 넓은 화면은 오른쪽 칸에 이미 프로그램 화면이 있다
-    if (!matchMedia(WIDE_QUERY).matches) setSheet(true);
+    if (!matchMedia(WIDE_QUERY).matches) setQueueSheet(true);
+  };
+  // 프로그램 화면의 "모집 중" 행: 대기열을 닫고 그 활동의 상세로. 홈에서 고른 것으로 남겨, 넓은 화면은 그 행이 골라진 두 칸으로 돌아온다
+  const openActivity = (row: Activity) => {
+    const href = `/activities/${row.id}`;
+    closeQueue();
+    selectActivity({ id: row.id, from: 'feed' });
+    startNavigation(href);
+    router.push(href);
+  };
+  // 화살표로 건너뛰기: 초점이 왼쪽 카드 칸 안에 있을 때만. ⋯ 버튼과 그 메뉴(포털이지만 키는 이 칸으로 올라온다)는 메뉴의 키로 남기고,
+  // 누르고 있어 되풀이되는 키는 무시한다. 오른쪽 칸은 이 칸 밖이라 화살표가 스크롤로 남는다
+  const onCardPaneKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const target = event.target as Element;
+    if (
+      stage !== 'cards' ||
+      event.repeat ||
+      !event.currentTarget.contains(target) ||
+      target.closest('[aria-haspopup="menu"]')
+    )
+      return;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
+      event.preventDefault();
+      skip();
+    }
   };
 
   // 진입 화면의 카드 더미: 지금 볼 카드가 맨 위, 이어서 남은 카드, 이미 본 카드
@@ -118,19 +149,19 @@ export function MatchQueueModal() {
         showClose={false}
         aria-describedby={undefined}
         className={FULLSCREEN}
-        onKeyDown={(event) => {
-          // ⋯ 메뉴와 시트(포털)에서 올라온 키는 넘기지 않는다
-          if (
-            stage !== 'cards' ||
-            !event.currentTarget.contains(event.target as Node)
-          )
-            return;
-          if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
-            event.preventDefault();
-            skip();
-          }
+        // 진입 화면을 열면 처음 초점은 "첫 카드 보기"(닫기가 먼저 그려져 있어 그대로 두면 닫기로 간다)
+        onOpenAutoFocus={(event) => {
+          const start =
+            contentRef.current?.querySelector<HTMLElement>(
+              '[data-queue-start]',
+            );
+          if (!start) return;
+          event.preventDefault();
+          start.focus();
         }}
+        onCloseAutoFocus={modalFocus.restoreFocus}
       >
+        {modalFocus.capture}
         <DialogTitle className="sr-only">오늘의 맞춤 대기열</DialogTitle>
         <div
           className={`relative mx-auto grid size-full max-w-[1456px] md:grid-cols-2 ${stage === 'intro' ? '' : 'bg-background'}`}
@@ -149,6 +180,7 @@ export function MatchQueueModal() {
           {/* 왼쪽 칸(좁은 화면은 화면 전체) */}
           <div
             className={`relative min-h-0 ${stage === 'intro' ? INTRO_SURFACE : ''}`}
+            onKeyDown={onCardPaneKeyDown}
           >
             {stage === 'intro' ? (
               <QueueIntro programs={stack} onStart={startCards} />
@@ -162,15 +194,21 @@ export function MatchQueueModal() {
                     aria-label="닫기"
                     onClick={closeQueue}
                   />
+                  {/* 보이는 글은 "3 / 7", 읽히는 글은 "7개 중 3번째". 카드를 넘기면 바뀐 순서를 알린다 */}
                   <Text
                     as="span"
+                    role="status"
                     variant="control"
                     weight="bold"
                     tabular
-                    aria-label={`${QUEUE_TOTAL}개 중 ${position}번째`}
                     className="flex h-9 items-center rounded-full border-[.5px] border-black/8 bg-white/74 px-3.5 shadow-[0_4px_16px_rgba(0,0,0,.08)] backdrop-blur-[18px] dark:border-white/8 dark:bg-[rgba(36,40,43,.72)] dark:shadow-control"
                   >
-                    {position} / {QUEUE_TOTAL}
+                    <span aria-hidden>
+                      {position} / {QUEUE_TOTAL}
+                    </span>
+                    <span className="sr-only">
+                      {QUEUE_TOTAL}개 중 {position}번째
+                    </span>
                   </Text>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -231,10 +269,7 @@ export function MatchQueueModal() {
                           onOpen={openDetail}
                           onFollow={follow}
                           onSkip={skip}
-                          onLeft={() => {
-                            setLeaving(false);
-                            nextCard();
-                          }}
+                          onLeft={nextCard}
                         />
                       </div>
                     </>
@@ -243,7 +278,7 @@ export function MatchQueueModal() {
                 {/* 행동 줄: 상세와 같은 고정 CTA 줄을 셋(끝 화면은 둘)으로 나눈다 */}
                 <div className="absolute inset-x-0 bottom-0 px-6 pb-9 md:px-4 md:pb-5">
                   {stage === 'end' ? (
-                    <div className="grid grid-cols-2 gap-3">
+                    <div key="end" className="grid grid-cols-2 gap-3">
                       <Button variant="mint" size="lg" onClick={refillQueue}>
                         더 받기
                       </Button>
@@ -252,7 +287,7 @@ export function MatchQueueModal() {
                       </Button>
                     </div>
                   ) : (
-                    <div className="grid grid-cols-3 gap-2 *:px-0">
+                    <div key="cards" className="grid grid-cols-3 gap-2 *:px-0">
                       <Button
                         variant="outline"
                         size="lg"
@@ -275,27 +310,37 @@ export function MatchQueueModal() {
               </>
             )}
           </div>
-          {/* 오른쪽 칸(넓은 화면만): 지금 카드의 프로그램 화면. 카드를 넘기면 크로스페이드 */}
+          {/* 오른쪽 칸(넓은 화면만): 지금 카드의 프로그램 화면. 카드를 넘기면 크로스페이드(날아가기 0.2초 뒤 0.1초, 합쳐 0.3초 안) */}
           <div
             className={`hidden min-h-0 md:block ${stage === 'intro' ? INTRO_WAIT : ''}`}
           >
             {stage === 'cards' && program && (
               <div
                 key={program.id}
-                className="h-full overflow-y-auto px-6 pt-14 animate-in fade-in-0 duration-300"
+                className="h-full overflow-y-auto px-6 pt-14 animate-in fade-in-0 duration-100"
               >
-                <ProgramScreen program={program} />
+                <ProgramScreen
+                  program={program}
+                  onSelectActivity={openActivity}
+                />
               </div>
             )}
           </div>
         </div>
         {/* 좁은 화면: 카드나 ⓘ를 누르면 프로그램 화면이 시트로 */}
         {program && (
-          <Sheet open={sheet} onOpenChange={setSheet}>
-            <SheetContent aria-describedby={undefined}>
+          <Sheet open={sheet} onOpenChange={setQueueSheet}>
+            <SheetContent
+              aria-describedby={undefined}
+              onCloseAutoFocus={sheetFocus.restoreFocus}
+            >
+              {sheetFocus.capture}
               <SheetHeader title={program.title} />
               <div className="-mx-5 min-h-0 overflow-y-auto px-5">
-                <ProgramScreen program={program} />
+                <ProgramScreen
+                  program={program}
+                  onSelectActivity={openActivity}
+                />
               </div>
             </SheetContent>
           </Sheet>

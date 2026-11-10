@@ -6,10 +6,7 @@ import {
   QueueCardSkeleton,
   Svg,
 } from '@dearby/design-system';
-
-// 시안 틀 ②의 대기열 카드 왼쪽 그림(반짝이, SVG 원문). 디자인 시스템 아이콘 목록에 없다
-const SPARKLE =
-  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1-5.1-1.9 5.1-1.9z"/><path d="M18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></svg>';
+import { SPARKLE_ICON } from '@/shared/ui';
 
 /**
  * 홈 맨 위의 오늘의 맞춤 대기열 카드(디자인 시스템 QueueCard). 로그인했으면 커버 더미와 본 수(시안 틀 ①)이고 누르면 대기열이 열린다.
@@ -47,7 +44,7 @@ export function QueueEntry({
       onClick={onLogin}
     >
       <span className="grid h-11 w-[34px] shrink-0 place-items-center rounded-sm border-2 border-white bg-primary text-primary-foreground shadow-[0_1px_3px_rgba(0,0,0,.12)] dark:border-white/8 [&_svg]:size-[18px]">
-        <Svg src={SPARKLE} />
+        <Svg src={SPARKLE_ICON} />
       </span>
       <QueueCard.Text />
       <Button asChild size="sm" className="ml-auto">

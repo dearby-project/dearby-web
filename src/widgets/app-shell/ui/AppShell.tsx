@@ -1,6 +1,12 @@
 'use client';
 
-import { createContext, useContext, useEffect, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   Button,
@@ -51,6 +57,24 @@ const PENDING_DELAY = 100;
 // 두 칸 화면(split)의 넓은 화면 폭: 한 열의 최대 680 × 2 + 열 사이 48 + 바깥 여백 24 × 2
 const SPLIT_WIDTH = 'md:max-w-[1456px]';
 
+// 두 칸 화면에서 탭 막대가 붙는 자리(넓은 화면만, #88 사용자 결정 2026-11-10): 가운데, 또는 한쪽 칸의 가운데.
+// 칸 폭은 내용 폭(화면과 1456 중 작은 쪽)에서 바깥 여백 24 × 2와 열 사이 48을 뺀 절반이고, 막대는 칸 폭을 넘지 않는다
+const PANE = 'calc((min(100vw, 1456px) - 96px) / 2)';
+const DOCK = {
+  center: { left: '50%', width: 'min(440px, calc(100vw - 36px))' },
+  left: {
+    left: `calc(50% - 24px - ${PANE} / 2)`,
+    width: `min(440px, ${PANE})`,
+  },
+  right: {
+    left: `calc(50% + 24px + ${PANE} / 2)`,
+    width: `min(440px, ${PANE})`,
+  },
+};
+// 가운데에서 한쪽 칸으로 미끄러져 간다(디자인 시스템 FloatingBar와 같은 0.3초 · ease-spring). 동작 줄이기면 바로 옮긴다
+const DOCKED =
+  'md:inset-x-auto md:left-(--dock-left) md:w-(--dock-width) md:max-w-none md:-translate-x-1/2 md:transition-[left,width] md:duration-300 md:ease-spring motion-reduce:transition-none';
+
 /**
  * 화면 제목(머리의 h1)으로 초점을 옮긴다. 누른 버튼이 곧 사라질 때(프로필 수정 막대의 적용하기 · 되돌리기, #65)
  * 초점이 body로 떨어지지 않게 한다. 제목은 Tab 순서에 넣지 않고(tabIndex -1) 누를 수 있는 요소가 아니라 초점 테두리를 그리지 않는다
@@ -85,6 +109,9 @@ export function focusScreenTitle() {
  * split은 넓은 화면(md, 768 이상)에서 내용을 두 칸으로 쓰는 화면이다(홈, #83): 셸 높이를 화면에 맞춰 문서가 스크롤하지 않고
  * 칸마다 따로 스크롤하게 하며, 머리와 내용의 폭 제한을 두 칸 몫(칸마다 한 열의 최대 680 + 열 사이 48 + 바깥 여백 24씩 = 1456)으로 넓힌다.
  * 내용 아래 여백은 칸이 스스로 둔다. 좁은 화면에서는 다른 화면과 같다.
+ * dock은 split 화면의 넓은 화면에서 탭 막대가 붙는 쪽이다: 한쪽 칸 바닥에 CTA가 있으면 막대가 반대편 칸의 가운데로 옮겨 가고(left · right),
+ * 없으면 가운데(center, 기본)다. split이 아닌 화면과 좁은 화면의 막대는 그대로다.
+ * header는 화면 머리 줄 위에 겹쳐 놓는 것이다(홈 두 칸의 상세 닫기: 머리 줄 높이에서 상세가 뜬 칸의 왼쪽 끝). 자리는 넘기는 쪽이 머리 상자 기준으로 잡는다.
  */
 export function AppShell({
   active,
@@ -93,6 +120,8 @@ export function AppShell({
   actions,
   floating,
   split,
+  dock = 'center',
+  header,
   children,
 }: {
   active?: NavKey;
@@ -101,6 +130,8 @@ export function AppShell({
   actions?: ReactNode;
   floating?: ReactNode;
   split?: boolean;
+  dock?: keyof typeof DOCK;
+  header?: ReactNode;
   children: ReactNode;
 }) {
   const router = useRouter();
@@ -163,6 +194,7 @@ export function AppShell({
           <TopBar.Title />
           <TopBar.Actions />
         </TopBar>
+        {!pending && header}
       </div>
       <main
         className={`mx-auto flex w-full max-w-[680px] flex-1 flex-col px-6 pb-(--content-bottom) ${split ? `${SPLIT_WIDTH} md:min-h-0 md:pb-0` : ''}`}
@@ -173,7 +205,17 @@ export function AppShell({
           <SignInGate>{children}</SignInGate>
         </div>
       </main>
-      <div className="fixed inset-x-[18px] bottom-(--bar-bottom) z-30 mx-auto flex max-w-[440px] flex-col gap-3">
+      <div
+        className={`fixed inset-x-[18px] bottom-(--bar-bottom) z-30 mx-auto flex max-w-[440px] flex-col gap-3 ${split ? DOCKED : ''}`}
+        style={
+          split
+            ? ({
+                '--dock-left': DOCK[dock].left,
+                '--dock-width': DOCK[dock].width,
+              } as CSSProperties)
+            : undefined
+        }
+      >
         {/* 떠 있는 버튼은 지금 화면 것이라 다른 화면으로 가는 동안은 그리지 않는다 */}
         {!pending && floating}
         <nav aria-label="탐색">
