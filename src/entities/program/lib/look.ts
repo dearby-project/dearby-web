@@ -2,7 +2,7 @@ import type { Thumb } from '@dearby/design-system';
 import type { Program } from '../model/types';
 
 // 로고도 색도 없을 때의 바탕(앱 기본색, docs/api/program.md "썸네일과 커버")
-const DEFAULT_COLOR = '#007F80';
+export const DEFAULT_COLOR = '#007F80';
 
 /**
  * 행의 썸네일. 로고는 프로그램의 것, 없으면 조직의 보여 줄 로고, 없으면 바탕색 위에 조직의 첫 글자.

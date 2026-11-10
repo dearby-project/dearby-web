@@ -43,9 +43,10 @@ export function Providers({ children }: { children: ReactNode }) {
     () =>
       useSession.subscribe((state, previous) => {
         if (state.user?.id !== previous.user?.id)
-          // 활동 같은 공개 데이터는 사용자와 상관없어 남긴다(지우면 로그인 상태를 되찾을 때마다 홈 목록이 스켈레톤으로 돌아간다)
+          // 활동 · 조직 같은 공개 데이터(키가 활동이거나 meta.public)는 사용자와 상관없어 남긴다(지우면 로그인 상태를 되찾을 때마다 홈 목록이 스켈레톤으로 돌아간다)
           queryClient.removeQueries({
-            predicate: (query) => !isPublicActivityQuery(query.queryKey),
+            predicate: (query) =>
+              !isPublicActivityQuery(query.queryKey) && !query.meta?.public,
           });
       }),
     [queryClient],

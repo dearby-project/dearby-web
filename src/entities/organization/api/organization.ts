@@ -1,0 +1,45 @@
+'use client';
+
+import { useInfiniteQuery } from '@tanstack/react-query';
+import { apiFetch } from '@/shared/api';
+import type {
+  OrganizationChildrenPage,
+  OrganizationProgramsPage,
+} from '../model/types';
+
+const PAGE_SIZE = 20;
+
+// 공개 데이터라 로그인한 사용자가 바뀌어도 지우지 않는다(앱 공급자의 캐시 비우기가 meta.public을 건너뛴다)
+const PUBLIC = { public: true };
+
+/** 꽉 찬 쪽 뒤에만 다음 쪽이 있다(totalCount가 쪽 사이에 어긋나도 따라가지 않는다) */
+const nextPage = (last: { items: unknown[] }, _pages: unknown, page: number) =>
+  last.items.length < PAGE_SIZE ? undefined : page + 1;
+
+/** 조직의 프로그램(최근 활동 순은 서버가 정한다). 첫 쪽의 totalCount · activityCounts가 개수 줄이다 */
+export function useOrganizationPrograms(id: string) {
+  return useInfiniteQuery({
+    queryKey: ['organizations', id, 'programs'],
+    queryFn: ({ pageParam }) =>
+      apiFetch<OrganizationProgramsPage>(
+        `/v1/organizations/${encodeURIComponent(id)}/programs?page=${pageParam}&size=${PAGE_SIZE}`,
+      ),
+    initialPageParam: 0,
+    getNextPageParam: nextPage,
+    meta: PUBLIC,
+  });
+}
+
+/** 바로 아래 하위 조직 */
+export function useOrganizationChildren(id: string) {
+  return useInfiniteQuery({
+    queryKey: ['organizations', id, 'children'],
+    queryFn: ({ pageParam }) =>
+      apiFetch<OrganizationChildrenPage>(
+        `/v1/organizations/${encodeURIComponent(id)}/children?page=${pageParam}&size=${PAGE_SIZE}`,
+      ),
+    initialPageParam: 0,
+    getNextPageParam: nextPage,
+    meta: PUBLIC,
+  });
+}

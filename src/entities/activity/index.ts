@@ -5,6 +5,7 @@ export {
   prefetchActivity,
   useActivity,
   useActivityList,
+  useProgramActivities,
 } from './api/activity';
 export { NOW, QUEUE_PROGRAMS, QUEUE_SEEN } from './api/sample';
 export { dayOf, ddayOf } from './lib/date';

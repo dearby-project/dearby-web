@@ -7,3 +7,7 @@ export { LoadingRegion } from './loading-region';
 export { StatusText } from './status-text';
 export { useOpenerFocus } from './opener-focus';
 export { MoonIcon } from './theme-icon';
+export { CountsLine, EntityHead } from './entity-head';
+export { ShareButton } from './share-button';
+export { MoreButton } from './more-button';
+export { EntityHeadSkeleton } from './entity-head-skeleton';

@@ -1,0 +1,45 @@
+'use client';
+
+import Link from 'next/link';
+import {
+  Item,
+  ItemContent,
+  ItemMedia,
+  Text,
+  Thumbnail,
+} from '@dearby/design-system';
+import { DEFAULT_COLOR, type OrganizationSummary } from '@/entities/program';
+import { startNavigation } from '@/shared/lib';
+
+/** 하위 조직 행(시안 ⑦): 64 썸네일(로고, 없으면 브랜드 색 위 첫 글자)과 이름. 누르면 그 조직 화면 */
+export function OrganizationRow({
+  organization,
+}: {
+  organization: OrganizationSummary;
+}) {
+  const href = `/organizations/${organization.id}`;
+  return (
+    <Item
+      asChild
+      size="row"
+      className="-mx-3 w-[calc(100%+24px)] px-3 pressable"
+    >
+      <Link href={href} onNavigate={() => startNavigation(href)}>
+        <ItemMedia className="w-16">
+          <Thumbnail
+            thumb={{
+              logo: organization.logoUrl ?? undefined,
+              color: organization.brandColor ?? DEFAULT_COLOR,
+              letter: organization.initial,
+            }}
+          />
+        </ItemMedia>
+        <ItemContent className="justify-center">
+          <Text variant="rowTitle" lines={2}>
+            {organization.name}
+          </Text>
+        </ItemContent>
+      </Link>
+    </Item>
+  );
+}

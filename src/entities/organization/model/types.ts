@@ -1,0 +1,23 @@
+import type { OrganizationSummary, Program } from '@/entities/program';
+
+// 서버 조직 응답(docs/api/organization.md). 요약은 프로그램 응답의 `organization`과 같은 다섯 칸이다
+
+/** 조직 한 건. ancestors는 상위 조직 사슬(최상위가 맨 앞, 마지막이 바로 위, 최상위 조직이면 빈 목록) */
+export type Organization = OrganizationSummary & {
+  logoInherited: boolean;
+  ancestors: OrganizationSummary[];
+};
+
+export type ActivityCounts = { open: number; upcoming: number; closed: number };
+
+/** 조직에 바로 딸린 프로그램의 쪽. activityCounts는 쪽이 아니라 그 조직의 모든 프로그램의 합이다 */
+export type OrganizationProgramsPage = {
+  items: Program[];
+  totalCount: number;
+  activityCounts: ActivityCounts;
+};
+
+export type OrganizationChildrenPage = {
+  items: OrganizationSummary[];
+  totalCount: number;
+};
