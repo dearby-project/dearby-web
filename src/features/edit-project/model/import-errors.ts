@@ -52,6 +52,9 @@ const MESSAGES: Record<string, string> = {
     '연결한 GitHub 계정과 다른 계정이에요. 연결한 계정으로 다시 가져와 주세요',
   GITHUB_REPOSITORIES_RATE_LIMITED: TOO_OFTEN,
   GITHUB_RATE_LIMITED: TOO_OFTEN,
+  // GitHub 기여 수 세기(POST /v1/social-links/github/contributions). 연결 · 계정 404와 GITHUB_RATE_LIMITED는 위 것을 함께 쓴다
+  GITHUB_CONTRIBUTIONS_RATE_LIMITED:
+    '기여 수를 너무 자주 세었어요. 잠시 뒤 다시 세어 주세요',
   // GitHub 연결(POST /v1/social-links/github)
   SOCIAL_LINK_ALREADY_CONNECTED:
     '다른 GitHub 계정이 이미 연결돼 있어요. 프로필 수정에서 끊은 뒤 다시 연결해 주세요',
@@ -79,4 +82,23 @@ export function connectErrorMessage(error: unknown) {
     if (error.detail) return error.detail;
   }
   return '연결하지 못했어요. 다시 시도해 주세요';
+}
+
+/**
+ * 기여 수 세기 실패 안내(저장은 막지 않는다). 404(프로필 없음 · GitHub 연결 없음 · 연결한 계정이 없어짐)와
+ * 429(세기 횟수 · GitHub 한도)는 위 문장, 그 밖(502 · 연결 실패)은 잠시 뒤 다시 세라고만 알린다
+ */
+export function countErrorMessage(error: unknown) {
+  if (error instanceof ApiError) {
+    if (error.code === 'PROVIDER_DISABLED')
+      return '지금은 기여 수를 셀 수 없어요';
+    if (error.code === 'PROFILE_NOT_FOUND')
+      return '프로필을 먼저 만들어 주세요';
+    // 연결이 없으면 "가져와"가 아니라 세기로 말한다
+    if (error.code === 'SOCIAL_LINK_NOT_CONNECTED')
+      return 'GitHub를 연결하면 기여 수를 셀 수 있어요';
+    if (error.code && MESSAGES[error.code]) return MESSAGES[error.code];
+    if (error.status === 429) return TOO_OFTEN;
+  }
+  return '기여 수를 세지 못했어요. 잠시 뒤 다시 세어 주세요';
 }

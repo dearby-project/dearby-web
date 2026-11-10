@@ -1,4 +1,5 @@
 export {
+  countGitHubContributions,
   fetchRelatedAppPreview,
   importAppStoreConnectApps,
   useDeleteProject,
@@ -12,14 +13,19 @@ export {
 } from './api/project';
 export {
   appKind,
+  contributionLabel,
   LINK_TYPE_LABEL,
   period,
   PLATFORM_LABEL,
-  REPOSITORY_ROLE_LABEL,
+  repositoryRoleLabel,
 } from './lib/label';
 export { isRepositoryName } from './lib/repository';
 export type {
+  AppSource,
   AppStoreConnectApp,
+  AuthorizationCode,
+  ContributionCount,
+  ContributionCounts,
   GitHubRepository,
   PlayApp,
   Project,

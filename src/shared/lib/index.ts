@@ -3,10 +3,12 @@ export { isProviderOff, markProviderOff } from './disabled';
 export {
   authorizeInPopup,
   GITHUB_CALLBACK_PATH,
+  installInPopup,
   isPopupReturn,
   onPopupNotice,
   postPopupNotice,
   relayPopupReturn,
+  type InstallResult,
   type PopupCode,
 } from './oauth-popup';
 export { randomToken, sha256Base64Url } from './pkce';
