@@ -11,7 +11,7 @@ import { CONTACT_ICONS, contactHref, contactLabel } from '../lib/contact';
 import type { Contact, ContactType } from '../model/types';
 
 // 줄로 보이는 연락처와 종류마다 왼쪽 아이콘(청록) · 오른쪽 ↗의 이름(디자인 시스템 README "ListRow" 연락처 줄).
-// Instagram · 디스코드는 프로필로 잇는 것이라 링크 아이콘 줄에 있다(#51 사용자 결정 "둘 다 아이콘으로", lib/link.ts)
+// Instagram · 디스코드 · LINE · WhatsApp은 프로필로 잇는 것이라 링크 아이콘 줄에 있다(#51 사용자 결정 "둘 다 아이콘으로", lib/link.ts)
 const KINDS: Partial<Record<ContactType, { icon: IconName; action: string }>> =
   {
     email: { icon: CONTACT_ICONS.email, action: '이메일 보내기' },

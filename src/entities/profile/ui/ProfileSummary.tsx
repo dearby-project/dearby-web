@@ -1,9 +1,16 @@
 'use client';
 
-import type { MouseEvent } from 'react';
-import { ProfileHeader, SocialLinks, Text, toast } from '@dearby/design-system';
+import { useId, type MouseEvent } from 'react';
+import {
+  ButtonGroup,
+  ProfileHeader,
+  SocialLinks,
+  Text,
+  toast,
+  type SocialLink,
+} from '@dearby/design-system';
 import { discordAppHref } from '../lib/contact';
-import { linkLabel, profileLinkItems } from '../lib/link';
+import { profileLinkGroups } from '../lib/link';
 import type { PublicProfile } from '../model/types';
 import { ContactList } from './ContactList';
 
@@ -39,10 +46,30 @@ const joinedMonth = new Intl.DateTimeFormat('ko-KR', {
 });
 
 /**
- * 프로필 머리(시안 ㉗-a·㉗-i): 사진 자리(이름 첫 글자 원) 옆 이름·@핸들·직업, 아래 소개(3줄까지)·가입 시기·링크 아이콘 줄·연락처(이메일·전화).
+ * 아이콘 줄 한 묶음(#97): 라벨(프로필 수정의 묶음 제목과 같은 글자 계층) 바로 아래 원 버튼 가로 한 줄, 넘치면 줄바꿈.
+ * 줄은 디자인 시스템 SocialLinks와 같은 조립(ButtonGroup · 간격 10)이고 묶음 이름만 라벨로 잇는다
+ */
+function LinkGroup({ label, items }: { label: string; items: SocialLink[] }) {
+  const id = useId();
+  return (
+    <>
+      <Text id={id} as="p" variant="caption" tone="muted" className="mt-4">
+        {label}
+      </Text>
+      <ButtonGroup aria-labelledby={id} className="mt-1.5 flex-wrap gap-2.5">
+        {items.map((item, index) => (
+          <SocialLinks.Link key={index} {...item} />
+        ))}
+      </ButtonGroup>
+    </>
+  );
+}
+
+/**
+ * 프로필 머리(시안 ㉗-a·㉗-i): 사진 자리(이름 첫 글자 원) 옆 이름·@핸들·직업, 아래 소개(3줄까지)·가입 시기·아이콘 줄 두 묶음·연락처(이메일·전화).
  * 디자인 시스템 ProfileHeader의 사진·이름·가입 부품을 쓰고, 3줄 자르기가 없는 소개와 주소가 없는 소셜 줄만 바꿔 그린다.
- * 링크 아이콘 줄에는 소셜 링크와 프로필로 잇는 연락처(Instagram·디스코드)가 함께 들어간다(#51, 순서는 lib/link.ts).
- * GitHub·LinkedIn·Pinterest·디스코드는 서비스 로고(라이트 검정·다크 흰색), 그 밖의 소셜 링크·Instagram과 링크는 링크 아이콘과 이름 말풍선이다.
+ * 아이콘 줄은 "연락처"(디스코드·LINE·WhatsApp)와 "SNS"(GitHub·LinkedIn·Instagram 등, 끝에 사용자가 넣은 링크) 두 묶음이고(#97, 분류와 순서는 lib/link.ts),
+ * 보일 칸이 없는 묶음은 라벨도 그리지 않는다. 서비스는 로고(라이트 검정·다크 흰색), 사용자가 넣은 링크는 링크 아이콘과 이름 말풍선이다.
  * joinedAt은 내 프로필에만 있다(다른 사람 프로필에는 가입일이 오지 않는다).
  */
 export function ProfileSummary({
@@ -60,14 +87,7 @@ export function ProfileSummary({
     job: job ?? '',
     joined: joinedAt ? joinedMonth.format(new Date(joinedAt)) : '',
   };
-  const items = [
-    ...profileLinkItems(socialLinks, contacts),
-    ...links.map((link) => ({
-      icon: 'link' as const,
-      href: link.url,
-      label: linkLabel(link),
-    })),
-  ];
+  const groups = profileLinkGroups(socialLinks, contacts, links);
   return (
     <ProfileHeader p={person}>
       <div className="flex items-center gap-4">
@@ -80,16 +100,14 @@ export function ProfileSummary({
         </Text>
       )}
       {joinedAt && <ProfileHeader.Joined />}
-      {items.length > 0 && (
+      {groups.length > 0 && (
         <div className="contents" onClick={openDiscordApp}>
-          <SocialLinks className="mt-3 flex-wrap">
-            {items.map((item, index) => (
-              <SocialLinks.Link key={index} {...item} />
-            ))}
-          </SocialLinks>
+          {groups.map((group) => (
+            <LinkGroup key={group.label} {...group} />
+          ))}
         </div>
       )}
-      <ContactList contacts={profile.contacts} />
+      <ContactList contacts={contacts} />
     </ProfileHeader>
   );
 }

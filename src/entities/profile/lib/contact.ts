@@ -7,6 +7,8 @@ const LABELS: Record<ContactType, string> = {
   phone: '전화',
   instagram: 'Instagram',
   discord: '디스코드',
+  line: 'LINE',
+  whatsapp: 'WhatsApp',
 };
 
 /** 사용자가 입력하는 종류(discord는 연결한 디스코드 계정에서 가져온다) */
@@ -14,6 +16,8 @@ export const ENTERED_CONTACTS = [
   'email',
   'phone',
   'instagram',
+  'line',
+  'whatsapp',
 ] as const satisfies ContactType[];
 
 export const contactLabel = (type: ContactType) => LABELS[type];
@@ -27,19 +31,33 @@ export const CONTACT_ICONS = {
 /** Instagram 입력 칸 앞에 보이는 주소 앞부분 */
 export const INSTAGRAM_PREFIX = 'instagram.com/';
 
+/** LINE 입력 칸 앞에 보이는 주소 앞부분(LINE이 앱으로 바로 여는 주소로 등록해 둔 /R/ 경로) */
+export const LINE_PREFIX = 'line.me/R/ti/p/~';
+
 /** 디스코드 웹 프로필 주소 앞부분(뒤에 사용자 id를 붙인다) */
 const DISCORD_PROFILE = 'https://discord.com/users/';
 
 /**
- * 누르면 갈 주소: 이메일은 메일 쓰기, 전화는 걸기(숫자와 +만 남긴다), Instagram은 프로필 주소.
- * 디스코드는 사용자 이름 주소가 없어 사용자 id(externalId)로 프로필 주소를 만든다(서버 docs/api/profile.md "연락처"). id가 없으면 null
+ * 누르면 갈 주소: 이메일은 메일 쓰기, 전화는 걸기(숫자와 +만 남긴다), Instagram · LINE · WhatsApp은 프로필 · 대화 주소(값을 인코딩해 붙인다).
+ * 디스코드는 사용자 이름 주소가 없어 사용자 id(externalId)로 프로필 주소를 만든다(서버 docs/api/profile.md "연락처"). id가 없거나 모르는 종류면 null
  */
 export function contactHref({ type, value, externalId }: Contact) {
-  if (type === 'email') return `mailto:${value}`;
-  if (type === 'phone') return `tel:${value.replace(/[^\d+]/g, '')}`;
-  if (type === 'instagram')
-    return `https://www.instagram.com/${encodeURIComponent(value)}`;
-  return externalId ? DISCORD_PROFILE + externalId : null;
+  switch (type) {
+    case 'email':
+      return `mailto:${value}`;
+    case 'phone':
+      return `tel:${value.replace(/[^\d+]/g, '')}`;
+    case 'instagram':
+      return `https://www.instagram.com/${encodeURIComponent(value)}`;
+    case 'line':
+      return `https://${LINE_PREFIX}${encodeURIComponent(value)}`;
+    case 'whatsapp':
+      return `https://wa.me/${encodeURIComponent(value)}`;
+    case 'discord':
+      return externalId ? DISCORD_PROFILE + externalId : null;
+    default:
+      return null;
+  }
 }
 
 /** 브라우저가 알려 주는 기기 정보(User-Agent Client Hints). Chromium 계열에만 있다 */

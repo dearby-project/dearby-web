@@ -10,19 +10,33 @@ import {
   ListRow,
 } from '@dearby/design-system';
 import {
-  CONTACT_ICONS,
   contactLabel,
+  kindGroupLabel,
   type MyProfile,
 } from '@/entities/profile';
-import { CONTACT_KINDS, ContactSheet, type ContactKind } from './ContactSheet';
+import { canConnect, DISCORD } from '../model/connect';
+import {
+  CONTACT_KINDS,
+  contactKindIcon,
+  ContactSheet,
+  type ContactKind,
+} from './ContactSheet';
 import { PrivateMark } from './rows';
 
+const LABEL = kindGroupLabel('contact');
+
 /**
- * 프로필 수정의 연락처 묶음(#69): 넣은 것만 줄로(아이콘 · 값 | 비공개면 자물쇠 | 연필), 아직 넣지 않은 종류가 있으면 맨 아래 "연락처 추가" 줄.
- * 소셜 링크 묶음과 같은 모양이다. 연필은 그 종류의 시트를 고치기로, 추가 줄은 종류 고르기부터 연다. 줄 자체는 누르지 않는다.
- * 공개 여부도 시트 안에서 바꾸고, 시트는 바로 저장된다(연락처 배열만 보낸다, 화면의 적용하기와 따로)
+ * 프로필 수정의 연락처 묶음(#69, 디스코드는 #97): 넣은 것만 줄로(아이콘 · 값 | 비공개면 자물쇠 | 연필), 아직 넣지 않은 종류가 있으면 맨 아래 "연락처 추가" 줄.
+ * SNS 묶음과 같은 모양이다. 연필은 그 종류의 시트를 고치기로, 추가 줄은 종류 고르기부터 연다. 줄 자체는 누르지 않는다.
+ * 이메일 · 전화 · LINE · WhatsApp은 값을 넣고, 디스코드는 연결한다(줄의 값은 디스코드 사용자 이름). 공개 여부도 시트 안에서 바꾸고, 시트는 바로 저장된다(화면의 적용하기와 따로)
  */
-export function ContactGroup({ profile }: { profile: MyProfile }) {
+export function ContactGroup({
+  profile,
+  unsaved,
+}: {
+  profile: MyProfile;
+  unsaved: boolean;
+}) {
   const [open, setOpen] = useState(false);
   // 닫히는 동안에도 같은 시트를 그리도록 연 대상을 따로 두고, 열 때마다 새로 그린다(앞 입력이 남지 않게)
   const [target, setTarget] = useState<{ kind: ContactKind | null; n: number }>(
@@ -38,12 +52,14 @@ export function ContactGroup({ profile }: { profile: MyProfile }) {
     return contact ? [{ ...contact, type: kind }] : [];
   });
   const choices = CONTACT_KINDS.filter(
-    (kind) => !items.some((item) => item.type === kind),
+    (kind) =>
+      !items.some((item) => item.type === kind) &&
+      (kind !== 'discord' || canConnect(DISCORD)),
   );
 
   return (
     <FieldSet className="min-w-0">
-      <FieldLegend>연락처</FieldLegend>
+      <FieldLegend>{LABEL}</FieldLegend>
       <ItemGroup>
         {items.map(({ type, value, public: isPublic }) => {
           const label = contactLabel(type);
@@ -52,7 +68,7 @@ export function ContactGroup({ profile }: { profile: MyProfile }) {
               key={type}
               media={
                 <Icon
-                  name={CONTACT_ICONS[type]}
+                  name={contactKindIcon(type)}
                   label={label}
                   className="size-[22px]"
                 />
@@ -78,13 +94,13 @@ export function ContactGroup({ profile }: { profile: MyProfile }) {
           <ListRow
             add
             icon="addCircle"
-            title="연락처 추가"
+            title={`${LABEL} 추가`}
             trailing={
               <>
                 {choices.map((kind) => (
                   <Icon
                     key={kind}
-                    name={CONTACT_ICONS[kind]}
+                    name={contactKindIcon(kind)}
                     className="size-[18px]"
                   />
                 ))}
@@ -102,6 +118,7 @@ export function ContactGroup({ profile }: { profile: MyProfile }) {
         kind={target.kind}
         profile={profile}
         choices={choices}
+        unsaved={unsaved}
       />
     </FieldSet>
   );
