@@ -35,6 +35,8 @@ import {
   StatusText,
 } from '@/shared/ui';
 import { MAX_ITEMS } from '../config';
+import { useContributionCounts } from '../model/contributions';
+import { countErrorMessage } from '../model/import-errors';
 import {
   suggestPeriod,
   type PeriodSuggestion,
@@ -48,6 +50,20 @@ import {
   yearOptions,
   YearMonthSelect,
 } from './YearMonthSelect';
+
+/** 폼에 새로 넣은 저장소. 역할 · 확인 · 기여 수는 저장할 때 서버가 정하므로 비워 둔다 */
+const newRepository = (fullName: string): Repository => ({
+  fullName,
+  repositoryRole: null,
+  verified: false,
+  commitCount: null,
+  issueCount: null,
+  pullRequestCount: null,
+  countedAt: null,
+});
+
+const IMPORT_REQUIRED =
+  '세지 못한 저장소가 비공개 · 조직 저장소면 저장소 추가에서 비공개 · 조직 저장소를 다시 가져온 뒤 세어 주세요. 이름이 바뀌었으면 새 이름으로 넣어 주세요';
 
 /** 지금 폼에 든 저장소 · 앱 가운데 날짜를 아는 것(이 폼에서 가져온 저장소, 미리 보기로 넣은 App Store 앱)으로 제안을 셈한다 */
 const suggestionOf = (
@@ -138,7 +154,9 @@ export function ProjectSheet({
  * 프로젝트 폼: 이름 · 작업 기간(시작 필수, 끝을 비우면 진행 중) · 관련 앱 · GitHub 저장소. 최소는 이름과 시작이다.
  * 관련 앱·저장소는 하위 시트로 넣고 줄의 빼기로 뺀다. 저장은 폼 통째(고치기는 PUT)다.
  * 작업 기간 제안(#79, 규칙은 lib/suggest-period): 가져온 저장소 · App Store 앱의 날짜로 기간을 셈해 작업 기간 아래에 보인다.
- * 기간이 비어 있거나 앞 제안 그대로면 넣을 때 바로 채우고, 사용자가 넣은 기간은 덮어쓰지 않고 "적용"으로만 바꾼다. 날짜는 저장하지 않는다
+ * 기간이 비어 있거나 앞 제안 그대로면 넣을 때 바로 채우고, 사용자가 넣은 기간은 덮어쓰지 않고 "적용"으로만 바꾼다. 날짜는 저장하지 않는다.
+ * 기여 수(#95): 저장소를 넣으면 그 저장소들을 한 번 세어 줄에 보이고, 얻지 못한 칸이 있으면 묶음 아래 다시 세기로 한 번에 센다.
+ * 숫자는 서버가 기록해 저장할 때 붙이므로, 고치기에서 새로 센 숫자가 있으면 바꾼 것으로 쳐 적용하기를 보인다
  */
 function ProjectForm({
   project,
@@ -169,6 +187,9 @@ function ProjectForm({
   const [deleting, setDeleting] = useState(false);
   const [years] = useState(() => yearOptions([from.year, to.year]));
   const save = useSaveProject(project?.id);
+  const contributions = useContributionCounts();
+  // 세는 중인 요청을 기다리는 동안(저장 전)
+  const [finishing, setFinishing] = useState(false);
   // 지우기는 휴지통 줄과 확인 대화상자가 함께 본다: 지우는 동안(목록 다시 받기까지) 휴지통을 막아 진행 중인 지우기를 reset하지 않게 한다
   const remove = useDeleteProject(project?.id ?? '');
 
@@ -177,10 +198,12 @@ function ProjectForm({
     from: formatYearMonth(from) ?? '',
     to: formatYearMonth(to),
     relatedApps: apps.map((app) => ({ url: app.url, name: app.name })),
-    gitHubRepositories: repositories,
+    gitHubRepositories: repositories.map(({ fullName }) => ({ fullName })),
   };
   const [initialBody] = useState(() => JSON.stringify(body));
-  const unsaved = JSON.stringify(body) !== initialBody;
+  const unsaved =
+    JSON.stringify(body) !== initialBody ||
+    contributions.hasNew(repositories.map(({ fullName }) => fullName));
   useEffect(() => onUnsavedChange(unsaved), [unsaved, onUnsavedChange]);
   // 연·월 문자열("2025-03")은 글자 순서가 시간 순서다
   const backwards = body.from !== '' && body.to !== null && body.to < body.from;
@@ -200,12 +223,31 @@ function ProjectForm({
     if (next && (empty || suggested)) applyPeriod(next);
   };
 
-  const submit = (event: FormEvent) => {
+  const submit = async (event: FormEvent) => {
     event.preventDefault();
     // 고치기는 바꾼 게 없으면 보내지 않는다(입력 칸이 하나라 Enter가 폼을 보낸다)
-    if (!backwards && (!project || unsaved))
-      save.mutate(body, { onSuccess: onSaved });
+    if (backwards || (project && !unsaved) || finishing) return;
+    // 세는 중이면 끝나기를 기다린다: 서버가 센 기록이 있어야 저장할 때 숫자가 붙는다(실패해도 저장한다)
+    setFinishing(true);
+    await contributions.settled();
+    setFinishing(false);
+    save.mutate(body, { onSuccess: onSaved });
   };
+
+  // 다시 세기: 얻지 못한 칸이 있는 저장소를 한 번에 센다(누를 때만)
+  const recount = repositories
+    .map(contributions.shown)
+    .filter(contributions.missing)
+    .map(({ fullName }) => fullName);
+  const counting = repositories.some(({ fullName }) =>
+    contributions.counting(fullName),
+  );
+  const importRequired = repositories.some(({ fullName }) =>
+    contributions.importRequired(fullName),
+  );
+  const recounting = repositories.some(({ fullName }) =>
+    contributions.counted(fullName),
+  );
 
   return (
     <>
@@ -318,7 +360,9 @@ function ProjectForm({
             {repositories.map((repository, index) => (
               <RepositoryRow
                 key={repository.fullName}
-                repository={repository}
+                repository={contributions.shown(repository)}
+                counting={contributions.counting(repository.fullName)}
+                uncounted={contributions.counted(repository.fullName)}
                 end={
                   <RemoveButton
                     label={`${repository.fullName} 빼기`}
@@ -341,6 +385,30 @@ function ProjectForm({
               />
             )}
           </ItemGroup>
+          {/* 줄의 스켈레톤은 화면 읽기에서 숨으므로 세는 동안을 한 번 알린다 */}
+          <span role="status" className="sr-only">
+            {counting ? '기여 수를 세는 중' : ''}
+          </span>
+          {(contributions.error || importRequired) && (
+            <Text variant="caption" tone="muted" className="px-4">
+              {contributions.error
+                ? countErrorMessage(contributions.error)
+                : IMPORT_REQUIRED}
+            </Text>
+          )}
+          {recount.length > 0 && !counting && contributions.available && (
+            <Button
+              type="button"
+              variant="mint"
+              size="sm"
+              className="self-start"
+              onClick={() => contributions.count(recount)}
+            >
+              {recounting || contributions.error
+                ? '기여 수 다시 세기'
+                : '기여 수 세기'}
+            </Button>
+          )}
         </FieldSet>
 
         <div className="flex flex-col gap-2">
@@ -358,14 +426,21 @@ function ProjectForm({
               type="submit"
               size="lg"
               block
-              disabled={!body.name || !body.from || backwards || save.isPending}
+              disabled={
+                !body.name ||
+                !body.from ||
+                backwards ||
+                save.isPending ||
+                finishing
+              }
+              aria-busy={finishing || undefined}
             >
               추가
             </Button>
           ) : (
             <ChangeActions
               changed={unsaved}
-              pending={save.isPending || remove.isPending}
+              pending={save.isPending || remove.isPending || finishing}
               invalid={!body.name || !body.from || backwards}
               onRevert={onRevert}
               remove={{
@@ -426,11 +501,11 @@ function ProjectForm({
         onAdd={(added) => {
           const next = [
             ...repositories,
-            ...added.map(({ fullName, repositoryRole }) => ({
-              fullName,
-              repositoryRole,
-            })),
+            ...added.map(({ fullName }) => newRepository(fullName)),
           ];
+          contributions.count(
+            contributions.uncounted(added.map(({ fullName }) => fullName)),
+          );
           const nextDates = { ...dates };
           for (const repository of added)
             if ('createdAt' in repository)
