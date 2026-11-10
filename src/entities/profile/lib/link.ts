@@ -8,7 +8,12 @@ import type {
   SocialLink,
   SocialLinkType,
 } from '../model/types';
-import { contactHref, contactLabel, INSTAGRAM_PREFIX } from './contact';
+import {
+  contactHref,
+  contactLabel,
+  INSTAGRAM_PREFIX,
+  LINE_PREFIX,
+} from './contact';
 
 // 소셜 링크 종류마다 이름, 웹이 붙이는 주소 앞부분(서버 docs/api/profile.md "소셜 링크"), 링크 아이콘 줄의 로고와 말풍선.
 // 로고는 모두 디자인 시스템 서비스 로고(SNS 버튼이라 흑백 기본)다. X · Instagram · Threads · Facebook · TikTok · Notion · Behance는
@@ -89,8 +94,9 @@ export function usernameFromUrl(value: string, prefix: string) {
   const address = path.toLowerCase();
   if (prefix === 'facebook.com/' && address === 'facebook.com/profile.php')
     return new URLSearchParams(query).get('id') || value;
+  // 주소는 소문자로 비교한다(LINE 앞부분의 /R/ 같은 대문자 때문에 앞부분도 소문자로)
   const start = [prefix, OLD_PREFIXES[prefix]].find(
-    (candidate) => candidate && address.startsWith(candidate),
+    (candidate) => candidate && address.startsWith(candidate.toLowerCase()),
   );
   const name = start
     ? path.slice(start.length).replace(/\/$/, '').replace(/^@/, '')
@@ -115,16 +121,24 @@ function socialLinkItem({ type, username, url }: SocialLink): SocialLinkItem {
 }
 
 /**
- * 로고 아이콘으로 보이는 종류: 소셜 링크 종류와 프로필로 잇는 연락처(Instagram · 디스코드, #51 사용자 결정 "둘 다 아이콘으로").
+ * 로고 아이콘으로 보이는 종류: 소셜 링크 종류와 프로필로 잇는 연락처(Instagram · 디스코드 · LINE · WhatsApp, #51 사용자 결정 "둘 다 아이콘으로").
  * API의 자리(소셜 링크 · 연락처 배열)와 화면의 묶음은 따로다(아래 KIND_GROUPS)
  */
-export type SocialKind = SocialLinkType | 'instagram' | 'discord';
+export type SocialKind = SocialLinkType | LogoContact;
 
-// 연락처 종류의 로고(SNS 버튼이라 흑백 기본). 디스코드는 공식 심볼, Instagram은 디자인 시스템 #51
-const CONTACT_ICONS: Record<'instagram' | 'discord', IconName> = {
+/** 로고로 보이는 연락처 종류(API의 연락처 배열에 있다) */
+type LogoContact = 'instagram' | 'discord' | 'line' | 'whatsapp';
+
+// 연락처 종류의 로고(SNS 버튼이라 흑백 기본). 디스코드는 공식 심볼, Instagram은 디자인 시스템 #51, LINE · WhatsApp은 디자인 시스템 cc43e9c
+const CONTACT_ICONS: Record<LogoContact, IconName> = {
   instagram: 'instagram',
   discord: 'discord',
+  line: 'line',
+  whatsapp: 'whatsapp',
 };
+
+const isLogoContact = (kind: string): kind is LogoContact =>
+  kind in CONTACT_ICONS;
 
 /** 프로필 보기의 아이콘 줄과 프로필 수정의 묶음(#97 사용자 결정) */
 export type KindGroup = 'contact' | 'sns';
@@ -151,6 +165,8 @@ const KIND_GROUPS = {
   notion: 'sns',
   instagram: 'sns',
   discord: 'contact',
+  line: 'contact',
+  whatsapp: 'contact',
 } as const satisfies Record<SocialKind, KindGroup>;
 
 /** 그 묶음에 속하는 종류 */
@@ -159,12 +175,14 @@ export type SocialKindIn<G extends KindGroup> = {
 }[SocialKind];
 
 /**
- * 종류의 순서: 연결한 계정(GitHub · 디스코드) 먼저, 사용자 이름을 입력하는 종류(서버 순서, Instagram은 그 끝), 페이지 주소를 받는 Notion.
+ * 종류의 순서: 연결한 계정(GitHub · 디스코드) 먼저, 연락처로 입력하는 LINE · WhatsApp(서버 순서), 사용자 이름을 입력하는 종류(서버 순서, Instagram은 그 끝), 페이지 주소를 받는 Notion.
  * 입력 종류 목록(ENTERED_SOCIAL_LINKS)에서 만들어 종류가 늘어도 빠지지 않는다
  */
 const SOCIAL_KINDS: SocialKind[] = [
   'github',
   'discord',
+  'line',
+  'whatsapp',
   ...ENTERED_SOCIAL_LINKS.filter((type) => type !== 'notion'),
   'instagram',
   'notion',
@@ -178,27 +196,25 @@ export const socialKindsIn = <G extends KindGroup>(group: G) =>
 
 /** 종류의 이름 */
 export const socialKindLabel = (kind: SocialKind) =>
-  kind === 'instagram' || kind === 'discord'
-    ? contactLabel(kind)
-    : socialLinkLabel(kind);
+  isLogoContact(kind) ? contactLabel(kind) : socialLinkLabel(kind);
 
-/** 입력 칸 앞에 보이는 주소 앞부분(Instagram은 instagram.com/). 디스코드 · Notion은 없다 */
+// 연락처 종류의 입력 칸 앞부분. 디스코드(연결)와 WhatsApp(전화번호)은 없다
+const CONTACT_PREFIXES: Partial<Record<LogoContact, string>> = {
+  instagram: INSTAGRAM_PREFIX,
+  line: LINE_PREFIX,
+};
+
+/** 입력 칸 앞에 보이는 주소 앞부분(Instagram은 instagram.com/, LINE은 line.me/R/ti/p/~). 디스코드 · WhatsApp · Notion은 없다 */
 export const socialKindPrefix = (kind: SocialKind) =>
-  kind === 'instagram'
-    ? INSTAGRAM_PREFIX
-    : kind === 'discord'
-      ? undefined
-      : socialLinkPrefix(kind);
+  isLogoContact(kind) ? CONTACT_PREFIXES[kind] : socialLinkPrefix(kind);
 
 /** 종류의 로고. 아이콘 줄 · 프로필 수정의 줄 · 시트 · 추가 줄이 모두 이것을 본다 */
 export const socialKindIcon = (kind: SocialKind) =>
-  kind === 'instagram' || kind === 'discord'
-    ? CONTACT_ICONS[kind]
-    : SOCIAL_LINKS[kind].icon;
+  isLogoContact(kind) ? CONTACT_ICONS[kind] : SOCIAL_LINKS[kind].icon;
 
 /**
  * 프로필 보기의 아이콘 줄: 묶음(연락처 · SNS)마다 이름과 칸들. 칸은 종류 순서이고 사용자가 넣은 링크는 SNS 끝에 링크 아이콘으로 붙는다.
- * 주소가 없는 디스코드(사용자 id 없음)는 빼고, 칸이 없는 묶음은 돌려주지 않는다(빈 라벨을 그리지 않게)
+ * 주소가 없는 디스코드(사용자 id 없음)와 모르는 종류는 빼고, 칸이 없는 묶음은 돌려주지 않는다(빈 라벨을 그리지 않게)
  */
 export function profileLinkGroups(
   socialLinks: SocialLink[],
@@ -208,7 +224,8 @@ export function profileLinkGroups(
   const items = new Map<string, SocialLinkItem>();
   for (const link of socialLinks) items.set(link.type, socialLinkItem(link));
   for (const { type, value, externalId } of contacts) {
-    if (type !== 'instagram' && type !== 'discord') continue;
+    // 웹이 아직 모르는 종류는 건너뛴다
+    if (!isLogoContact(type)) continue;
     const href = contactHref({ type, value, externalId });
     if (href)
       items.set(type, {

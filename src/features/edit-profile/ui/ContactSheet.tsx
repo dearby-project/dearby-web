@@ -1,12 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ComponentProps } from 'react';
 import { Sheet } from '@dearby/design-system';
 import {
   CONTACT_ICONS,
   contactLabel,
   kindGroupLabel,
   socialKindIcon,
+  socialKindPrefix,
   socialKindsIn,
   type MyProfile,
   type SocialKindIn,
@@ -22,7 +23,7 @@ import { KindChoice } from './KindChoice';
 type RowKind = keyof typeof CONTACT_ICONS;
 
 /**
- * 연락처 묶음이 맡는 종류와 그 순서(#97): 이메일 · 전화, 그 뒤에 종류 → 묶음 표(entities/profile)에서 연락처인 로고 종류(지금은 연결하는 디스코드).
+ * 연락처 묶음이 맡는 종류와 그 순서(#97): 이메일 · 전화, 그 뒤에 종류 → 묶음 표(entities/profile)에서 연락처인 로고 종류(연결하는 디스코드, 입력하는 LINE · WhatsApp).
  * Instagram은 API에서는 연락처지만 SNS 묶음이다
  */
 export type ContactKind = RowKind | SocialKindIn<'contact'>;
@@ -33,13 +34,30 @@ export const CONTACT_KINDS: ContactKind[] = [
 
 /** 종류의 아이콘: 이메일 · 전화는 줄 아이콘, 나머지는 서비스 로고 */
 export const contactKindIcon = (kind: ContactKind) =>
-  kind === 'discord' ? socialKindIcon(kind) : CONTACT_ICONS[kind];
+  kind in CONTACT_ICONS
+    ? CONTACT_ICONS[kind as RowKind]
+    : socialKindIcon(kind as SocialKindIn<'contact'>);
 
-/** 종류마다 입력 칸(휴대전화 키보드 · 자동 완성을 종류에 맞춘다) */
-const CONTACT_INPUTS = {
+/** 종류마다 입력 칸(휴대전화 키보드 · 자동 완성을 종류에 맞춘다). LINE ID는 서버가 소문자로 바꿔 저장하니 첫 글자 대문자 자동 변환만 끈다 */
+const CONTACT_INPUTS: Record<
+  Exclude<ContactKind, 'discord'>,
+  ComponentProps<'input'>
+> = {
   email: { type: 'email', autoComplete: 'email', placeholder: '이메일 주소' },
   phone: { type: 'tel', autoComplete: 'tel', placeholder: '전화번호' },
-} satisfies Record<RowKind, object>;
+  line: {
+    autoComplete: 'off',
+    autoCapitalize: 'none',
+    spellCheck: false,
+    placeholder: 'LINE ID',
+  },
+  whatsapp: {
+    type: 'tel',
+    inputMode: 'tel',
+    autoComplete: 'off',
+    placeholder: '+82 10 1234 5678',
+  },
+};
 
 /**
  * 연락처 시트(#69, 좁으면 바텀시트, 넓으면 대화상자). kind가 없으면 추가: 아직 넣지 않은 종류(choices)를 고르고 값 · 공개 → 추가,
@@ -96,6 +114,7 @@ export function ContactSheet({
           <EntryForm
             id={`sheet-${chosen}`}
             label={contactLabel(chosen)}
+            prefix={chosen === 'line' ? socialKindPrefix(chosen) : undefined}
             saved={{
               value: saved?.value ?? '',
               public: saved?.public ?? false,
