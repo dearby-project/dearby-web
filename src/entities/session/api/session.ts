@@ -1,7 +1,6 @@
 import { ApiError, apiFetch, apiPost } from '@/shared/api';
 import {
   clearSession,
-  isDeletedAccount,
   setSession,
   useSession,
   type Session,
@@ -36,19 +35,17 @@ export function refreshSession(stale?: string | null) {
 }
 
 /**
- * 로그인했는지(탈퇴 계정은 아니다). 첫 refresh가 끝나기 전이면 끝날 때까지 기다린다.
+ * 로그인했는지. 첫 refresh가 끝나기 전이면 끝날 때까지 기다린다.
  * 로그인해야 하는 화면으로 가기 전에 이것 하나로 판단한다.
  */
 export function isSignedIn(): Promise<boolean> {
-  const known = (state: ReturnType<typeof useSession.getState>) =>
-    state.status === 'signedIn' && !isDeletedAccount(state.user);
   if (useSession.getState().status !== 'loading')
-    return Promise.resolve(known(useSession.getState()));
+    return Promise.resolve(useSession.getState().status === 'signedIn');
   return new Promise((resolve) => {
     const unsubscribe = useSession.subscribe((state) => {
       if (state.status === 'loading') return;
       unsubscribe();
-      resolve(known(state));
+      resolve(state.status === 'signedIn');
     });
   });
 }
@@ -102,22 +99,7 @@ export async function signOut() {
   clearSession();
 }
 
-/** 탈퇴(DELETE /v1/users/me). 30일 안에 같은 계정으로 다시 로그인하면 복구할 수 있다. 서버가 refresh token을 모두 지우니 이어서 로그아웃한다 */
+/** 탈퇴(DELETE /v1/users/me). 되돌릴 수 없다. 서버가 로그인 연결을 모두 끊고 refresh token을 모두 지우니 이어서 로그아웃한다 */
 export function deleteAccount() {
   return authorizedFetch<void>('/v1/users/me', { method: 'DELETE' });
-}
-
-/**
- * 탈퇴 계정 복구(PATCH /v1/users/me). 토큰의 역할은 그대로라 이어서 refresh로 원래 역할의 토큰을 받는다.
- * refresh가 서버에 닿지 못해 아직 탈퇴 계정이면 던진다(다시 누르면 복구부터 다시 한다. 이미 복구했으면 서버가 그대로 200이다).
- * 409 RESTORE_PERIOD_EXPIRED(30일 지남)·NO_SIGN_IN_METHOD(연결이 모두 끊김)는 ApiError 그대로 던진다
- */
-export async function restoreAccount() {
-  await authorizedFetch<unknown>('/v1/users/me', {
-    method: 'PATCH',
-    body: { deleted: false },
-  });
-  await refreshSession();
-  if (isDeletedAccount(useSession.getState().user))
-    throw new Error('복구한 뒤 새 토큰을 받지 못했다');
 }
