@@ -29,6 +29,7 @@ export function ConfirmDialog({
   onConfirm,
   pending,
   error,
+  onCloseAutoFocus,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -39,6 +40,8 @@ export function ConfirmDialog({
   onConfirm: () => void;
   pending?: boolean;
   error?: string;
+  /** 연 요소가 아닌 곳으로 초점을 돌려야 할 때(메뉴 항목에서 열었을 때 등) */
+  onCloseAutoFocus?: CloseAutoFocus;
 }) {
   const change = (next: boolean) => {
     if (next || !pending) onOpenChange(next);
@@ -49,6 +52,7 @@ export function ConfirmDialog({
       onOpenChange={change}
       title={title}
       message={message}
+      onCloseAutoFocus={onCloseAutoFocus}
     >
       {error && (
         <Text variant="caption" tone="destructive" role="alert">

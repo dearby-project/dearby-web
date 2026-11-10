@@ -10,3 +10,4 @@ export {
 export { EditProfileForm } from './ui/EditProfileForm';
 export { EditProfileFormSkeleton } from './ui/EditProfileFormSkeleton';
 export { HandleSheet } from './ui/HandleSheet';
+export { PhotoField } from './ui/PhotoField';

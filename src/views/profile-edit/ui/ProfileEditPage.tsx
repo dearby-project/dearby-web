@@ -11,6 +11,7 @@ import {
 import {
   EditProfileForm,
   EditProfileFormSkeleton,
+  PhotoField,
 } from '@/features/edit-profile';
 import { EditProjectList } from '@/features/edit-project';
 import { startNavigation } from '@/shared/lib';
@@ -122,6 +123,8 @@ export function ProfileEditPage() {
       <LoadingRegion loading={!profile && !error}>
         {profile ? (
           <>
+            {/* 사진은 고르면 바로 저장된다. 되돌리기가 폼을 새로 그려도(key) 올리는 중인 상태가 남게 폼 밖에 둔다 */}
+            <PhotoField profile={profile} />
             <EditProfileForm
               key={revision}
               id={FORM_ID}

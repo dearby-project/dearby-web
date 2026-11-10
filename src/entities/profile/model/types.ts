@@ -47,6 +47,8 @@ export type PublicProfile = {
   socialLinks: SocialLink[];
   links: ProfileLink[];
   contacts: Contact[];
+  /** 프로필 사진의 공개 주소(늘 공개). 없거나 서버에 공개 주소 설정이 없으면 null */
+  imageUrl: string | null;
 };
 
 /** 내 프로필(GET /v1/profiles/me). 모든 항목과 공개 여부, 가입 시각(프로필을 만든 시각) */
@@ -62,10 +64,14 @@ export type MyProfile = Omit<
   joinedAt: string;
 };
 
-/** 고치기(PATCH /v1/profiles/me) 본문. 보낸 칸만 바뀌고 socialLinks·links·contacts는 통째로 바뀐다 */
+/**
+ * 고치기(PATCH /v1/profiles/me) 본문. 보낸 칸만 바뀌고 socialLinks·links·contacts는 통째로 바뀐다.
+ * 사진은 imageUrl이 아니라 올린 업로드 id(imageUploadId)로 바꾸고 null이면 지운다
+ */
 export type ProfilePatch = Partial<
-  Omit<MyProfile, 'joinedAt' | 'contacts'> & {
+  Omit<MyProfile, 'joinedAt' | 'contacts' | 'imageUrl'> & {
     contacts: (Omit<Contact, 'externalId'> & Visibility)[];
+    imageUploadId: string | null;
   }
 >;
 
