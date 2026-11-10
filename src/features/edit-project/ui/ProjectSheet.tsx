@@ -347,7 +347,16 @@ function ProjectForm({
         open={adding === 'repository'}
         onOpenChange={(open) => setAdding(open ? 'repository' : null)}
         added={repositories.map((repository) => repository.fullName)}
-        onAdd={(repository) => setRepositories([...repositories, repository])}
+        onAdd={(added) =>
+          setRepositories([
+            ...repositories,
+            // 가져온 저장소에 딸린 날짜는 저장 본문에 싣지 않는다
+            ...added.map(({ fullName, repositoryRole }) => ({
+              fullName,
+              repositoryRole,
+            })),
+          ])
+        }
       />
     </>
   );

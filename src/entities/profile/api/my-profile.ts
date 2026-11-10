@@ -78,6 +78,27 @@ export function useUpdateProfile() {
 }
 
 /**
+ * GitHub 연결(POST /v1/social-links/github): 팝업으로 받은 인가 code를 보내고 내 프로필을 다시 받는다(프로젝트 폼의 "GitHub 연결하고 가져오기").
+ * 프로필 수정의 연결은 GitHub 화면을 다녀오는 흐름이라 features에 있다. 새로 연결한 GitHub는 비공개로 시작한다
+ */
+export function useConnectGitHub() {
+  const queryKey = useMyProfileKey();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: {
+      code: string;
+      codeVerifier: string;
+      redirectUri: string;
+    }) =>
+      authorizedFetch<unknown>('/v1/social-links/github', {
+        method: 'POST',
+        body,
+      }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey }),
+  });
+}
+
+/**
  * 연결한 GitHub의 공개 여부 바꾸기(PATCH)·끊기(DELETE /v1/social-links/github). true·false면 공개 여부를 바꾸고 null이면 끊는다.
  * GitHub는 고치기의 socialLinks로 바꿀 수 없어 따로 부르고 바로 저장된다. 연결은 GitHub 화면을 다녀오는 흐름이라 features에 있다.
  */

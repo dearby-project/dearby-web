@@ -1,5 +1,7 @@
 export {
   useDeleteProject,
+  useGitHubRepositories,
+  useImportGitHubRepositories,
   useImportPlayApps,
   useMyProjects,
   useProject,
@@ -14,6 +16,7 @@ export {
 } from './lib/label';
 export { isRepositoryName } from './lib/repository';
 export type {
+  GitHubRepository,
   PlayApp,
   Project,
   ProjectBody,

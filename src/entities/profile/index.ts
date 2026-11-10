@@ -1,6 +1,7 @@
 export {
   isProfileMissing,
   useChangeGitHub,
+  useConnectGitHub,
   useCreateProfile,
   useHandleCheck,
   useMyProfile,

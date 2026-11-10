@@ -28,6 +28,26 @@ export type PlayApp = { packageName: string; name: string | null; url: string };
 /** GitHub 저장소. fullName은 소유자/저장소 */
 export type Repository = { fullName: string; repositoryRole: RepositoryRole };
 
+/**
+ * 가져올 수 있는 GitHub 저장소(dearby-server docs/api/profile.md "GitHub 저장소 목록·가져오기").
+ * owned는 저장소 소유자가 연결한 계정인지, createdAt·pushedAt은 작업 기간 제안의 근거(포크는 포크한 시각, push가 없으면 null)
+ */
+export type GitHubRepository = {
+  fullName: string;
+  private: boolean;
+  owned: boolean;
+  fork: boolean;
+  createdAt: string;
+  pushedAt: string | null;
+};
+
+/** 서버에 보내는 인가 결과(GitHub App 사용자 인가) */
+export type AuthorizationCode = {
+  code: string;
+  codeVerifier: string;
+  redirectUri: string;
+};
+
 export type Project = {
   id: string;
   name: string;
