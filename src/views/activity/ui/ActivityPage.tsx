@@ -12,7 +12,12 @@ import {
   useActivity,
   useActivitySelection,
 } from '@/entities/activity';
-import { startNavigation, useMediaQuery, WIDE_QUERY } from '@/shared/lib';
+import {
+  cameFromApp,
+  startNavigation,
+  useMediaQuery,
+  WIDE_QUERY,
+} from '@/shared/lib';
 import { LoadError, LoadingRegion } from '@/shared/ui';
 import { AppShell } from '@/widgets/app-shell';
 
@@ -42,9 +47,9 @@ export function ActivityPage({ id }: { id: string }) {
       active="home"
       title="활동"
       back={{
-        // 홈에서 왔으면 보던 자리로 돌아가고, 주소로 바로 열었으면 홈으로 간다
+        // 홈이나 프로그램 · 조직 화면에서 왔으면 보던 자리로 돌아가고, 주소로 바로 열었으면 홈으로 간다
         onClick: () => {
-          if (fromHome) return router.back();
+          if (fromHome || cameFromApp()) return router.back();
           startNavigation('/');
           router.push('/');
         },
