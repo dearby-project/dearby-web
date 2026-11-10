@@ -303,8 +303,9 @@ export function RepositoryPicker({
     rememberDisabled('github', error);
   }, [error]);
 
-  // 설치를 안내할 때: 가져왔는데 내어 준 저장소가 없거나, 설치를 마쳤는데 code를 쓰지 못했을 때(이미 설치한 사람은 인가가 먼저다)
-  const offerInstall = granted?.length === 0 || installed !== null;
+  // 설치 화면으로 가는 길: 가져온 뒤에는 늘 둔다(내어 준 저장소가 없을 때는 설치하러, 있을 때는 저장소를 더 고르러).
+  // 설치를 마쳤는데 code를 쓰지 못했을 때도 둔다(이미 설치한 사람은 인가가 먼저다)
+  const offerInstall = Boolean(granted) || installed !== null;
   const installStatus =
     installed === 'install'
       ? 'GitHub App 설치가 끝났어요. 다시 가져와 주세요'
