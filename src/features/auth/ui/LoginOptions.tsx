@@ -40,11 +40,8 @@ const CONFIGURED = ORDER.filter((p) => CLIENT_IDS[p]);
 const setBusy = (busy: boolean) => useLoginModal.setState({ busy });
 const setError = (error: string | null) => useLoginModal.setState({ error });
 
-/**
- * 로그인 시트 안: 애플·구글·디스코드 버튼. 꺼진 제공자(id 없음, 서버 503 PROVIDER_DISABLED)는 숨긴다.
- * onInquiry가 있으면 아래에 "로그인이 안 되나요? 문의하기" 글자 버튼을 둔다(로그인이 안 되는 사람이 닿을 길, #74)
- */
-export function LoginOptions({ onInquiry }: { onInquiry?: () => void }) {
+/** 로그인 시트 안: 애플·구글·디스코드 버튼. 꺼진 제공자(id 없음, 서버 503 PROVIDER_DISABLED)는 숨긴다. */
+export function LoginOptions() {
   const busy = useLoginModal((state) => state.busy);
   const error = useLoginModal((state) => state.error);
   // 서버가 꺼 둔 제공자(503 PROVIDER_DISABLED)
@@ -133,11 +130,6 @@ export function LoginOptions({ onInquiry }: { onInquiry?: () => void }) {
         >
           {error}
         </Text>
-      )}
-      {onInquiry && (
-        <Button type="button" variant="ghost" block onClick={onInquiry}>
-          로그인이 안 되나요? 문의하기
-        </Button>
       )}
     </div>
   );

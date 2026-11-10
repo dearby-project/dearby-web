@@ -78,6 +78,7 @@ export function SettingsPage({ version }: { version: string }) {
           <ListRow
             icon="chat"
             title="지원팀 문의하기"
+            trailing={chevron}
             onClick={() => openInquiry()}
           />
         </ListGroup>

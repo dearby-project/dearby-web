@@ -1,6 +1,7 @@
 'use client';
 
 import type { ComponentProps } from 'react';
+import { Button } from '@dearby/design-system';
 import { AdaptiveSheetContent } from '@/shared/ui';
 import { LoginOptions } from './LoginOptions';
 
@@ -19,7 +20,19 @@ export function LoginSheet({
 }) {
   return (
     <AdaptiveSheetContent title="로그인" onCloseAutoFocus={onCloseAutoFocus}>
-      <LoginOptions onInquiry={onInquiry} />
+      <LoginOptions />
+      {/* 로그인이 안 되는 사람이 닿을 길(#74). 로그인 중 표시(aria-busy)에 섞이지 않게 제공자 버튼 묶음 밖에 둔다 */}
+      {onInquiry && (
+        <Button
+          type="button"
+          variant="ghost"
+          block
+          className="mt-3"
+          onClick={onInquiry}
+        >
+          로그인이 안 되나요? 문의하기
+        </Button>
+      )}
     </AdaptiveSheetContent>
   );
 }
