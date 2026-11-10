@@ -1,6 +1,10 @@
 export { loadGoogleAccounts, requestGoogleCode, type GoogleId } from './gis';
+export { isProviderOff, markProviderOff } from './disabled';
 export {
   authorizeInPopup,
+  isPopupReturn,
+  onPopupNotice,
+  postPopupNotice,
   relayPopupReturn,
   type PopupCode,
 } from './oauth-popup';

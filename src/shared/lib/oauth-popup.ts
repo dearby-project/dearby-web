@@ -16,6 +16,8 @@ export type PopupCode = {
 };
 
 type Message = { state: string; code: string | null; error: string | null };
+/** 인가의 답이 아닌 알림(GitHub App 설치를 마친 탭이 폼이 열린 탭에 알린다) */
+type Notice = { notice: string };
 
 /**
  * 인가 화면을 새 창에 열고 code를 기다린다. 누른 순간에 불러야 팝업 차단에 걸리지 않는다.
@@ -65,8 +67,9 @@ export async function authorizeInPopup({
       popup.close();
       finish(null);
     };
-    channel.onmessage = ({ data }: MessageEvent<Message>) => {
-      if (data.state === state) finish(data.error ? null : data.code);
+    channel.onmessage = ({ data }: MessageEvent<Message | Notice>) => {
+      if ('state' in data && data.state === state)
+        finish(data.error ? null : data.code);
     };
     signal.addEventListener('abort', abort);
     if (signal.aborted) return abort();
@@ -74,21 +77,41 @@ export async function authorizeInPopup({
   });
 }
 
+/** 지금 주소가 팝업으로 시작한 인가의 답인지(콜백 페이지). 이 창은 답을 넘기고 바로 닫히므로 세션 refresh를 보내지 않는다 */
+export const isPopupReturn = () =>
+  new URLSearchParams(location.search).get('state')?.startsWith(STATE_PREFIX) ??
+  false;
+
 /**
  * 콜백 페이지에서: 팝업으로 시작한 인가의 답이면 연 쪽에 넘기고 창을 닫는다.
  * 팝업의 답이었는지를 돌려준다(아니면 화면 이동으로 시작한 인가라 그 페이지가 마저 처리한다)
  */
 export function relayPopupReturn(): boolean {
+  if (!isPopupReturn()) return false;
   const query = new URLSearchParams(location.search);
-  const state = query.get('state');
-  if (!state?.startsWith(STATE_PREFIX)) return false;
   const channel = new BroadcastChannel(CHANNEL);
   channel.postMessage({
-    state,
+    state: query.get('state')!,
     code: query.get('code'),
     error: query.get('error'),
   } satisfies Message);
   channel.close();
   window.close();
   return true;
+}
+
+/** 같은 출처의 다른 탭에 알린다(인가 code 같은 값은 싣지 않는다) */
+export function postPopupNotice(notice: string) {
+  const channel = new BroadcastChannel(CHANNEL);
+  channel.postMessage({ notice } satisfies Notice);
+  channel.close();
+}
+
+/** 다른 탭의 알림을 듣는다. 그만 듣는 함수를 준다 */
+export function onPopupNotice(notice: string, handler: () => void) {
+  const channel = new BroadcastChannel(CHANNEL);
+  channel.onmessage = ({ data }: MessageEvent<Message | Notice>) => {
+    if ('notice' in data && data.notice === notice) handler();
+  };
+  return () => channel.close();
 }
