@@ -68,7 +68,7 @@ function LinkGroup({ label, items }: { label: string; items: SocialLink[] }) {
 /**
  * 프로필 머리(시안 ㉗-a·㉗-i): 사진 자리(이름 첫 글자 원) 옆 이름·@핸들·직업, 아래 소개(3줄까지)·가입 시기·아이콘 줄 두 묶음·연락처(이메일·전화).
  * 디자인 시스템 ProfileHeader의 사진·이름·가입 부품을 쓰고, 3줄 자르기가 없는 소개와 주소가 없는 소셜 줄만 바꿔 그린다.
- * 아이콘 줄은 "연락처"(디스코드)와 "SNS"(GitHub·LinkedIn·Instagram 등, 끝에 사용자가 넣은 링크) 두 묶음이고(#97, 분류와 순서는 lib/link.ts),
+ * 아이콘 줄은 "연락처"(디스코드·LINE·WhatsApp)와 "SNS"(GitHub·LinkedIn·Instagram 등, 끝에 사용자가 넣은 링크) 두 묶음이고(#97, 분류와 순서는 lib/link.ts),
  * 보일 칸이 없는 묶음은 라벨도 그리지 않는다. 서비스는 로고(라이트 검정·다크 흰색), 사용자가 넣은 링크는 링크 아이콘과 이름 말풍선이다.
  * joinedAt은 내 프로필에만 있다(다른 사람 프로필에는 가입일이 오지 않는다).
  */

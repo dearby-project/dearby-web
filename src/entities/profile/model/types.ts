@@ -22,10 +22,11 @@ export type SocialLink = {
 export type ProfileLink = { url: string; title: string | null };
 
 /** 연락처 종류. 응답에는 이 순서로 온다. discord는 연결한 디스코드 계정에서 가져오고 나머지는 사용자가 입력한다 */
-export type ContactType = 'email' | 'phone' | 'instagram' | 'discord';
+export type ContactType =
+  'email' | 'phone' | 'instagram' | 'discord' | 'line' | 'whatsapp';
 
 /**
- * 이메일 주소·전화번호(받은 그대로)·Instagram 사용자 이름·디스코드 사용자 이름.
+ * 이메일 주소·전화번호(받은 그대로)·Instagram 사용자 이름·디스코드 사용자 이름·LINE ID(서버가 소문자로 저장)·WhatsApp 번호(국제 형식 숫자만).
  * externalId는 디스코드 사용자 id(숫자 문자열, 프로필 주소에 쓴다)이고 입력 종류는 null이다. 고치기 본문에는 넣지 않는다
  */
 export type Contact = {
