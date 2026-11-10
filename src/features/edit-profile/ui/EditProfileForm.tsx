@@ -21,12 +21,13 @@ import type { Entry } from '../model/patch';
 import { ContactGroup } from './ContactGroup';
 import { HandleSheet } from './HandleSheet';
 import { LinkGroup } from './LinkGroup';
+import { PhotoField } from './PhotoField';
 import { publicHead, Row } from './rows';
 import { SocialLinkGroup } from './SocialLinkGroup';
 
 /**
- * 프로필 수정(시안 ㉗-b 중 서버에 있는 항목): 핸들(누르면 바꾸기 시트) · 이름·직업·소개 · 연락처(이메일·전화·디스코드) · SNS · 링크.
- * 이름·핸들 밖의 항목은 공개를 켜고 끈다(새로 넣은 항목은 꺼진 채 시작한다). 사진 바꾸기는 업로드가 생긴 뒤 붙인다.
+ * 프로필 수정(시안 ㉗-b 중 서버에 있는 항목): 사진 · 핸들(누르면 바꾸기 시트) · 이름·직업·소개 · 연락처(이메일·전화·디스코드) · SNS · 링크.
+ * 이름·핸들 밖의 항목은 공개를 켜고 끈다(새로 넣은 항목은 꺼진 채 시작한다). 사진은 늘 공개이고 고르면 바로 저장된다(PhotoField).
  * 이 폼은 이름·직업·소개(와 공개)만 맡고, 바꾸면 탭 막대 위로 올라오는 적용하기(form 속성으로 이 폼을 보낸다)가 그 칸만 보낸다.
  * 연락처 · SNS(Instagram 포함, #97) · 링크 묶음은 공개 여부까지 시트로 바로 저장된다(#61 · #69).
  */
@@ -82,6 +83,8 @@ export function EditProfileForm({
 
   return (
     <>
+      {/* 사진은 따로 바로 저장한다. 메뉴 · 대화상자의 버튼이 위 폼과 섞이지 않게 폼 밖에 둔다 */}
+      <PhotoField profile={profile} />
       <form id={id} onSubmit={submit} className="flex flex-col gap-6 pt-2">
         <div ref={topRef} className="flex flex-col gap-2">
           {error && (

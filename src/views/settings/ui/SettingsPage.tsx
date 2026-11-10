@@ -117,6 +117,7 @@ function ProfileCard() {
               <Avatar
                 aria-hidden
                 size="md"
+                src={profile.imageUrl ?? undefined}
                 fallback={Array.from(profile.name)[0] ?? ''}
                 className="size-14 text-[22px]"
               />
