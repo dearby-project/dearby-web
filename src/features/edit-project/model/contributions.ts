@@ -87,11 +87,15 @@ export function useContributionCounts() {
         const fresh = results[keyOf(name)];
         return fresh && COUNTS.some((field) => fresh[field] !== null);
       }),
-    /** 넣을 때 셀 이름: 이 폼에서 이미 센 것(뺐다가 다시 넣음)은 다시 부르지 않는다 */
-    uncounted: (fullNames: string[]) =>
-      fullNames.filter((name) => !(keyOf(name) in results)),
-    /** 세는 중인 요청이 모두 끝나기를 기다린다(실패도 끝난 것) */
-    settled: () => Promise.all(inFlight.current),
+    /** 넣을 때 셀 이름: 이 폼에서 이미 세었거나 세는 중인 것(뺐다가 다시 넣음)은 다시 부르지 않는다 */
+    notCounted: (fullNames: string[]) =>
+      fullNames.filter(
+        (name) => !(keyOf(name) in results) && !pending.includes(keyOf(name)),
+      ),
+    /** 세는 중인 요청이 모두 끝나기를 기다린다(실패도 끝난 것, 기다리는 사이 새로 시작한 것까지) */
+    settled: async () => {
+      while (inFlight.current.size > 0) await Promise.all(inFlight.current);
+    },
     /** 얻지 못한 칸이 있는지(다시 세기 대상) */
     missing: (repository: Repository) =>
       COUNTS.some((field) => repository[field] === null),

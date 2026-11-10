@@ -55,7 +55,6 @@ const MESSAGES: Record<string, string> = {
   // GitHub 기여 수 세기(POST /v1/social-links/github/contributions). 연결 · 계정 404와 GITHUB_RATE_LIMITED는 위 것을 함께 쓴다
   GITHUB_CONTRIBUTIONS_RATE_LIMITED:
     '기여 수를 너무 자주 세었어요. 잠시 뒤 다시 세어 주세요',
-  PROFILE_NOT_FOUND: '프로필을 먼저 만들어 주세요',
   // GitHub 연결(POST /v1/social-links/github)
   SOCIAL_LINK_ALREADY_CONNECTED:
     '다른 GitHub 계정이 이미 연결돼 있어요. 프로필 수정에서 끊은 뒤 다시 연결해 주세요',
@@ -93,6 +92,8 @@ export function countErrorMessage(error: unknown) {
   if (error instanceof ApiError) {
     if (error.code === 'PROVIDER_DISABLED')
       return '지금은 기여 수를 셀 수 없어요';
+    if (error.code === 'PROFILE_NOT_FOUND')
+      return '프로필을 먼저 만들어 주세요';
     // 연결이 없으면 "가져와"가 아니라 세기로 말한다
     if (error.code === 'SOCIAL_LINK_NOT_CONNECTED')
       return 'GitHub를 연결하면 기여 수를 셀 수 있어요';

@@ -63,10 +63,10 @@ export function repositoryRoleLabel(
  * 기여 수 한 줄: "내 커밋 128 · PR 12 · 이슈 5 · 11월 10일 기준". 얻지 못한 칸(null)은 빼고 0은 보인다.
  * 셋 다 없으면 null(부르는 쪽이 세지 못함을 정한다). 센 시각은 저장한 숫자에만 있다(해가 다르면 연도부터, 사용자 시간대)
  */
-export function contributionLabel(
-  counts: ContributionCounts,
-  countedAt: string | null,
-) {
+export function contributionLabel({
+  countedAt,
+  ...counts
+}: ContributionCounts & Pick<Repository, 'countedAt'>) {
   const parts = [
     counts.commitCount !== null && `커밋 ${counts.commitCount}`,
     counts.pullRequestCount !== null && `PR ${counts.pullRequestCount}`,

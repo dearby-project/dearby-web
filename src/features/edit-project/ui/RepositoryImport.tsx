@@ -189,10 +189,7 @@ export function RepositoryPicker({
   // 새 탭 링크로 설치를 마친 탭(콜백 페이지)이 알려 온다
   useEffect(() => {
     const stops = [
-      onPopupNotice(GITHUB_APP_INSTALLED, () => {
-        setInstalled('install');
-        moreButton.current?.focus();
-      }),
+      onPopupNotice(GITHUB_APP_INSTALLED, markInstalled),
       onPopupNotice(GITHUB_APP_REQUESTED, () => setInstalled('request')),
     ];
     return () => stops.forEach((stop) => stop());
@@ -393,7 +390,7 @@ export function RepositoryPicker({
                 </Text>
               )
             )}
-            {/* 검색 결과 수가 바뀌면 읽어 준다. 남은 쪽을 받는 동안은 찾는 중이다 */}
+            {/* 검색하는 동안 남은 쪽을 받는 중이거나 찾는 것이 없으면 알린다(찾은 것은 목록이 보인다) */}
             <StatusText>
               {!searching
                 ? null

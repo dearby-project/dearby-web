@@ -94,7 +94,7 @@ export type InstallResult =
  * (조직 소유자에게 요청만 갔으면 requested).
  * 창을 열지 못하면 오류, signal로 그만두면 null이다
  */
-export function installInPopup({
+export async function installInPopup({
   installUrl,
   callbackPath,
   notices,
@@ -107,7 +107,7 @@ export function installInPopup({
   signal: AbortSignal;
 }): Promise<InstallResult | null> {
   const popup = window.open('', '_blank', 'popup,width=1020,height=720');
-  if (!popup) return Promise.reject(new Error('팝업을 열지 못함'));
+  if (!popup) throw new Error('팝업을 열지 못함');
   const state = STATE_PREFIX + randomToken(16);
   const url = new URL(installUrl);
   url.searchParams.set('state', state);

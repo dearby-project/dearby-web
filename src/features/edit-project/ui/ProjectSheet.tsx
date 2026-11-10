@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   Button,
   Field,
@@ -200,6 +200,20 @@ function ProjectForm({
     relatedApps: apps.map((app) => ({ url: app.url, name: app.name })),
     gitHubRepositories: repositories.map(({ fullName }) => ({ fullName })),
   };
+  // 세기를 기다린 뒤에는 그사이 바꾼 입력까지 보내야 하므로 보낼 때 최신 본문을 읽는다
+  const latestBody = useRef(body);
+  useEffect(() => {
+    latestBody.current = body;
+  });
+  // 기다리는 동안 시트를 닫아 폼이 사라졌으면(저장하지 않고 닫기 포함) 보내지 않는다
+  const alive = useRef(true);
+  useEffect(() => {
+    // 개발 모드(StrictMode)는 효과를 지웠다 다시 돌리므로 돌 때마다 되살린다
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
   const [initialBody] = useState(() => JSON.stringify(body));
   const unsaved =
     JSON.stringify(body) !== initialBody ||
@@ -230,8 +244,9 @@ function ProjectForm({
     // 세는 중이면 끝나기를 기다린다: 서버가 센 기록이 있어야 저장할 때 숫자가 붙는다(실패해도 저장한다)
     setFinishing(true);
     await contributions.settled();
+    if (!alive.current) return;
     setFinishing(false);
-    save.mutate(body, { onSuccess: onSaved });
+    save.mutate(latestBody.current, { onSuccess: onSaved });
   };
 
   // 다시 세기: 얻지 못한 칸이 있는 저장소를 한 번에 센다(누를 때만)
@@ -362,7 +377,7 @@ function ProjectForm({
                 key={repository.fullName}
                 repository={contributions.shown(repository)}
                 counting={contributions.counting(repository.fullName)}
-                uncounted={contributions.counted(repository.fullName)}
+                countFailed={contributions.counted(repository.fullName)}
                 end={
                   <RemoveButton
                     label={`${repository.fullName} 빼기`}
@@ -504,7 +519,7 @@ function ProjectForm({
             ...added.map(({ fullName }) => newRepository(fullName)),
           ];
           contributions.count(
-            contributions.uncounted(added.map(({ fullName }) => fullName)),
+            contributions.notCounted(added.map(({ fullName }) => fullName)),
           );
           const nextDates = { ...dates };
           for (const repository of added)
