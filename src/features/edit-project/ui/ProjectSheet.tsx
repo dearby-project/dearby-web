@@ -103,7 +103,7 @@ export function ProjectSheet({
           title="프로젝트 닫기"
           message="저장하지 않은 내용이 사라져요"
           action="저장하지 않고 닫기"
-          variant="destructive"
+          variant="destructive-fill"
           onConfirm={close}
         />
       </AdaptiveSheetContent>

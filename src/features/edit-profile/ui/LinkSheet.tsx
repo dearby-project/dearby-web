@@ -148,7 +148,7 @@ export function LinkSheet({
             title="링크 지우기"
             message="프로필에서 빠져요. 다시 넣을 수 있어요"
             action="지우기"
-            variant="destructive"
+            variant="destructive-fill"
             pending={remove.isPending}
             error={
               remove.error

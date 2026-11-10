@@ -190,7 +190,7 @@ function KindChoice({
         title={`${socialKindLabel(leaving)} 연결`}
         message="저장하지 않은 내용이 사라져요"
         action="저장하지 않고 연결"
-        variant="destructive"
+        variant="destructive-fill"
         onConfirm={() => connect(leaving)}
       />
     </div>
@@ -331,7 +331,7 @@ function Connected({
             : '디스코드로 로그인할 수 없게 되고 프로필에서도 빠져요. 다시 연결할 수 있어요'
         }
         action="끊기"
-        variant="destructive"
+        variant="destructive-fill"
         pending={pending}
         error={
           error
