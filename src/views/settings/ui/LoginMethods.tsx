@@ -14,7 +14,7 @@ import {
   startDiscordConnect,
 } from '@/features/edit-profile';
 import { ApiError, errorMessage } from '@/shared/api';
-import { ConfirmSheet, LoadError, LoadingRegion } from '@/shared/ui';
+import { ConfirmDialog, LoadError, LoadingRegion } from '@/shared/ui';
 import { LoginMethodsSkeleton, PROVIDERS } from './skeletons';
 
 /** 디스코드 연결을 마치면 돌아올 화면 */
@@ -132,7 +132,7 @@ export function LoginMethods() {
         open={linking}
         onOpenChange={setLinking}
       />
-      <ConfirmSheet
+      <ConfirmDialog
         open={unlinking}
         onOpenChange={closeUnlink}
         title={`${unlinkName} 연결 해제`}

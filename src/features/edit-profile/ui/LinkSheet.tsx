@@ -13,7 +13,11 @@ import {
 } from '@dearby/design-system';
 import { useUpdateProfile, type MyProfile } from '@/entities/profile';
 import { errorMessage } from '@/shared/api';
-import { AdaptiveSheetContent, ChangeActions, ConfirmSheet } from '@/shared/ui';
+import {
+  AdaptiveSheetContent,
+  ChangeActions,
+  ConfirmDialog,
+} from '@/shared/ui';
 import { withLink, type LinkEntry } from '../model/patch';
 import { PublicRow } from './rows';
 
@@ -138,7 +142,7 @@ export function LinkSheet({
           )}
         </form>
         {saved && (
-          <ConfirmSheet
+          <ConfirmDialog
             open={confirming}
             onOpenChange={setConfirming}
             title="링크 지우기"

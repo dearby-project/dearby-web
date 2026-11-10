@@ -16,7 +16,7 @@ import { signOut } from '@/entities/session';
 import { openCreateProfile } from '@/features/create-profile';
 import { THEME_MODE_LABEL, useThemeMode } from '@/features/theme-mode';
 import { startNavigation } from '@/shared/lib';
-import { ConfirmSheet, LoadError, LoadingRegion, MoonIcon } from '@/shared/ui';
+import { ConfirmDialog, LoadError, LoadingRegion, MoonIcon } from '@/shared/ui';
 import { AppShell } from '@/widgets/app-shell';
 import { ProfileCardSkeleton } from './skeletons';
 
@@ -35,7 +35,7 @@ const POLICIES = [
 
 /**
  * 설정(시안 ㉗-h, 로그인해야 열린다): 사진·이름 카드(프로필 수정) → 계정 설정 → 환경설정(알림·화면 모드) → 리소스(지원팀 문의하기)
- * → 로그아웃(확인 시트) → 바닥 줄 버전과 약관 링크. 권한·스토어 리뷰는 앱 기능이라 웹에 두지 않는다(#39).
+ * → 로그아웃(확인 대화상자) → 바닥 줄 버전과 약관 링크. 권한·스토어 리뷰는 앱 기능이라 웹에 두지 않는다(#39).
  * version은 package.json의 버전과 배포 커밋(있을 때, 서버에서 넘긴다)이다
  */
 export function SettingsPage({ version }: { version: string }) {
@@ -160,7 +160,7 @@ function ProfileCard() {
 }
 
 /**
- * 로그아웃 줄(시안 .prow.out)과 확인 시트. 확인하면 홈으로 옮기고, 이 화면이 사라질 때 로그아웃한다.
+ * 로그아웃 줄(시안 .prow.out)과 확인 대화상자. 확인하면 홈으로 옮기고, 이 화면이 사라질 때 로그아웃한다.
  * 먼저 로그아웃하면 로그인해야 하는 이 화면의 로그인 막기(SignInGate)가 로그인 시트를 띄우기 때문이다
  */
 function SignOutRow() {
@@ -183,7 +183,7 @@ function SignOutRow() {
           <ListRow.Title />
         </ListRow>
       </ListGroup>
-      <ConfirmSheet
+      <ConfirmDialog
         open={confirming}
         onOpenChange={setConfirming}
         title="로그아웃"

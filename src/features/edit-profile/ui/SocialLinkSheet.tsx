@@ -3,10 +3,6 @@
 import { useRef, useState, type FormEvent, type RefObject } from 'react';
 import {
   Button,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
   Icon,
   ItemGroup,
   ListRow,
@@ -24,7 +20,12 @@ import {
   type SocialKind,
 } from '@/entities/profile';
 import { ApiError, errorMessage } from '@/shared/api';
-import { AdaptiveSheetContent, ChangeActions, ConfirmSheet } from '@/shared/ui';
+import {
+  AdaptiveSheetContent,
+  ChangeActions,
+  ConfirmDialog,
+  NoticeDialog,
+} from '@/shared/ui';
 import { useBackFocus } from '../lib/back-focus';
 import { DISCORD, GITHUB, startConnect } from '../model/connect';
 import {
@@ -183,7 +184,7 @@ function KindChoice({
           );
         })}
       </ItemGroup>
-      <ConfirmSheet
+      <ConfirmDialog
         open={asking}
         onOpenChange={setAsking}
         title={`${socialKindLabel(leaving)} 연결`}
@@ -213,7 +214,7 @@ function Connected({
 }) {
   const [confirming, setConfirming] = useState(false);
   const [blocked, setBlocked] = useState(false);
-  // 알림은 Trigger 없이 열려 닫히면 초점을 이 버튼으로 돌린다
+  // 알림은 확인 대화상자가 닫히면서 열리기도 해(409) 닫히면 초점을 이 버튼으로 돌린다
   const disconnectRef = useRef<HTMLButtonElement>(null);
   const github = useChangeGitHub();
   const unlink = useUnlinkIdentity();
@@ -320,7 +321,7 @@ function Connected({
       >
         연결 끊기
       </Button>
-      <ConfirmSheet
+      <ConfirmDialog
         open={confirming}
         onOpenChange={setConfirming}
         title={`${label} 연결 끊기`}
@@ -339,31 +340,16 @@ function Connected({
         }
         onConfirm={disconnect}
       />
-      <Dialog open={blocked} onOpenChange={setBlocked}>
-        {/* 작은 알림이라 디자인 시스템 DialogHeader(닫기 자리를 비움) · DialogFooter(큰 대화상자 아래에 떠 있음) 대신 한 열에 둔다 */}
-        <DialogContent
-          showClose={false}
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            disconnectRef.current?.focus();
-          }}
-          className="w-[320px] max-w-[calc(100vw-32px)] gap-2 rounded-[24px] px-6 pb-6 pt-5"
-        >
-          <DialogTitle>디스코드 연결을 끊을 수 없어요</DialogTitle>
-          <DialogDescription className="text-body">
-            {LAST_SIGN_IN_MESSAGE}
-          </DialogDescription>
-          <Button
-            type="button"
-            size="lg"
-            block
-            className="mt-3"
-            onClick={() => setBlocked(false)}
-          >
-            확인
-          </Button>
-        </DialogContent>
-      </Dialog>
+      <NoticeDialog
+        open={blocked}
+        onOpenChange={setBlocked}
+        title="디스코드 연결을 끊을 수 없어요"
+        message={LAST_SIGN_IN_MESSAGE}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          disconnectRef.current?.focus();
+        }}
+      />
     </div>
   );
 }
