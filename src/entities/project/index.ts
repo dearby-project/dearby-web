@@ -11,6 +11,7 @@ export {
 export {
   appKind,
   LINK_TYPE_LABEL,
+  period,
   PLATFORM_LABEL,
   REPOSITORY_ROLE_LABEL,
 } from './lib/label';

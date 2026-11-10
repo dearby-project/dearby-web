@@ -17,12 +17,15 @@ import {
   Text,
 } from '@dearby/design-system';
 import {
+  period,
   RelatedAppRow,
   RepositoryRow,
   useDeleteProject,
   useSaveProject,
   type Project,
   type ProjectBody,
+  type RelatedApp,
+  type Repository,
 } from '@/entities/project';
 import { errorMessage } from '@/shared/api';
 import {
@@ -31,6 +34,11 @@ import {
   ConfirmDialog,
 } from '@/shared/ui';
 import { MAX_ITEMS } from '../config';
+import {
+  suggestPeriod,
+  type PeriodSuggestion,
+  type RepositoryDates,
+} from '../lib/suggest-period';
 import { AppAddSheet } from './AppAddSheet';
 import { RepositoryAddSheet } from './RepositoryAddSheet';
 import {
@@ -39,6 +47,22 @@ import {
   yearOptions,
   YearMonthSelect,
 } from './YearMonthSelect';
+
+/** 지금 폼에 든 저장소 · 앱 가운데 날짜를 아는 것(이 폼에서 가져온 저장소, 미리 보기로 넣은 App Store 앱)으로 제안을 셈한다 */
+const suggestionOf = (
+  apps: RelatedApp[],
+  repositories: Repository[],
+  dates: Record<string, RepositoryDates>,
+) =>
+  suggestPeriod(
+    repositories.flatMap(({ fullName }) => dates[fullName] ?? []),
+    apps.flatMap((app) => app.firstReleasedAt ?? []),
+  );
+
+const BASIS_LABEL: Record<PeriodSuggestion['basis'], string> = {
+  repository: '가져온 저장소의 만든 날과 마지막 push',
+  app: 'App Store 첫 출시일',
+};
 
 /**
  * 프로젝트 만들기·고치기 시트(시안 ㉙-u2, 좁으면 바텀시트, 넓으면 대화상자). project가 없으면 만든다.
@@ -111,7 +135,9 @@ export function ProjectSheet({
 
 /**
  * 프로젝트 폼: 이름 · 작업 기간(시작 필수, 끝을 비우면 진행 중) · 관련 앱 · GitHub 저장소. 최소는 이름과 시작이다.
- * 관련 앱·저장소는 하위 시트로 넣고 줄의 빼기로 뺀다. 저장은 폼 통째(고치기는 PUT)다
+ * 관련 앱·저장소는 하위 시트로 넣고 줄의 빼기로 뺀다. 저장은 폼 통째(고치기는 PUT)다.
+ * 작업 기간 제안(#79, 규칙은 lib/suggest-period): 가져온 저장소 · App Store 앱의 날짜로 기간을 셈해 작업 기간 아래에 보인다.
+ * 기간이 비어 있거나 앞 제안 그대로면 넣을 때 바로 채우고, 사용자가 넣은 기간은 덮어쓰지 않고 "적용"으로만 바꾼다. 날짜는 저장하지 않는다
  */
 function ProjectForm({
   project,
@@ -136,6 +162,8 @@ function ProjectForm({
   const [repositories, setRepositories] = useState(
     project?.gitHubRepositories ?? [],
   );
+  // 이 폼에서 가져온 저장소의 날짜(작업 기간 제안의 근거, 저장하지 않는다)
+  const [dates, setDates] = useState<Record<string, RepositoryDates>>({});
   const [adding, setAdding] = useState<'app' | 'repository' | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [years] = useState(() => yearOptions([from.year, to.year]));
@@ -155,6 +183,21 @@ function ProjectForm({
   useEffect(() => onUnsavedChange(unsaved), [unsaved, onUnsavedChange]);
   // 연·월 문자열("2025-03")은 글자 순서가 시간 순서다
   const backwards = body.from !== '' && body.to !== null && body.to < body.from;
+
+  const suggestion = suggestionOf(apps, repositories, dates);
+  const suggested =
+    suggestion !== null &&
+    suggestion.from === body.from &&
+    suggestion.to === body.to;
+  const applyPeriod = (next: PeriodSuggestion) => {
+    setFrom(toYearMonth(next.from));
+    setTo(toYearMonth(next.to));
+  };
+  /** 앱 · 저장소를 넣은 뒤: 기간이 비어 있거나 앞 제안 그대로일 때만 새 제안으로 채운다 */
+  const fillPeriod = (next: PeriodSuggestion | null) => {
+    const empty = !from.year && !from.month && !to.year;
+    if (next && (empty || suggested)) applyPeriod(next);
+  };
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -211,6 +254,30 @@ function ProjectForm({
           <FieldError className="px-4">
             {backwards && '끝은 시작과 같은 달이거나 그 뒤여야 해요'}
           </FieldError>
+          {suggestion && (
+            <div
+              role="status"
+              className="flex items-center justify-between gap-3 px-4"
+            >
+              <Text variant="caption" tone="muted">
+                {suggested
+                  ? `${BASIS_LABEL[suggestion.basis]}로 제안한 기간이에요. 바꿀 수 있어요`
+                  : `${BASIS_LABEL[suggestion.basis]}로 본 제안: ${period(suggestion.from, suggestion.to)}`}
+              </Text>
+              {!suggested && (
+                <Button
+                  type="button"
+                  variant="mint"
+                  size="sm"
+                  className="shrink-0"
+                  aria-label={`제안한 기간 ${period(suggestion.from, suggestion.to)} 적용`}
+                  onClick={() => applyPeriod(suggestion)}
+                >
+                  적용
+                </Button>
+              )}
+            </div>
+          )}
         </FieldSet>
 
         <FieldSet className="min-w-0">
@@ -341,22 +408,32 @@ function ProjectForm({
         open={adding === 'app'}
         onOpenChange={(open) => setAdding(open ? 'app' : null)}
         added={apps.map((app) => app.url)}
-        onAdd={(added) => setApps([...apps, ...added])}
+        onAdd={(added) => {
+          const next = [...apps, ...added];
+          setApps(next);
+          fillPeriod(suggestionOf(next, repositories, dates));
+        }}
       />
       <RepositoryAddSheet
         open={adding === 'repository'}
         onOpenChange={(open) => setAdding(open ? 'repository' : null)}
         added={repositories.map((repository) => repository.fullName)}
-        onAdd={(added) =>
-          setRepositories([
+        onAdd={(added) => {
+          const next = [
             ...repositories,
-            // 가져온 저장소에 딸린 날짜는 저장 본문에 싣지 않는다
             ...added.map(({ fullName, repositoryRole }) => ({
               fullName,
               repositoryRole,
             })),
-          ])
-        }
+          ];
+          const nextDates = { ...dates };
+          for (const repository of added)
+            if ('createdAt' in repository)
+              nextDates[repository.fullName] = repository;
+          setRepositories(next);
+          setDates(nextDates);
+          fillPeriod(suggestionOf(apps, next, nextDates));
+        }}
       />
     </>
   );
