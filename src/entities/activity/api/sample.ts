@@ -264,7 +264,7 @@ export const QUEUE_PROGRAMS: QueueProgram[] = [
     cover: '/img/cover-42.jpg',
     tags: [],
     reasons: [{ kind: 'similar', text: '관심 표시한 프로그램과 비슷해요' }],
-    deadline: '2026-12-28T00:00:00+09:00',
+    opensAt: '2026-12-28T00:00:00+09:00',
     fields: [],
     desc: '크래프톤이 만든 5개월 합숙 SW 개발자 양성 과정, 대전 유성 캠퍼스',
     counts: [0, 3, 0],
@@ -353,5 +353,5 @@ export const QUEUE_PROGRAMS: QueueProgram[] = [
   },
 ];
 
-/** 오늘 이미 본 카드 수(시안 ㉒가 3 / 7, 곧 두 장을 본 상태) */
-export const QUEUE_SEEN = 2;
+/** 오늘 본 카드 수. 보고 있던 카드까지 센다(시안 틀 ①의 "7개 중 3개 봤어요", ㉒의 3 / 7) */
+export const QUEUE_SEEN = 3;

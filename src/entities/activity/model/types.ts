@@ -88,8 +88,10 @@ export type QueueProgram = {
   color?: string;
   tags: QueueTag[];
   reasons: QueueReason[];
-  /** 마감(모집 예정이면 모집 시작) */
+  /** 모집 마감 */
   deadline?: string;
+  /** 모집 예정이면 모집 시작(마감 대신) */
+  opensAt?: string;
   /** 프로그램 화면의 분야 칩 */
   fields: string[];
   desc: string;

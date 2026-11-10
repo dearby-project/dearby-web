@@ -16,6 +16,12 @@ import {
 } from '@/entities/activity';
 import { useSession } from '@/entities/session';
 import { openLogin } from '@/features/auth';
+import {
+  MatchQueueModal,
+  openQueue,
+  QUEUE_TOTAL,
+  useMatchQueue,
+} from '@/features/match-queue';
 import { startNavigation, useMediaQuery, WIDE_QUERY } from '@/shared/lib';
 import { AppShell } from '@/widgets/app-shell';
 import { DetailPane } from './DetailPane';
@@ -45,6 +51,7 @@ export function HomePage() {
   const status = useSession((state) => state.status);
   const wide = useMediaQuery(WIDE_QUERY);
   const selection = useActivitySelection((state) => state.selection);
+  const seen = useMatchQueue((state) => state.seen);
   const [closing, setClosing] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -119,9 +126,9 @@ export function HomePage() {
             <QueueEntry
               status={status}
               covers={QUEUE_COVERS}
-              seen={3}
-              total={7}
-              onOpen={() => {}}
+              seen={seen}
+              total={QUEUE_TOTAL}
+              onOpen={openQueue}
               onLogin={() => openLogin()}
             />
           </div>
@@ -158,6 +165,7 @@ export function HomePage() {
           </div>
         </Pane>
       </div>
+      <MatchQueueModal />
     </AppShell>
   );
 }

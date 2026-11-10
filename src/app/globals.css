@@ -11,20 +11,44 @@ html {
 }
 
 /*
- * 홈 두 칸의 상세 전환(#83, 시안 "접는 기기"의 상세 열림 전환). 오른쪽 칸의 상세는 오른쪽에서 밀려 들어오고(0.35초, iOS 기본 push 곡선),
+ * 홈 두 칸의 상세 전환(#83, 시안 "접는 기기"의 상세 열림 전환). 오른쪽 칸의 상세는 오른쪽에서 밀려 들어오고(0.3초, iOS 기본 push 곡선),
  * 왼쪽 칸의 상세는 왼쪽에서 페이드인한다(2026-11-10 사용자 결정). 닫을 때는 반대로. 동작 줄이기면 크로스페이드(pane-fade).
  * 맞춤 대기열: 진입 화면의 카드가 아래에서 올라와 쌓이고(queue-rise, 시안 qrise), 넘긴 카드는 위로 날아간다(queue-fly).
+ * 모든 전환은 지연을 합쳐 0.3초 안에 끝난다(2026-11-10 사용자 지시): 카드 쌓임은 한 장 0.2초에 남는 0.1초를 카드 사이 간격으로 나누고(QueueIntro),
+ * 카드 넘기기는 날아가기 0.2초 + 다음 카드 나타나기 0.1초다.
  */
 @theme {
-  --animate-pane-push: pane-push 0.35s cubic-bezier(0.32, 0.72, 0, 1) both;
-  --animate-pane-pop: pane-pop 0.35s cubic-bezier(0.32, 0.72, 0, 1) both;
-  --animate-pane-fade-left: pane-fade-left 0.35s cubic-bezier(0.32, 0.72, 0, 1)
+  --animate-pane-push: pane-push 0.3s cubic-bezier(0.32, 0.72, 0, 1) both;
+  --animate-pane-pop: pane-pop 0.3s cubic-bezier(0.32, 0.72, 0, 1) both;
+  --animate-pane-fade-left: pane-fade-left 0.3s cubic-bezier(0.32, 0.72, 0, 1)
     both;
-  --animate-pane-fade-left-out: pane-fade-left-out 0.35s
+  --animate-pane-fade-left-out: pane-fade-left-out 0.3s
     cubic-bezier(0.32, 0.72, 0, 1) both;
-  --animate-pane-fade: pane-fade 0.35s ease both;
-  --animate-pane-fade-out: pane-fade-out 0.35s ease both;
+  --animate-pane-fade: pane-fade 0.3s ease both;
+  --animate-pane-fade-out: pane-fade-out 0.3s ease both;
 
+  --animate-queue-rise: queue-rise 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+  --animate-queue-fly: queue-fly 0.2s ease-in both;
+
+  @keyframes queue-rise {
+    0% {
+      transform: translateY(560px) scale(1) rotate(0);
+      opacity: 0;
+    }
+    30% {
+      opacity: 1;
+    }
+    100% {
+      transform: translateY(var(--lift)) scale(var(--sc)) rotate(var(--rot));
+      opacity: 1;
+    }
+  }
+  @keyframes queue-fly {
+    to {
+      transform: translateY(-110%) rotate(-4deg);
+      opacity: 0;
+    }
+  }
   @keyframes pane-push {
     from {
       transform: translateX(100%);
@@ -57,4 +81,9 @@ html {
       opacity: 0;
     }
   }
+}
+
+/* 맞춤 대기열 모달(features/match-queue)은 뒤의 홈이 비치는 바탕을 스스로 그린다: 디자인 시스템 Dialog의 어두운 덮개를 이 모달에서만 끈다 */
+[data-slot='dialog-overlay']:has(+ [data-queue-modal]) {
+  background: transparent;
 }
