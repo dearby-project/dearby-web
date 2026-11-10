@@ -9,3 +9,52 @@
 html {
   scroll-padding-top: 76px;
 }
+
+/*
+ * 홈 두 칸의 상세 전환(#83, 시안 "접는 기기"의 상세 열림 전환). 오른쪽 칸의 상세는 오른쪽에서 밀려 들어오고(0.35초, iOS 기본 push 곡선),
+ * 왼쪽 칸의 상세는 왼쪽에서 페이드인한다(2026-11-10 사용자 결정). 닫을 때는 반대로. 동작 줄이기면 크로스페이드(pane-fade).
+ * 맞춤 대기열: 진입 화면의 카드가 아래에서 올라와 쌓이고(queue-rise, 시안 qrise), 넘긴 카드는 위로 날아간다(queue-fly).
+ */
+@theme {
+  --animate-pane-push: pane-push 0.35s cubic-bezier(0.32, 0.72, 0, 1) both;
+  --animate-pane-pop: pane-pop 0.35s cubic-bezier(0.32, 0.72, 0, 1) both;
+  --animate-pane-fade-left: pane-fade-left 0.35s cubic-bezier(0.32, 0.72, 0, 1)
+    both;
+  --animate-pane-fade-left-out: pane-fade-left-out 0.35s
+    cubic-bezier(0.32, 0.72, 0, 1) both;
+  --animate-pane-fade: pane-fade 0.35s ease both;
+  --animate-pane-fade-out: pane-fade-out 0.35s ease both;
+
+  @keyframes pane-push {
+    from {
+      transform: translateX(100%);
+    }
+  }
+  @keyframes pane-pop {
+    to {
+      transform: translateX(100%);
+    }
+  }
+  @keyframes pane-fade-left {
+    from {
+      opacity: 0;
+      transform: translateX(-24px);
+    }
+  }
+  @keyframes pane-fade-left-out {
+    to {
+      opacity: 0;
+      transform: translateX(-24px);
+    }
+  }
+  @keyframes pane-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes pane-fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+}

@@ -48,6 +48,9 @@ export const PendingScreens = createContext<
 // 지연이 없어도 안 보이지만, 몇 프레임 걸리는 이동에서 스켈레톤이 잠깐 번쩍이지 않게 한다. 0.1초 안의 반응은 바로 된 것으로 느낀다
 const PENDING_DELAY = 100;
 
+// 두 칸 화면(split)의 넓은 화면 폭: 한 열의 최대 680 × 2 + 열 사이 48 + 바깥 여백 24 × 2
+const SPLIT_WIDTH = 'md:max-w-[1456px]';
+
 /**
  * 화면 제목(머리의 h1)으로 초점을 옮긴다. 누른 버튼이 곧 사라질 때(프로필 수정 막대의 적용하기 · 되돌리기, #65)
  * 초점이 body로 떨어지지 않게 한다. 제목은 Tab 순서에 넣지 않고(tabIndex -1) 누를 수 있는 요소가 아니라 초점 테두리를 그리지 않는다
@@ -79,6 +82,9 @@ export function focusScreenTitle() {
  * 화면의 저장은 머리가 아니라 floating이다: 탭 막대 위 12에 막대와 같은 폭으로 떠 있다(프로필 수정의 변경 되돌리기 · 적용하기 막대, #65).
  * 미리 받지 못한 화면으로 가는 동안(가는 중인 주소가 PENDING_DELAY보다 오래 남으면)은 이전 화면에 멈춰 있지 않고 도착 화면의 제목 · 탭 · 스켈레톤을 그린다.
  * Suspense 대체 화면(loading.tsx)은 React가 한 번 보이면 300ms를 붙잡아 쓰지 않는다(#50).
+ * split은 넓은 화면(md, 768 이상)에서 내용을 두 칸으로 쓰는 화면이다(홈, #83): 셸 높이를 화면에 맞춰 문서가 스크롤하지 않고
+ * 칸마다 따로 스크롤하게 하며, 머리와 내용의 폭 제한을 두 칸 몫(칸마다 한 열의 최대 680 + 열 사이 48 + 바깥 여백 24씩 = 1456)으로 넓힌다.
+ * 내용 아래 여백은 칸이 스스로 둔다. 좁은 화면에서는 다른 화면과 같다.
  */
 export function AppShell({
   active,
@@ -86,6 +92,7 @@ export function AppShell({
   back,
   actions,
   floating,
+  split,
   children,
 }: {
   active?: NavKey;
@@ -93,6 +100,7 @@ export function AppShell({
   back?: { onClick: () => void; disabled?: boolean };
   actions?: ReactNode;
   floating?: ReactNode;
+  split?: boolean;
   children: ReactNode;
 }) {
   const router = useRouter();
@@ -115,11 +123,11 @@ export function AppShell({
   };
   return (
     <div
-      className={`flex min-h-dvh flex-col [:root:has(&)]:scroll-pb-(--content-bottom) [:root:has(&)]:[--bar-bottom:max(24px,env(safe-area-inset-bottom))] ${floating && !pending ? '[:root:has(&)]:[--content-bottom:calc(var(--bar-bottom)+172px)]' : '[:root:has(&)]:[--content-bottom:calc(var(--bar-bottom)+96px)]'}`}
+      className={`flex min-h-dvh flex-col ${split ? 'md:h-dvh' : ''} [:root:has(&)]:scroll-pb-(--content-bottom) [:root:has(&)]:[--bar-bottom:max(24px,env(safe-area-inset-bottom))] ${floating && !pending ? '[:root:has(&)]:[--content-bottom:calc(var(--bar-bottom)+172px)]' : '[:root:has(&)]:[--content-bottom:calc(var(--bar-bottom)+96px)]'}`}
     >
       <div
         data-screen-header
-        className="sticky top-0 z-20 [&_h1]:outline-none mx-auto w-full max-w-[680px] bg-background/82 backdrop-blur-[16px] dark:bg-transparent dark:bg-linear-to-b dark:from-background dark:from-78% dark:to-transparent dark:backdrop-blur-none"
+        className={`sticky top-0 z-20 [&_h1]:outline-none mx-auto w-full max-w-[680px] ${split ? SPLIT_WIDTH : ''} bg-background/82 backdrop-blur-[16px] dark:bg-transparent dark:bg-linear-to-b dark:from-background dark:from-78% dark:to-transparent dark:backdrop-blur-none`}
       >
         <TopBar
           title={pending ? pending.title : title}
@@ -156,7 +164,9 @@ export function AppShell({
           <TopBar.Actions />
         </TopBar>
       </div>
-      <main className="mx-auto flex w-full max-w-[680px] flex-1 flex-col px-6 pb-(--content-bottom)">
+      <main
+        className={`mx-auto flex w-full max-w-[680px] flex-1 flex-col px-6 pb-(--content-bottom) ${split ? `${SPLIT_WIDTH} md:min-h-0 md:pb-0` : ''}`}
+      >
         {pending && <LoadingRegion loading>{pending.skeleton}</LoadingRegion>}
         {/* 가는 동안 지금 화면은 숨기기만 한다(입력 같은 상태가 남게 내리지 않는다) */}
         <div className={pending ? 'hidden' : 'contents'}>
