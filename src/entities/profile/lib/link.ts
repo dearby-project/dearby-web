@@ -115,8 +115,8 @@ function socialLinkItem({ type, username, url }: SocialLink): SocialLinkItem {
 }
 
 /**
- * 소셜 링크 종류와 프로필로 잇는 연락처(Instagram · 디스코드, #51 사용자 결정 "둘 다 아이콘으로").
- * API에서는 연락처지만 화면에서는 GitHub처럼 링크 아이콘 줄과 프로필 수정의 소셜 링크 묶음에 함께 보인다
+ * 로고 아이콘으로 보이는 종류: 소셜 링크 종류와 프로필로 잇는 연락처(Instagram · 디스코드, #51 사용자 결정 "둘 다 아이콘으로").
+ * API의 자리(소셜 링크 · 연락처 배열)와 화면의 묶음은 따로다(아래 KIND_GROUPS)
  */
 export type SocialKind = SocialLinkType | 'instagram' | 'discord';
 
@@ -126,17 +126,55 @@ const CONTACT_ICONS: Record<'instagram' | 'discord', IconName> = {
   discord: 'discord',
 };
 
+/** 프로필 보기의 아이콘 줄과 프로필 수정의 묶음(#97 사용자 결정) */
+export type KindGroup = 'contact' | 'sns';
+
+// 묶음의 이름과 화면에 놓이는 순서
+const GROUP_LABELS: Record<KindGroup, string> = {
+  contact: '연락처',
+  sns: 'SNS',
+};
+
+export const kindGroupLabel = (group: KindGroup) => GROUP_LABELS[group];
+
+// 종류 → 묶음 표. 분류는 이 한 곳에만 둔다(#97 사용자 결정): 메신저 · 통화가 주류면 연락처, 피드에 콘텐츠를 공유하면 SNS.
+// Instagram은 API에서는 연락처지만(보내고 받는 모양은 그대로) 화면에서는 SNS다. 종류가 늘면 여기에 한 줄을 더한다
+const KIND_GROUPS = {
+  github: 'sns',
+  linkedin: 'sns',
+  behance: 'sns',
+  pinterest: 'sns',
+  threads: 'sns',
+  tiktok: 'sns',
+  facebook: 'sns',
+  x: 'sns',
+  notion: 'sns',
+  instagram: 'sns',
+  discord: 'contact',
+} as const satisfies Record<SocialKind, KindGroup>;
+
+/** 그 묶음에 속하는 종류 */
+export type SocialKindIn<G extends KindGroup> = {
+  [K in SocialKind]: (typeof KIND_GROUPS)[K] extends G ? K : never;
+}[SocialKind];
+
 /**
  * 종류의 순서: 연결한 계정(GitHub · 디스코드) 먼저, 사용자 이름을 입력하는 종류(서버 순서, Instagram은 그 끝), 페이지 주소를 받는 Notion.
- * 링크 아이콘 줄과 프로필 수정의 소셜 링크 묶음 · 추가 시트가 함께 쓴다. 입력 종류 목록(ENTERED_SOCIAL_LINKS)에서 만들어 종류가 늘어도 빠지지 않는다
+ * 입력 종류 목록(ENTERED_SOCIAL_LINKS)에서 만들어 종류가 늘어도 빠지지 않는다
  */
-export const SOCIAL_KINDS: SocialKind[] = [
+const SOCIAL_KINDS: SocialKind[] = [
   'github',
   'discord',
   ...ENTERED_SOCIAL_LINKS.filter((type) => type !== 'notion'),
   'instagram',
   'notion',
 ];
+
+/** 그 묶음의 종류를 위 순서로. 아이콘 줄과 프로필 수정의 묶음 · 추가 시트가 함께 쓴다 */
+export const socialKindsIn = <G extends KindGroup>(group: G) =>
+  SOCIAL_KINDS.filter(
+    (kind): kind is SocialKindIn<G> => KIND_GROUPS[kind] === group,
+  );
 
 /** 종류의 이름 */
 export const socialKindLabel = (kind: SocialKind) =>
@@ -158,11 +196,15 @@ export const socialKindIcon = (kind: SocialKind) =>
     ? CONTACT_ICONS[kind]
     : SOCIAL_LINKS[kind].icon;
 
-/** 링크 아이콘 줄의 칸들: 소셜 링크와 프로필로 잇는 연락처(Instagram · 디스코드)를 위 순서로. 주소가 없는 디스코드(사용자 id 없음)는 뺀다 */
-export function profileLinkItems(
+/**
+ * 프로필 보기의 아이콘 줄: 묶음(연락처 · SNS)마다 이름과 칸들. 칸은 종류 순서이고 사용자가 넣은 링크는 SNS 끝에 링크 아이콘으로 붙는다.
+ * 주소가 없는 디스코드(사용자 id 없음)는 빼고, 칸이 없는 묶음은 돌려주지 않는다(빈 라벨을 그리지 않게)
+ */
+export function profileLinkGroups(
   socialLinks: SocialLink[],
   contacts: Contact[],
-): SocialLinkItem[] {
+  links: ProfileLink[],
+): { label: string; items: SocialLinkItem[] }[] {
   const items = new Map<string, SocialLinkItem>();
   for (const link of socialLinks) items.set(link.type, socialLinkItem(link));
   for (const { type, value, externalId } of contacts) {
@@ -175,7 +217,20 @@ export function profileLinkItems(
         label: socialKindLabel(type),
       });
   }
-  return SOCIAL_KINDS.flatMap((type) => items.get(type) ?? []);
+  const custom = links.map((link) => ({
+    icon: 'link' as const,
+    href: link.url,
+    label: linkLabel(link),
+  }));
+  return (Object.keys(GROUP_LABELS) as KindGroup[])
+    .map((group) => ({
+      label: GROUP_LABELS[group],
+      items: [
+        ...socialKindsIn(group).flatMap((kind) => items.get(kind) ?? []),
+        ...(group === 'sns' ? custom : []),
+      ],
+    }))
+    .filter((group) => group.items.length > 0);
 }
 
 /** 링크 이름: 넣은 제목, 없으면 주소의 호스트(서버가 스킴과 호스트가 있는 주소만 받는다) */

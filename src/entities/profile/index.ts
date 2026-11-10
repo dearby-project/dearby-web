@@ -19,15 +19,16 @@ export { GITHUB_OAUTH } from './lib/github';
 export { isHandleFormat } from './lib/handle';
 export {
   ENTERED_SOCIAL_LINKS,
+  kindGroupLabel,
   linkLabel,
-  SOCIAL_KINDS,
   socialKindIcon,
   socialKindLabel,
   socialKindPrefix,
+  socialKindsIn,
   socialLinkLabel,
   socialLinkPrefix,
   usernameFromUrl,
-  type SocialKind,
+  type SocialKindIn,
 } from './lib/link';
 export type {
   Contact,

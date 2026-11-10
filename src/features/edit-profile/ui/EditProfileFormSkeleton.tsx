@@ -12,7 +12,7 @@ import {
 
 /**
  * 불러오는 동안의 프로필 수정(EditProfileForm과 같은 묶음): 핸들 한 줄(스위치 없음), 기본 세 줄(이름은 스위치 없음).
- * 그 아래 연락처 · 소셜 링크 · 링크 묶음은 넣은 것에 따라 줄 수가 달라 그리지 않는다
+ * 그 아래 연락처 · SNS · 링크 묶음은 넣은 것에 따라 줄 수가 달라 그리지 않는다
  */
 export function EditProfileFormSkeleton() {
   return (
