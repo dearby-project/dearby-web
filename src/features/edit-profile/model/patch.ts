@@ -43,7 +43,7 @@ export function withSocialLinks(
   return { socialLinks: [...kept, ...changed] };
 }
 
-/** 연락처 배열 본문(이메일 · 전화 · Instagram). type을 entry로 바꾸고, null이거나 값이 비면 뺀다 */
+/** 연락처 배열 본문(이메일 · 전화 · Instagram · LINE · WhatsApp). type을 entry로 바꾸고, null이거나 값이 비면 뺀다 */
 export function withContacts(
   profile: MyProfile,
   type: EnteredContact,
