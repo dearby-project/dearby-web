@@ -1,3 +1,4 @@
+export { useSubmitVerification } from './api/contact-verification';
 export {
   isProfileMissing,
   useChangeGitHub,
@@ -15,6 +16,28 @@ export {
   ENTERED_CONTACTS,
   INSTAGRAM_PREFIX,
 } from './lib/contact';
+export {
+  isAlreadyVerified,
+  isChangeConflict,
+  isLinkGone,
+  isRetriableSubmit,
+  isWrongLinkEmail,
+  retryAfterSeconds,
+  verifyErrorMessage,
+  verifyNoun,
+  waitLabel,
+  type VerifyKind,
+} from './lib/contact-verification';
+export {
+  clearPendingEmail,
+  parsePendingEmail,
+  PENDING_MS,
+  readPendingEmailRaw,
+  savePendingEmail,
+  subscribePendingEmail,
+  type PendingEmail,
+} from './lib/email-pending';
+export { phoneDisplay, samePhone, toE164 } from './lib/phone';
 export { GITHUB_OAUTH } from './lib/github';
 export { isHandleFormat } from './lib/handle';
 export {
@@ -40,6 +63,8 @@ export type {
   SocialLink,
   SocialLinkType,
 } from './model/types';
+export { useFinishVerification } from './model/use-finish-verification';
+export { usePendingEmail } from './model/use-pending-email';
 export { HandleField } from './ui/HandleField';
 export { ProfileSummary } from './ui/ProfileSummary';
 export { ProfileSummarySkeleton } from './ui/skeletons';
