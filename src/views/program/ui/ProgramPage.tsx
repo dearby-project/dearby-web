@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useEffect, type ReactNode } from 'react';
+import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -35,6 +35,7 @@ import {
 } from '@/entities/activity';
 import { OrganizationLine } from '@/entities/organization';
 import { KindText, OpenerLine, type Program } from '@/entities/program';
+import { NewRoundSheet, useNewRound } from '@/features/open-activity';
 import { HostMenu, useHostView } from '@/features/open-program';
 import {
   brandLogoUrl,
@@ -219,7 +220,12 @@ export function ProgramPage({
     startNavigation(href);
     router.push(href);
   };
-  const openRound = () => go(`/open/programs/${program.id}/activity`);
+  const round = useNewRound(program.id);
+  const [rounding, setRounding] = useState(false);
+  const today = dayKeyAt(nowMinute(useNow(60_000)));
+  const roundHref = `/open/programs/${program.id}/activity`;
+  // 활동이 없으면 고를 회차가 없어 빈 폼으로, 있으면 새 회차 열기 시트(시안 ㉙-p3)
+  const openRound = () => (empty ? go(roundHref) : setRounding(true));
   // 홈에서 고른 활동은 홈을 떠나면 비운다(남기면 이 화면에서 연 활동 상세가 홈으로 되돌아가려 한다)
   useEffect(() => selectActivity(null), []);
   return (
@@ -325,6 +331,19 @@ export function ProgramPage({
         </div>
         {program.websiteUrl && <WebsiteLink url={program.websiteUrl} />}
       </article>
+      {hostView.canOpenRound && (
+        <NewRoundSheet
+          open={rounding}
+          onOpenChange={setRounding}
+          round={round}
+          today={today}
+          onOpenRound={(sourceId, withCapacity) =>
+            go(
+              `${roundHref}?from=${sourceId}${withCapacity ? '&with=capacity' : ''}`,
+            )
+          }
+        />
+      )}
     </AppShell>
   );
 }
