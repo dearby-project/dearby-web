@@ -11,7 +11,7 @@ import {
   Text,
 } from '@dearby/design-system';
 import type { OrganizationSummary } from '@/entities/program';
-import { startNavigation } from '@/shared/lib';
+import { brandLogoUrl, startNavigation } from '@/shared/lib';
 
 const hrefOf = (id: string) => `/organizations/${id}`;
 const LINE =
@@ -68,7 +68,7 @@ export function OrganizationLine({
             >
               <Avatar
                 size="mark"
-                src={item.logoUrl ?? undefined}
+                src={item.logoUrl ?? brandLogoUrl(item.homepageDomain)}
                 fallback={item.initial}
               />
               <span className="min-w-0 flex-1 truncate">{item.name}</span>

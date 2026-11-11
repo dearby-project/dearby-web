@@ -18,7 +18,12 @@ import {
   type Organization,
 } from '@/entities/organization';
 import { ProgramListRow, type Program } from '@/entities/program';
-import { cameFromApp, startNavigation, useNow } from '@/shared/lib';
+import {
+  brandLogoUrl,
+  cameFromApp,
+  startNavigation,
+  useNow,
+} from '@/shared/lib';
 import {
   CountsLine,
   EntityHead,
@@ -175,7 +180,9 @@ export function OrganizationPage({
       <article>
         <EntityHead
           color={organization.brandColor ?? undefined}
-          logo={organization.logoUrl ?? undefined}
+          logo={
+            organization.logoUrl ?? brandLogoUrl(organization.homepageDomain)
+          }
           initial={organization.initial}
           title={organization.name}
           action={follow}

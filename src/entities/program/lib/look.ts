@@ -1,4 +1,5 @@
 import type { Thumb } from '@dearby/design-system';
+import { brandLogoUrl } from '@/shared/lib';
 import type { Program } from '../model/types';
 
 // 로고도 색도 없을 때의 바탕(앱 기본색, docs/api/program.md "썸네일과 커버")
@@ -16,10 +17,13 @@ export function thumbOf({ name, logo, brandColor, host }: Program): Thumb {
   };
 }
 
-/** 조직 줄: "여는 쪽 · 프로그램". 로고는 여는 쪽의 것, 없으면 그 첫 글자. 여는 쪽이 없으면 프로그램 이름만 */
-export function hostOf({ name, host }: Program) {
+/**
+ * 조직 줄: "여는 쪽 · 프로그램". 로고는 여는 쪽의 것, 없으면 조직 홈페이지 도메인의 회사 로고, 그것도 없거나 못 받으면 첫 글자.
+ * 여는 쪽이 없으면 프로그램 이름만
+ */
+export function hostOf({ name, host, organization }: Program) {
   return {
-    logo: host?.logoUrl ?? undefined,
+    logo: host?.logoUrl ?? brandLogoUrl(organization?.homepageDomain),
     initial: host?.initial ?? name.slice(0, 1),
     text: host ? `${host.name} · ${name}` : name,
   };

@@ -44,6 +44,7 @@ npm run dev                   # http://localhost:3000
 | `NEXT_PUBLIC_GITHUB_CLIENT_ID` | 없음 | GitHub OAuth 앱 Client ID(공개 값). 프로필 수정의 GitHub 연결과 프로젝트 폼의 "GitHub 연결하고 가져오기"에 쓰고, 비우면 연결 버튼을 숨긴다(아래 "외부 계정 연결" · "연결해서 가져오기") |
 | `NEXT_PUBLIC_GITHUB_APP_CLIENT_ID` | 없음 | Dearby GitHub App의 Client ID(공개 값, 위 OAuth 앱과 다른 앱). 프로젝트 폼의 "비공개 · 조직 저장소 더 가져오기"에 쓴다 |
 | `NEXT_PUBLIC_GITHUB_APP_NAME` | 없음 | 그 GitHub App의 이름(설치 주소 `github.com/apps/<이름>`에 쓴다). 위 Client ID와 둘 다 있어야 "비공개 · 조직 저장소 더 가져오기"를 보인다 |
+| `NEXT_PUBLIC_BRANDFETCH_CLIENT_ID` | 없음 | Brandfetch Logo API client id(공개 값). 조직 로고가 없으면 홈페이지 도메인의 회사 로고를 img로 바로 불러온다(모르는 도메인은 404를 받아 첫 글자로). 대체 글자가 있는 Avatar 자리(조직 줄 · 머리 로고 · 상위 조직 드롭다운)만 쓰고, 64 썸네일은 디자인 시스템 Thumbnail에 대체 글자가 생기면 붙인다. 비우면 건너뛴다 |
 | `NEXT_PUBLIC_FIREBASE_API_KEY` · `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` · `NEXT_PUBLIC_FIREBASE_PROJECT_ID` · `NEXT_PUBLIC_FIREBASE_APP_ID` | 없음 | Firebase 웹 앱 설정(공개 값). 이메일 · 휴대폰 인증에 Firebase 인증만 쓴다(#159 · #160). Analytics는 쓰지 않는다 |
 
 - 브라우저는 같은 주소의 `/v1/*`를 부르고 Next가 `API_ORIGIN`으로 넘깁니다(`next.config.ts`의 rewrites). 브라우저가 보기에는 같은 출처라 CORS가 필요 없습니다.
