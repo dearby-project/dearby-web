@@ -1,0 +1,173 @@
+'use client';
+
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from 'react';
+import {
+  Button,
+  FieldGroup,
+  FieldLabel,
+  Input,
+  Text,
+} from '@dearby/design-system';
+import { LoginModal, openLogin } from '@/features/auth';
+import { useVerifyEmail } from '../model/use-verify-email';
+
+/** 한 단계의 제목 · 설명 · 단추 한 묶음. 결과가 나오면 제목으로 초점을 옮겨 화면 읽기에 알린다 */
+function Step({
+  title,
+  children,
+  alert,
+}: {
+  title: string;
+  children?: ReactNode;
+  alert?: boolean;
+}) {
+  const heading = useRef<HTMLDivElement>(null);
+  useEffect(() => heading.current?.focus(), []);
+  return (
+    <>
+      <div ref={heading} tabIndex={-1} className="outline-none">
+        <Text as="h1" variant="title" role={alert ? 'alert' : undefined}>
+          {title}
+        </Text>
+      </div>
+      {children && <div className="flex w-full flex-col gap-3">{children}</div>}
+    </>
+  );
+}
+
+/**
+ * 이메일 인증 링크 페이지의 화면(잎 클라이언트 컴포넌트). 단계와 동작은 model/use-verify-email.ts에 있고 여기는 그리기와 입력 전달만 한다.
+ * 이동 링크는 문서를 새로 연다(<a href>): 이 문서의 Referrer-Policy가 탭에 남지 않게
+ */
+export function VerifyEmailFlow() {
+  const flow = useVerifyEmail();
+  const [address, setAddress] = useState('');
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (address.trim()) flow.submitAddress(address);
+  };
+
+  switch (flow.kind) {
+    case 'checking':
+    case 'working':
+      return (
+        <Text variant="body" tone="muted" role="status">
+          {flow.kind === 'working' ? '인증하는 중이에요' : '확인하는 중이에요'}
+        </Text>
+      );
+    case 'invalid':
+      return (
+        <Step title="링크가 올바르지 않아요">
+          <Text variant="body" tone="muted">
+            메일에 있는 링크를 그대로 열어 주세요
+          </Text>
+          <Button asChild size="lg" block variant="mint">
+            <a href="/profile/edit">프로필 수정으로</a>
+          </Button>
+        </Step>
+      );
+    case 'login':
+      return (
+        <>
+          <Step title="로그인이 필요해요">
+            <Text variant="body" tone="muted">
+              Dearby에 로그인하면 이어서 인증해요
+            </Text>
+            <Button size="lg" block onClick={() => openLogin('/verify-email')}>
+              로그인
+            </Button>
+          </Step>
+          <LoginModal />
+        </>
+      );
+    case 'noprofile':
+      return (
+        <Step title="프로필이 없어요">
+          <Text variant="body" tone="muted">
+            프로필을 만든 뒤 메일의 링크를 다시 열어 주세요
+          </Text>
+          <Button asChild size="lg" block variant="mint">
+            <a href="/profile">프로필 만들기</a>
+          </Button>
+        </Step>
+      );
+    case 'ask':
+      return (
+        <Step title="이메일 인증">
+          <form onSubmit={submit} className="flex flex-col gap-3 text-left">
+            <Text variant="body" tone="muted" className="text-center">
+              메일을 받은 주소를 입력해 주세요. 인증하면 내 프로필의 이메일이 그
+              주소로 바뀌어요
+            </Text>
+            <FieldGroup>
+              <FieldLabel htmlFor="verify-email-address">이메일</FieldLabel>
+              <Input
+                id="verify-email-address"
+                type="email"
+                autoComplete="email"
+                value={address}
+                onChange={({ target }) => setAddress(target.value)}
+                aria-invalid={flow.message !== null}
+                aria-describedby={
+                  flow.message ? 'verify-email-error' : undefined
+                }
+              />
+            </FieldGroup>
+            {flow.message && (
+              <Text
+                id="verify-email-error"
+                variant="caption"
+                tone="destructive"
+                role="alert"
+              >
+                {flow.message}
+              </Text>
+            )}
+            <Button type="submit" size="lg" block disabled={!address.trim()}>
+              인증하기
+            </Button>
+          </form>
+        </Step>
+      );
+    case 'done':
+      return (
+        <Step title="인증했어요">
+          <Text variant="body" tone="muted" className="break-all">
+            {flow.email
+              ? `${flow.email} 주소를 인증했어요. 인증한 주소는 비공개로 시작해요`
+              : '이메일을 인증했어요'}
+          </Text>
+          <Button asChild size="lg" block variant="mint">
+            <a href="/profile">내 프로필 보기</a>
+          </Button>
+        </Step>
+      );
+    case 'failed':
+      return (
+        <Step title="인증하지 못했어요" alert>
+          <Text variant="body" tone="muted">
+            {flow.message}
+          </Text>
+          {flow.retry && (
+            <Button size="lg" block onClick={flow.retry}>
+              다시 시도
+            </Button>
+          )}
+          <Button
+            asChild
+            size="lg"
+            block
+            variant={flow.retry ? 'ghost' : 'mint'}
+          >
+            <a href="/profile/edit">프로필 수정으로</a>
+          </Button>
+        </Step>
+      );
+  }
+}
