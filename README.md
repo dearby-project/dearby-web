@@ -79,6 +79,25 @@ src/
 - 홈(`/`, #83)의 배치 · 정렬 · 화면 전환 · 맞춤 대기열은 [홈 흐름](docs/flows/home.md)에 적습니다. 넓은 화면(768 이상, `shared/lib`의 `WIDE_QUERY`, Tailwind `md:`)의 홈은 두 칸이라 셸에 `split`을 넘깁니다: 셸 높이를 화면에 맞춰 칸마다 따로 스크롤하고, 폭 제한은 1456(칸마다 680)입니다. 활동 데이터는 서버 API가 생길 때까지 예시(`entities/activity/api/sample.ts`)입니다.
 - 메뉴 주소: 홈 `/`, 명함 `/cards/mine`, 내 프로필 `/profile`(웹 시안 "주소 규칙"). 발견은 아직 화면이 없어 눌러도 그대로입니다. 탭 막대는 링크가 아니라 `router.push`로 가서 Next가 스스로 미리 받지 않으므로, 셸이 그려질 때 메뉴 주소를 `router.prefetch`로 미리 받습니다(#50). 메뉴 주소는 모두 정적이고 사용자 데이터는 화면에서 따로 불러와, 로그인해야 하는 주소도 미리 받아 둡니다. 경로 전환용 `loading.tsx`는 두지 않습니다: 미리 받은 경로에서는 보일 틈이 없고, React가 대체 화면을 한 번 보이면 300ms까지 붙잡아 두어 미리 받지 않은 동적 경로(프로젝트 상세)는 오히려 늦어졌습니다(#50 측정). 불러오는 동안은 화면마다 자기 스켈레톤을 그립니다. 미리 받기 전에 눌러 0.1초 넘게 도착하지 않으면, 셸이 이전 화면을 숨기고 도착 화면의 제목 · 탭 · 스켈레톤을 그립니다(#50). 가는 중인 주소는 `shared/lib`의 `startNavigation`으로 남기고(탭은 `router.push` 직전, 링크는 `onNavigate`), 주소별 도착 화면은 `app/pending-screens.tsx`에 적습니다. 화면을 더하면 그 링크의 `onNavigate`와 이 표를 함께 고칩니다. 메뉴 밖 주소는 프로필 수정 `/profile/edit`, 다른 사람 프로필 `/users/{핸들}`(아래 "프로필"), 설정 `/settings` · 알림 `/notifications`(아래 "설정")입니다.
 
+### 그리기와 기능 나누기(#168)
+
+2026-11-11 사용자 방침: UI 컴포넌트와 기능을 나누고 `'use client'`는 되도록 적게 둡니다. 동작은 바꾸지 않고 화면 단위로 옮깁니다.
+
+- 데이터: 로그인 없이 보는 데이터는 가능하면 서버 컴포넌트가 받아(`API_ORIGIN` 절대 주소, 아래 "상태와 데이터") props로 넘깁니다. 로그인 사용자 데이터와 변경은 토큰이 브라우저에 있어 클라이언트의 React Query 커스텀 훅(`model/`)으로 받습니다.
+- `'use client'`: 상호작용(상태 · 효과 · 이벤트 함수 · 브라우저 API)이 있는 잎 파일에만 둡니다. 화면 껍데기는 서버 컴포넌트로 두고 클라이언트인 `AppShell`과 잎을 조립합니다. 서버 컴포넌트는 클라이언트 컴포넌트에 함수 props(`onClick` · `onNavigate` 등)를 넘길 수 없어, 그런 곳은 그 부분만 잎으로 뺍니다. 점으로 꺼내는 디자인 시스템 부품을 쓰는 파일도 클라이언트로 남습니다(위 `TopBar.Title`). 오류 경계(`error.tsx`)는 Next가 클라이언트를 요구합니다.
+- `ui/`: props를 받아 그리고 입력을 위로 넘기기만 합니다. `api` · `fetch` · `useQuery` · `useMutation`을 직접 쓰지 않습니다.
+- `model/`: React Query 훅과, 흐름이 있는 화면의 화면 모델 훅. 흐름이 없는 화면에 빈 껍데기 훅을 만들지 않습니다.
+- `lib/`: 계산 · 검증 · 보일 문장 고르기 같은 순수 함수.
+
+지금 어긋난 곳(옮기면 지웁니다):
+
+- 데이터 없는 화면 껍데기의 `'use client'`: `views/user-profile`의 `UserProfilePage`, `views/cards`의 `CardsPage`, `views/notifications`의 `NotificationsPage`, `views/settings`의 `ThemeSettingsPage`, 스켈레톤 파일(`views/profile/ui/ProfileContentSkeleton.tsx`, `views/settings/ui/skeletons.tsx`)
+- 함수 props만 잎으로 빼면 되는 화면: `views/user-profile`의 `UserNotFoundPage`(홈으로 링크의 `onNavigate`). 같은 "홈으로" 링크가 활동 상세 · 맞춤 대기열에도 있어 잎 하나로 모을 후보입니다
+- `ui/` 안의 `useMutation`: `views/settings/ui/AccountSettingsPage.tsx`(계정 지우기)
+- 흐름이 `ui/`에 몰린 시트: `features/edit-project/ui`의 `ProjectSheet` · `RepositoryImport` · `AppStoreConnectImport` · `AppAddSheet`
+- 화면 꼭대기 `'use client'`가 남은 로그인 화면: 내 프로필 · 프로필 수정 · 프로젝트 상세 · 설정 · 콜백 화면들. 로그인 사용자 데이터라 클라이언트가 맞는지 화면마다 보고 이유를 적습니다
+- 보류: 홈 · 활동 상세 · 프로그램 · 조직은 열린 PR #141 · #143이 서버 데이터로 바꾸는 중이라 그 PR이 병합된 뒤에 봅니다
+
 ## 상태와 데이터
 
 - 화면 상태는 Zustand입니다.
