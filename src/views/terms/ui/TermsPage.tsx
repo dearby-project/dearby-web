@@ -17,9 +17,9 @@ const PARTS: DocumentPart[] = [
     title: '제1조 목적',
     body: (
       <Text>
-        이 약관은 [확인 필요: 운영자 이름](이하 &quot;운영자&quot;)이 제공하는
-        Dearby(이하 &quot;서비스&quot;)를 이용하는 조건과 절차, 운영자와
-        이용자의 권리와 의무를 정합니다.
+        이 약관은 조민준(이하 &quot;운영자&quot;)이 제공하는 Dearby(이하
+        &quot;서비스&quot;)를 이용하는 조건과 절차, 운영자와 이용자의 권리와
+        의무를 정합니다.
       </Text>
     ),
   },
