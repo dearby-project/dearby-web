@@ -56,7 +56,7 @@ export function NewRoundSheet({
               <>
                 <FieldGroup>
                   <Field orientation="horizontal">
-                    <FieldLabel htmlFor="new-round-source">
+                    <FieldLabel htmlFor="new-round-source" className="shrink-0">
                       복제할 회차
                     </FieldLabel>
                     <NativeSelect
