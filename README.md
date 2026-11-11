@@ -91,10 +91,9 @@ src/
 
 지금 어긋난 곳(옮기면 지웁니다):
 
-- 데이터 없는 화면 껍데기의 `'use client'`: `views/user-profile`의 `UserProfilePage`, `views/cards`의 `CardsPage`, `views/notifications`의 `NotificationsPage`, `views/settings`의 `ThemeSettingsPage`, 스켈레톤 파일(`views/profile/ui/ProfileContentSkeleton.tsx`, `views/settings/ui/skeletons.tsx`)
+- 데이터 없는 화면 껍데기의 `'use client'`: `views/notifications`의 `NotificationsPage`, `views/settings`의 `ThemeSettingsPage`, 스켈레톤 파일(`views/profile/ui/ProfileContentSkeleton.tsx`, `views/settings/ui/skeletons.tsx`)
 - 함수 props만 잎으로 빼면 되는 화면: `views/user-profile`의 `UserNotFoundPage`(홈으로 링크의 `onNavigate`). 같은 "홈으로" 링크가 활동 상세 · 맞춤 대기열에도 있어 잎 하나로 모을 후보입니다
-- `ui/` 안의 `useMutation`: `views/settings/ui/AccountSettingsPage.tsx`(계정 지우기)
-- 흐름이 `ui/`에 몰린 시트: `features/edit-project/ui`의 `ProjectSheet` · `RepositoryImport` · `AppStoreConnectImport` · `AppAddSheet`
+- 흐름이 `ui/`에 몰린 시트: `features/edit-project/ui`의 `ProjectSheet` · `AppStoreConnectImport` · `AppAddSheet`
 - 화면 꼭대기 `'use client'`가 남은 로그인 화면: 내 프로필 · 프로필 수정 · 프로젝트 상세 · 설정 · 콜백 화면들. 로그인 사용자 데이터라 클라이언트가 맞는지 화면마다 보고 이유를 적습니다
 - 보류: 홈 · 활동 상세 · 프로그램 · 조직은 열린 PR #141 · #143이 서버 데이터로 바꾸는 중이라 그 PR이 병합된 뒤에 봅니다
 
