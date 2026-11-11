@@ -29,6 +29,7 @@ export function EntryForm({
   id,
   label,
   prefix,
+  hidePrefix,
   saved: savedNow,
   editing,
   body,
@@ -39,6 +40,8 @@ export function EntryForm({
   id: string;
   label: string;
   prefix?: string;
+  /** 앞부분을 칸 앞에 그리지 않는다(붙여 넣기 정리 기준으로만 쓴다. LINE) */
+  hidePrefix?: boolean;
   /** 저장된 값(고치기의 되돌리기 기준). 추가면 빈 값이다. 연 때의 값으로 고정한다 */
   saved: Entry;
   editing: boolean;
@@ -71,7 +74,7 @@ export function EntryForm({
           <Row>
             <FieldLabel htmlFor={id}>{label}</FieldLabel>
             <div className="flex min-w-0 items-baseline">
-              {prefix && (
+              {prefix && !hidePrefix && (
                 <Text variant="bodyLarge" tone="muted" className="shrink-0">
                   {prefix}
                 </Text>
