@@ -9,6 +9,8 @@ import {
 } from 'react';
 import {
   Button,
+  Field,
+  FieldContent,
   FieldGroup,
   FieldLabel,
   Input,
@@ -106,18 +108,22 @@ function FlowStep({ flow }: { flow: ReturnType<typeof useVerifyEmail> }) {
               주소로 바뀌어요
             </Text>
             <FieldGroup>
-              <FieldLabel htmlFor="verify-email-address">이메일</FieldLabel>
-              <Input
-                id="verify-email-address"
-                type="email"
-                autoComplete="email"
-                value={address}
-                onChange={({ target }) => setAddress(target.value)}
-                aria-invalid={flow.error}
-                aria-describedby={
-                  flow.message ? 'verify-email-note' : undefined
-                }
-              />
+              <Field className="flex-row items-center gap-3">
+                <FieldContent className="min-w-0 gap-0.5">
+                  <FieldLabel htmlFor="verify-email-address">이메일</FieldLabel>
+                  <Input
+                    id="verify-email-address"
+                    type="email"
+                    autoComplete="email"
+                    value={address}
+                    onChange={({ target }) => setAddress(target.value)}
+                    aria-invalid={flow.error}
+                    aria-describedby={
+                      flow.message ? 'verify-email-note' : undefined
+                    }
+                  />
+                </FieldContent>
+              </Field>
             </FieldGroup>
             {flow.message && (
               <Text
