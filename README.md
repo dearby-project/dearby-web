@@ -64,13 +64,15 @@ src/
               create-profile: 프로필 만들기, inquiry: 지원팀 문의 시트, edit-profile: 프로필 수정과 사진 · 핸들 바꾸기 · GitHub 연결,
               edit-project: 프로젝트 만들기 · 고치기 · 지우기 시트와 프로필 수정의 프로젝트 묶음,
               match-queue: 맞춤 대기열 모달과 신호 이름,
-              open-program: 프로그램 만들기 · 수정 폼과 개설자 보기, open-activity: 활동(회차) 만들기 폼과 새 회차 열기 시트)
+              open-program: 프로그램 만들기 · 수정 폼과 개설자 보기, open-activity: 활동(회차) 만들기 폼과 새 회차 열기 시트 · 회차 개설자 ⋯,
+              join-activity: 앱 참여 막대와 확인 시트)
   entities/   업무 개체(session: 로그인 상태와 refresh·로그인·로그아웃·토큰 붙인 API 호출,
               profile: 프로필 API·핸들 규칙·링크 주소·프로필 머리, project: 프로젝트 API·행·상세,
               program: 서버 프로그램 모양·썸네일·조직 줄·종류 라벨·프로그램 조회·조직 화면의 프로그램 행·활동 상세의 프로그램 줄 링크,
               organization: 서버 조직 모양·조직 조회·프로그램 화면의 조직 줄(상위 조직 드롭다운)·조직 경로 줄·하위 조직 행,
               activity: 서버 활동 API·날짜 표기·구분 안내·상세 본문·모집 행·맞춤 대기열 예시 데이터,
-              upload: 파일 올리기(올릴 주소 받기 → 저장소 PUT))
+              upload: 파일 올리기(올릴 주소 받기 → 저장소 PUT),
+              participation: 내 활동 기록 · 앱 참여 신청 · 취소)
   shared/     공용(api: fetch 감싼 함수·API 주소·오류 문장, lib: 미디어 쿼리·PKCE 값·지금 시각,
               ui: 제공자 로고·반응형 시트·확인 대화상자·불러오기 오류)
 ```
