@@ -11,3 +11,10 @@ export { CountsLine, EntityHead } from './entity-head';
 export { ShareButton } from './share-button';
 export { MoreButton } from './more-button';
 export { EntityHeadSkeleton } from './entity-head-skeleton';
+export {
+  DocumentFields,
+  DocumentList,
+  DocumentSection,
+  LegalDocument,
+  type DocumentPart,
+} from './document';

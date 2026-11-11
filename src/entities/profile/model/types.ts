@@ -27,12 +27,14 @@ export type ContactType =
 
 /**
  * 이메일 주소·전화번호(받은 그대로)·Instagram 사용자 이름·디스코드 사용자 이름·LINE ID(서버가 소문자로 저장)·WhatsApp 번호(국제 형식 숫자만).
- * externalId는 디스코드 사용자 id(숫자 문자열, 프로필 주소에 쓴다)이고 입력 종류는 null이다. 고치기 본문에는 넣지 않는다
+ * externalId는 디스코드 사용자 id(숫자 문자열, 프로필 주소에 쓴다)이고 입력 종류는 null이다.
+ * verified는 이메일만 인증한 주소인지(true · false)이고 다른 종류는 null이다(서버 이메일 인증 API). 둘 다 고치기 본문에는 넣지 않는다
  */
 export type Contact = {
   type: ContactType;
   value: string;
   externalId: string | null;
+  verified: boolean | null;
 };
 
 /** 교환 전 프로필에 보일지(새로 넣은 항목은 비공개로 시작한다) */
@@ -70,7 +72,7 @@ export type MyProfile = Omit<
  */
 export type ProfilePatch = Partial<
   Omit<MyProfile, 'joinedAt' | 'contacts' | 'imageUrl'> & {
-    contacts: (Omit<Contact, 'externalId'> & Visibility)[];
+    contacts: (Omit<Contact, 'externalId' | 'verified'> & Visibility)[];
     imageUploadId: string | null;
   }
 >;

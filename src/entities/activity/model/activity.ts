@@ -94,6 +94,12 @@ export type ActivityRecord = ActivityBase & {
   benefits: string[];
   schedules: Schedule[];
   trackGroups: TrackGroup[];
+  /** 참여 방식(docs/api/activity.md "참여 방식"). 모르는 값은 EXTERNAL처럼 다룬다 */
+  joinMode: 'EXTERNAL' | 'INSTANT' | 'APPROVAL';
+  capacity: number | null;
+  minParticipants: number | null;
+  /** 개설자가 닫은 시각(UTC ISO). 닫으면 모집 상태가 CLOSED다 */
+  closedAt: string | null;
 };
 
 /** 공개 목록의 항목(GET /v1/activities): 행에 보이는 만큼만 */

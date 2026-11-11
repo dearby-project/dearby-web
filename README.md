@@ -33,7 +33,7 @@ npm run dev                   # http://localhost:3000
 
 ## 환경 변수
 
-`.env.local`에 적습니다. 이 파일은 커밋하지 않고(`.env.example`만 커밋), 비밀값은 레포에 두지 않습니다.
+`.env.local`에 적습니다. 이 파일은 커밋하지 않고(`.env.example`만 커밋), 비밀값은 레포에 두지 않습니다. 운영 값은 공개 값(`NEXT_PUBLIC_`)까지 모두 Vercel 프로젝트의 환경 변수(Production)에 있습니다(2026-11-11 결정, 바꿀 때는 Vercel CLI `vercel env`).
 
 | 이름 | 기본값 | 설명 |
 | --- | --- | --- |
@@ -44,10 +44,12 @@ npm run dev                   # http://localhost:3000
 | `NEXT_PUBLIC_GITHUB_CLIENT_ID` | 없음 | GitHub OAuth 앱 Client ID(공개 값). 프로필 수정의 GitHub 연결과 프로젝트 폼의 "GitHub 연결하고 가져오기"에 쓰고, 비우면 연결 버튼을 숨긴다(아래 "외부 계정 연결" · "연결해서 가져오기") |
 | `NEXT_PUBLIC_GITHUB_APP_CLIENT_ID` | 없음 | Dearby GitHub App의 Client ID(공개 값, 위 OAuth 앱과 다른 앱). 프로젝트 폼의 "비공개 · 조직 저장소 더 가져오기"에 쓴다 |
 | `NEXT_PUBLIC_GITHUB_APP_NAME` | 없음 | 그 GitHub App의 이름(설치 주소 `github.com/apps/<이름>`에 쓴다). 위 Client ID와 둘 다 있어야 "비공개 · 조직 저장소 더 가져오기"를 보인다 |
+| `NEXT_PUBLIC_FIREBASE_API_KEY` · `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` · `NEXT_PUBLIC_FIREBASE_PROJECT_ID` · `NEXT_PUBLIC_FIREBASE_APP_ID` | 없음 | Firebase 웹 앱 설정(공개 값). 이메일 · 휴대폰 인증에 Firebase 인증만 쓴다(#159 · #160). Analytics는 쓰지 않는다 |
 
 - 브라우저는 같은 주소의 `/v1/*`를 부르고 Next가 `API_ORIGIN`으로 넘깁니다(`next.config.ts`의 rewrites). 브라우저가 보기에는 같은 출처라 CORS가 필요 없습니다.
 - rewrites는 `next dev`·`next build`를 시작할 때 값을 읽어 빌드 결과에 넣습니다. 운영에서는 빌드할 때 `API_ORIGIN`을 줘야 하며, `next start` 때 바꾸면 반영되지 않습니다. 로그인 라우트 핸들러(`src/app/api/auth`)는 같은 `API_ORIGIN`을 실행할 때 읽습니다.
 - `NEXT_PUBLIC_` 값도 빌드할 때 화면 코드에 들어갑니다. 비밀 값(디스코드 · GitHub Client Secret, 애플 키)은 웹에 두지 않고 서버에만 둡니다.
+- Vercel은 main만 배포하고 PR · 다른 브랜치의 미리보기 배포는 하지 않습니다(`vercel.json`의 `git.deploymentEnabled`, 대시보드 Ignored Build Step "Only build production"과 함께. 2026-11-11 결정).
 - Vercel에서 서버 쪽 코드(로그인 라우트 핸들러 · 서버 컴포넌트 · 동적 경로)는 서울(`icn1`)에서 돕니다(`vercel.json`의 `regions`, 대시보드의 Function Region보다 앞섭니다). API 서버가 한국에 있어, 기본값(`iad1`, 미국 동부)이면 서버에서 API를 부를 때마다 태평양을 오갑니다(#50). Hobby 요금제는 리전을 하나만 고를 수 있습니다. 브라우저의 `/v1/*` rewrites는 함수를 거치지 않아 이 설정과 상관없습니다.
 
 ## 구조(FSD)
@@ -79,6 +81,27 @@ src/
 - 홈(`/`, #83)의 배치 · 정렬 · 화면 전환 · 맞춤 대기열은 [홈 흐름](docs/flows/home.md)에 적습니다. 넓은 화면(768 이상, `shared/lib`의 `WIDE_QUERY`, Tailwind `md:`)의 홈은 두 칸이라 셸에 `split`을 넘깁니다: 셸 높이를 화면에 맞춰 칸마다 따로 스크롤하고, 폭 제한은 1456(칸마다 680)입니다. 모집 목록 둘과 활동 상세는 서버의 공개 활동 API(`GET /v1/activities`, `GET /v1/activities/{id}`, 토큰 없이 같은 출처 `/v1/*`)로 그립니다(#103, 자세히는 [홈 흐름](docs/flows/home.md) "데이터"). 내 활동은 서버가 아직 없어(#104) 홈이 그리지 않고, 맞춤 대기열만 예시 데이터(`entities/activity/api/sample.ts`)입니다.
 - 프로그램 화면(`/programs/{id}`)과 조직 화면(`/organizations/{id}`, #109)의 배치 · 데이터 · 상태 · 공유는 [프로그램 · 조직 흐름](docs/flows/program.md)에 적습니다. 머리(프로그램 · 조직 한 건)는 서버 컴포넌트가 받아 없는 id를 404로, 제목을 `{이름} · Dearby`로 만들고, 목록(활동 · 조직의 프로그램 · 하위 조직)은 클라이언트가 공개 API로 받습니다. 홈의 행 만들기(`feedRow` 등)는 두 화면이 함께 써서 `entities/activity/lib/rows.ts`에 있습니다.
 - 메뉴 주소: 홈 `/`, 명함 `/cards/mine`, 내 프로필 `/profile`(웹 시안 "주소 규칙"). 발견은 아직 화면이 없어 눌러도 그대로입니다. 탭 막대는 링크가 아니라 `router.push`로 가서 Next가 스스로 미리 받지 않으므로, 셸이 그려질 때 메뉴 주소를 `router.prefetch`로 미리 받습니다(#50). 메뉴 주소는 모두 정적이고 사용자 데이터는 화면에서 따로 불러와, 로그인해야 하는 주소도 미리 받아 둡니다. 경로 전환용 `loading.tsx`는 두지 않습니다: 미리 받은 경로에서는 보일 틈이 없고, React가 대체 화면을 한 번 보이면 300ms까지 붙잡아 두어 미리 받지 않은 동적 경로(프로젝트 상세)는 오히려 늦어졌습니다(#50 측정). 불러오는 동안은 화면마다 자기 스켈레톤을 그립니다. 미리 받기 전에 눌러 0.1초 넘게 도착하지 않으면, 셸이 이전 화면을 숨기고 도착 화면의 제목 · 탭 · 스켈레톤을 그립니다(#50). 가는 중인 주소는 `shared/lib`의 `startNavigation`으로 남기고(탭은 `router.push` 직전, 링크는 `onNavigate`), 주소별 도착 화면은 `app/pending-screens.tsx`에 적습니다. 화면을 더하면 그 링크의 `onNavigate`와 이 표를 함께 고칩니다. 메뉴 밖 주소는 프로그램 `/programs/{id}`, 조직 `/organizations/{id}`(위), 프로필 수정 `/profile/edit`, 다른 사람 프로필 `/users/{핸들}`(아래 "프로필"), 설정 `/settings` · 알림 `/notifications`(아래 "설정")입니다.
+
+### 그리기와 기능 나누기(#168)
+
+2026-11-11 사용자 방침: UI 컴포넌트와 기능을 나누고 `'use client'`는 되도록 적게 둡니다. 동작은 바꾸지 않고 화면 단위로 옮깁니다.
+
+- 데이터: 로그인 없이 보는 데이터는 가능하면 서버 컴포넌트가 받아(`API_ORIGIN` 절대 주소, 아래 "상태와 데이터") props로 넘깁니다. 로그인 사용자 데이터와 변경은 토큰이 브라우저에 있어 클라이언트의 React Query 커스텀 훅(`entities/*/api`)으로 받습니다.
+- `'use client'`: 상호작용(상태 · 효과 · 이벤트 함수 · 브라우저 API)이 있는 잎 파일에만 둡니다. 화면 껍데기는 서버 컴포넌트로 두고 클라이언트인 `AppShell`과 잎을 조립합니다. 서버 컴포넌트는 클라이언트 컴포넌트에 함수 props(`onClick` · `onNavigate` 등)를 넘길 수 없어, 그런 곳은 그 부분만 잎으로 뺍니다. 점으로 꺼내는 디자인 시스템 부품을 쓰는 파일도 클라이언트로 남습니다(위 `TopBar.Title`). 오류 경계(`error.tsx`)는 Next가 클라이언트를 요구합니다.
+- `ui/`: props를 받아 그리고 입력을 위로 넘기기만 합니다. `api` · `fetch` · `useQuery` · `useMutation`을 직접 쓰지 않습니다.
+- 훅 자리: 서버 데이터 훅(React Query)은 `entities/*/api`, 화면 흐름 훅은 그 조각의 `model/`입니다(2026-11-11 조율 결정, FSD에서 서버 데이터 접근은 api 조각). 흐름이 없는 화면에 빈 껍데기 훅을 만들지 않습니다.
+- `lib/`: 계산 · 검증 · 보일 문장 고르기 같은 순수 함수.
+
+지금 어긋난 곳(옮기면 지웁니다, 후속 #178):
+
+- 함수 props만 잎으로 빼면 되는 화면: `views/user-profile`의 `UserNotFoundPage`(홈으로 링크의 `onNavigate`). 같은 "홈으로" 링크가 활동 상세 · 맞춤 대기열에도 있어 잎 하나로 모을 후보입니다
+- 보류: 홈 · 활동 상세 · 프로그램 · 조직은 열린 PR #141 · #143이 서버 데이터로 바꾸는 중이라 그 PR이 병합된 뒤에 봅니다
+
+클라이언트로 두는 화면(2026-11-11 확인, 이유가 바뀌면 다시 본다):
+
+- 로그인 사용자 데이터 화면: 내 프로필 · 프로필 수정 · 프로젝트 상세 · 설정 · 계정 · 연결된 로그인. 데이터를 토큰이 있는 브라우저에서 `entities/*/api`의 React Query 훅으로 받아 서버 컴포넌트로 옮길 수 없습니다
+- 브라우저에서만 아는 값 · 한 번 도는 흐름: 알림 설정(`Notification.permission`), 디스코드 · GitHub 콜백(주소의 code를 읽어 로그인 · 연결하거나 연 창에 넘김), 이메일 인증 링크(Firebase)
+- 오류 경계(`error.tsx`와 그 화면 `UserProfileError`): Next가 클라이언트를 요구합니다
 
 ## 상태와 데이터
 
@@ -150,7 +173,7 @@ src/
 
 - 애플은 Return URL로 localhost를 받지 않아 로컬에서 실제 애플 로그인을 끝까지 하려면 https 터널(도메인)이 필요합니다.
 - 애플은 code를 애플 토큰으로 바꿀 때 처음 인가 요청과 같은 `redirect_uri`를 요구합니다. 그래서 로그인 · 연결 본문에 Apple JS `init`의 `redirectURI`와 같은 값(`appleRedirectUri()`, `https://<웹 도메인>/`)을 `redirectUri`로 함께 보내고(#68), 서버는 그 값이 `APPLE_REDIRECT_URIS`에 있으면 교환에 씁니다(서버 #44). 목록에 없으면 400이라 서버에 환경 변수를 먼저 넣은 뒤 이 웹을 배포합니다. 교환이 실패해도 로그인은 되지만 애플 refresh token이 저장되지 않아 연결 해제 · 계정 삭제 때 애플 토큰을 폐기하지 못합니다.
-- 구글 버튼이 출처를 확인할 수 있게 `Referrer-Policy`는 `strict-origin-when-cross-origin`(구글 권장, 브라우저 기본값)입니다.
+- 구글 버튼이 출처를 확인할 수 있게 `Referrer-Policy`는 `strict-origin-when-cross-origin`(구글 권장, 브라우저 기본값)입니다. 이메일 인증 링크 페이지 `/verify-email`만 `strict-origin`(경로 · 쿼리는 어느 요청에도 실리지 않고 출처만 실림)과 `Cache-Control: no-store`로 덮습니다(`next.config.ts`에서 같은 키는 뒤 규칙이 이긴다). Firebase 링크의 `oobCode`가 그 주소의 쿼리에 있어서입니다. `no-referrer`로 하지 않은 까닭은 Referer를 보는 Firebase API 키의 웹사이트 제한 · 구글 로그인(GIS)의 출처 확인과 어긋날 수 있어서입니다(그 페이지가 로그인 시트를 띄울 수 있다). 그 페이지의 이동 링크는 클라이언트 이동(`next/link`)이 아니라 `<a href>`로 문서를 새로 열어, 이 정책이 탭에 남지 않게 합니다.
 
 ## 프로필
 
@@ -162,12 +185,13 @@ src/
 | `/profile/edit` | 프로필 수정(㉗-b): 맨 위 사진(아래 "프로필 사진") · 핸들(누르면 바꾸기 시트 ㉗-c2) · 이름 · 직업 · 소개 · 연락처 · SNS · 링크, 기본 묶음의 직업 · 소개마다 공개 스위치(보이는 "공개"는 묶음 제목 줄 오른쪽 스위치 열 위에 한 번만이고 스위치마다의 이름은 "직업 공개"처럼 그대로, #58). 이름 · 직업 · 소개(와 그 공개)를 바꾸면 탭 막대 위로 "변경 되돌리기"(plain) · "적용하기"(primary) 막대가 올라옵니다(디자인 시스템 `ButtonGroup` glass, 탭 막대와 같은 캡슐, 짧게 올라오고 동작 줄이기면 움직이지 않음, #65). 되돌리기는 묻지 않고 마지막 저장 상태로(폼을 새로 그림), 적용하기는 저장하고 이 화면에 머물며 "저장했어요" 토스트를 띄우고 막대가 내려갑니다. 적용하기는 보낸 값을 새 기준으로 삼고 폼을 새로 그리지 않아, 입력 칸에서 Enter로 저장해도 초점과 모바일 키보드가 남습니다. 막대의 두 버튼은 누르면 막대가 사라지기 전에 초점을 화면 제목(h1, tabIndex -1)으로 옮깁니다(`focusScreenTitle`). 저장하지 못하면 폼 위 안내가 뜨고 막대는 남습니다. 저장하는 동안 두 버튼은 누를 수 없습니다. 머리의 뒤로 가기는 앞 화면이 무엇이든(설정에서 왔거나 주소로 바로 열었어도) 내 프로필로 갑니다. 이름 · 직업 · 소개에 저장하지 않은 변경이 있으면 확인 대화상자("프로필 수정 나가기", "저장하지 않은 내용이 사라져요", 취소 · 빨강 채움 "저장하지 않고 나가기")로 한 번 묻고, 저장하는 동안은 누를 수 없습니다(#80). 탭 막대 · 브라우저 뒤로 가기 · 새로 고침은 묻지 않습니다. 연락처 · SNS · 링크 묶음은 넣은 것만 줄(연락처는 아이콘 · 값, SNS는 로고 · 값, 링크는 이름 · 주소 \| 비공개면 자물쇠 \| 연필)이고 "연락처 추가" · "SNS 추가" · "링크 추가" 줄과 연필이 시트를 열며, 공개 여부도 시트에서 바꾸고 시트는 따로 바로 저장(아래 "연락처 · SNS · 링크 시트", #61 · #69 · #97). 아래 프로젝트 묶음(㉙-u)은 시트로 만들고 고치며 따로 바로 저장(아래 "프로젝트") | `POST /v1/uploads`, `PATCH /v1/profiles/me`, `PATCH · DELETE /v1/social-links/github`, `PATCH /v1/contacts/discord`, `GET /v1/identities/me` · `DELETE /v1/identities/discord`, 프로젝트 API |
 | `/projects/{id}` | 프로젝트 상세(㉙-u7): 이름 · 기간 → 관련 앱 → GitHub 저장소, 우상단 수정(고치기 시트, 360보다 좁으면 내 프로필처럼 연필 아이콘만). 지금은 주인만 보고 403 · 404는 안내와 내 프로필로 | `GET · PUT · DELETE /v1/projects/{id}`, `GET /v1/related-apps/preview` |
 | `/auth/github/callback` | GitHub 인가 뒤 돌아오는 주소. 연결을 마치면 프로필 수정으로 돌아가고, 실패하면 안내와 돌아가기 | `POST /v1/social-links/github` |
+| `/verify-email?…oobCode=…` | 이메일 인증 링크(Firebase가 보낸 메일의 링크가 돌아오는 곳, 로그인하지 않아도 열린다). 읽자마자 주소에서 쿼리를 지우고 Dearby 로그인 · 프로필을 확인한 뒤 링크로 Firebase에 로그인해 서버에 ID 토큰을 보낸다(아래 "이메일 · 휴대폰 인증") | Firebase `signInWithEmailLink`, `POST /v1/profiles/me/email-verifications` |
 | `/auth/discord/callback` | 디스코드 로그인과 연락처의 디스코드 연결이 함께 돌아오는 주소(아래 "외부 계정 연결") | `POST /v1/auth/discord`(로그인), `POST /v1/identities/discord`(연결) |
 | `/users/{핸들}` | 다른 사람 프로필(㉗-i 교환 전): 주인이 공개로 켠 항목만. 비로그인도 본다 | `GET /v1/profiles/{handle}`(토큰 없이) |
 
 - 프로필 머리(`entities/profile`의 `ProfileSummary`): 디자인 시스템 `ProfileHeader`의 이름 · 가입 부품을 쓰고, 사진은 같은 크기(80)의 `Avatar`에 `imageUrl`을 넣어 그리며(`ProfileHeader.Avatar`는 주소를 받지 않는다) 없거나 불러오지 못하면 이름 첫 글자 원입니다. 그 밖에 3줄까지 자르는 소개와 아이콘 줄만 직접 그립니다. 아이콘 줄은 가입 줄 아래에 "연락처"와 "SNS" 두 묶음으로 나뉩니다(#97 사용자 결정): 묶음마다 라벨(프로필 수정의 묶음 제목과 같은 글자 계층: `Text` caption · muted) 바로 아래 원 버튼 가로 한 줄(디자인 시스템 `ButtonGroup` · `SocialLinks.Link`, 간격 10, 넘치면 줄바꿈)이고 그 아래 이메일 · 전화 줄이 이어집니다. 보일 칸이 없는 묶음은 라벨도 그리지 않고, 둘 다 없으면 아무것도 없습니다. 원 버튼 줄(role group)의 이름은 그 라벨입니다.
 - 분류 기준: 메신저 · 통화가 주류면 연락처, 피드에 콘텐츠를 공유하면 SNS. 연락처는 디스코드(사용자 id가 있을 때만) · LINE · WhatsApp(서버 순서), SNS는 GitHub · LinkedIn · Behance · Pinterest · Threads · TikTok · Facebook · X · Instagram · Notion이고 그 끝에 사용자가 넣은 링크가 붙습니다. Instagram은 API에서는 연락처라 공개 여부도 연락처 것을 따르지만(보내고 받는 모양은 그대로) 화면에서는 SNS입니다. 분류는 `entities/profile/lib/link.ts`의 종류 → 묶음 표(`KIND_GROUPS`) 한 곳에 있고 프로필 수정의 묶음도 같은 표를 봅니다. 종류가 늘면 이 표에 한 줄을 더합니다. 묶음 안 순서는 연결한 계정(GitHub · 디스코드) 먼저, 연락처로 입력하는 LINE · WhatsApp, 사용자 이름을 입력하는 종류(서버 순서, 그 끝에 Instagram), 페이지 주소 Notion, 그다음 링크입니다. 이 순서는 입력 종류 목록(`ENTERED_SOCIAL_LINKS`)에서 만들어 소셜 링크 종류가 늘어도 아이콘 줄에서 빠지지 않습니다. 서비스는 모두 디자인 시스템의 서비스 로고(라이트 검정 · 다크 흰색으로 고정, X · Instagram · Threads · Facebook · TikTok · Notion · Behance는 디자인 시스템 #49 · #51, LINE · WhatsApp은 디자인 시스템 `cc43e9c`)로, 사용자가 직접 넣은 링크만 링크 아이콘으로 보이고, 말풍선은 이름입니다(Pinterest만 지침의 행동 유도 "Pinterest에서 보기"). 종류마다의 로고 · 말풍선도 같은 파일에 있습니다.
-- 연락처 이메일 · 전화는 프로필 머리 아래 묶음 목록으로 보입니다(`ContactList`, 디자인 시스템 `ListGroup` · `ListRow`, 디자인 시스템 README "ListRow" 연락처 줄). 왼쪽은 종류 아이콘(`mail` · `phone` 청록), 가운데 값(길면 말줄임), 오른쪽에 따로 누르는 ↗(ListRow `action`, `Button` plain · icon-sm: 이메일 보내기 `mailto:` · 전화 걸기 `tel:`, 숫자와 `+`만 남긴다)입니다. 줄 전체는 값 복사이고(`onClick`), 종류 이름은 화면 읽기 전용 글자라 줄 버튼 이름이 "이메일 a@b.com 복사"로 들립니다. 복사했는지는 디자인 시스템 토스트(`toast`, 앱 공급자의 `Toaster` 하나, 탭 막대 위 24)로 알리고, 클립보드가 막혔으면 "복사하지 못했어요"로 알립니다. 토스트는 aria-live 영역이라 화면 읽기에도 읽힙니다. 줄과 ↗는 누르면 한 단계 진하게, 마우스를 올리면 살짝 칠해집니다. Instagram · 디스코드 · LINE · WhatsApp 연락처는 위 아이콘 줄에 있습니다(Instagram은 SNS, 나머지는 연락처 묶음): Instagram은 `https://www.instagram.com/{이름}`, LINE은 `https://line.me/R/ti/p/~{LINE ID}`(`/R/` 경로는 LINE이 앱으로 바로 여는 주소로 등록해 둔 묶음이라 앱이 깔려 있으면 앱이 열립니다. 개인 ID에 `~`를 붙인 꼴이 실기기에서 되는지는 서버 문서도 확인하지 못했습니다), WhatsApp은 `https://wa.me/{숫자}`(서버가 국제 형식 숫자만 저장합니다)로 값을 인코딩해 붙이고 다른 아이콘 링크처럼 새 탭에서 엽니다. 디스코드는 사용자 이름이 아니라 서버가 주는 디스코드 사용자 id(`externalId`, 숫자 문자열)로 `https://discord.com/users/{id}`(dearby-server #60). 다른 사람 프로필에는 디스코드를 공개로 켰을 때만 id가 옵니다. 이메일 · 전화는 본인 확인을 하지 않으니 확인 표시를 붙이지 않습니다.
+- 연락처 이메일 · 전화는 프로필 머리 아래 묶음 목록으로 보입니다(`ContactList`, 디자인 시스템 `ListGroup` · `ListRow`, 디자인 시스템 README "ListRow" 연락처 줄). 왼쪽은 종류 아이콘(`mail` · `phone` 청록), 가운데 값(길면 말줄임), 오른쪽에 따로 누르는 ↗(ListRow `action`, `Button` plain · icon-sm: 이메일 보내기 `mailto:` · 전화 걸기 `tel:`, 숫자와 `+`만 남긴다)입니다. 줄 전체는 값 복사이고(`onClick`), 종류 이름은 화면 읽기 전용 글자라 줄 버튼 이름이 "이메일 a@b.com 복사"로 들립니다. 복사했는지는 디자인 시스템 토스트(`toast`, 앱 공급자의 `Toaster` 하나, 탭 막대 위 24)로 알리고, 클립보드가 막혔으면 "복사하지 못했어요"로 알립니다. 토스트는 aria-live 영역이라 화면 읽기에도 읽힙니다. 줄과 ↗는 누르면 한 단계 진하게, 마우스를 올리면 살짝 칠해집니다. Instagram · 디스코드 · LINE · WhatsApp 연락처는 위 아이콘 줄에 있습니다(Instagram은 SNS, 나머지는 연락처 묶음): Instagram은 `https://www.instagram.com/{이름}`, LINE은 `https://line.me/R/ti/p/~{LINE ID}`(`/R/` 경로는 LINE이 앱으로 바로 여는 주소로 등록해 둔 묶음이라 앱이 깔려 있으면 앱이 열립니다. 개인 ID에 `~`를 붙인 꼴이 실기기에서 되는지는 서버 문서도 확인하지 못했습니다), WhatsApp은 `https://wa.me/{숫자}`(서버가 국제 형식 숫자만 저장합니다)로 값을 인코딩해 붙이고 다른 아이콘 링크처럼 새 탭에서 엽니다. 디스코드는 사용자 이름이 아니라 서버가 주는 디스코드 사용자 id(`externalId`, 숫자 문자열)로 `https://discord.com/users/{id}`(dearby-server #60). 다른 사람 프로필에는 디스코드를 공개로 켰을 때만 id가 옵니다. 서버가 인증한 이메일 · 전화(`verified: true`)는 화면 읽기 이름에만 "(인증됨)"이 붙습니다(`이메일(인증됨) a@b.com 복사`, 시안 ㉗-a에 표시가 없어 보이는 글자는 더하지 않았습니다). 인증한 전화는 서버에 E.164(`+821012345678`)로 저장돼 있어 국내 표기(`010-1234-5678`)로 바꿔 보이고(복사도 보이는 값, 전화 걸기 주소는 받은 값 그대로), 프로필 고치기에는 받은 값을 그대로 보냅니다(바꿔 보내면 400 `PHONE_CHANGE_REQUIRES_VERIFICATION`).
 - 소셜 링크는 서버가 사용자 이름만 주고 주소는 웹이 붙입니다(`entities/profile/lib/link.ts`). 수정 화면은 입력 칸 앞에 주소 앞부분(`linkedin.com/in/`)을 보이고 사용자 이름만 받습니다. Threads · TikTok은 주소의 사용자 이름 앞에 `@`가 붙어(`https://www.threads.com/@이름`, `https://www.tiktok.com/@이름`) 입력 칸 앞부분도 `threads.com/@` · `tiktok.com/@`입니다. 저장한 값에는 `@`가 없고, 입력에 앞 `@`를 붙여도 서버가 하나를 뗍니다. Facebook은 사용자 이름이 없는 계정이면 숫자 사용자 ID를 넣고 같은 꼴(`facebook.com/{ID}`)로 붙입니다. 앞부분이 있는 칸(Instagram · LINE 연락처 포함)에 그 서비스의 프로필 주소를 통째로 붙여 넣으면 사용자 이름만 남깁니다(`usernameFromUrl`): 스킴 · `www` · `m` · `mobile`, 쿼리, 끝 `/`, 앞 `@`를 떼고, 옛 주소 `twitter.com` · `threads.net`, `/R/` 없는 LINE ID 공유 주소 `line.me/ti/p/~ID`(확인하지 못한 기억이라 실기기 확인 대기)와 Facebook `profile.php?id=숫자`도 받습니다. 사용자 이름 뒤에 경로가 더 있는 주소(공유 링크 · 글 주소)는 그대로 두어 서버가 알립니다. Notion만 페이지 주소를 받습니다. GitHub는 사용자 이름을 입력받지 않고 아래 "GitHub 연결"로 넣습니다.
 - 고치기는 소셜 링크 · 링크 · 연락처를 배열 통째로 바꿉니다. 그래서 시트는 그 배열 하나만, 적용하기는 이름 · 직업 · 소개(와 공개)만 보내고(배열은 보내지 않는다), 본문은 `features/edit-profile/model/patch.ts`가 저장된 값에 바꿀 것만 얹어 만듭니다(바꾸지 않은 항목은 지금 공개 여부와 함께, 웹이 아직 모르는 종류도 남긴다). GitHub(소셜 링크)와 디스코드(연락처)는 연결해서 넣는 것이라 본문에서 늘 빼고 따로 부릅니다. 고치기는 모두 `useUpdateProfile` 하나로 차례대로(같은 scope) 보내고 본문은 보내는 순간의 캐시로 만들어, 시트 저장 직후 적용하기를 눌러도 앞의 것을 덮지 않습니다. 링크 시트는 연 때의 링크를 잡아 두고 보내는 순간 주소로 다시 찾아, 앞 지우기로 순서가 밀려도 다른 링크를 덮지 않고 이미 없으면 보내지 않습니다(본문 함수가 null). 값 한 칸을 넣는 시트(연락처 · 입력 종류 소셜 링크)는 `EntryForm` 하나로 그립니다. 링크 주소에 스킴이 없으면 `https://`를 붙여 보냅니다. 글자 수 · 줄 수는 서버가 보고 400의 안내 문장(detail)을 그대로 보입니다.
 - 불러오는 동안은 항목 스켈레톤을 모아 그립니다: 내 프로필은 `ProfileSummarySkeleton`(디자인 시스템 `ProfileHeaderSkeleton` · `SocialLinksSkeleton`과 `ContactListSkeleton`)과 `ProjectRowSkeleton` 세 줄, 프로필 수정은 `EditProfileFormSkeleton`. 로그인 상태를 되찾는 동안에도 로그인 게이트가 내용을 그려 같은 스켈레톤이 보입니다. 영역마다 `shared/ui`의 `LoadingRegion`이 aria-busy와 화면에 안 보이는 role="status" 글자 하나로 "불러오는 중"을 알립니다(디자인 시스템 README "컴포넌트". status는 비운 채로 그린 뒤 채운다). `/users/{핸들}`은 서버에서 그려 넣지 않습니다.
@@ -175,6 +199,17 @@ src/
 - 핸들은 웹이 형식(영문 소문자 · 숫자 · 밑줄 · 마침표 3~20자)을 먼저 보고, 맞을 때만 입력이 0.3초 멈추면 사용 가능 확인을 부릅니다. 입력은 소문자로 바꿔 둡니다.
 - `/users/{핸들}`은 서버 컴포넌트가 불러 링크 미리 보기용 제목(이름 (@핸들)) · 설명(공개된 직업 · 소개)을 넣습니다. 핸들 형식이 아니면 부르지 않고 404입니다. 핸들은 소문자로 저장되므로 대문자가 섞인 주소(`/users/Doyun`)는 소문자 주소로 영구 리다이렉트(308)합니다(소문자로 바꿔 핸들 형식일 때만). 없는 핸들도 상태 404로 나가게 `loading.tsx`를 두지 않습니다(스트리밍이 먼저 시작되면 200이 된다). 페이지에서 `notFound()`를 던지면 Next 16.4는 404 화면을 서버 HTML에 넣지 않고 하이드레이션 뒤 그립니다(상태 404 · `noindex`는 그대로).
 - `/users/{핸들}`은 검색 엔진 수집에서 뺍니다(`<meta name="robots" content="noindex, nofollow">`). 공개로 켠 연락처가 검색에 남지 않게 하려는 것이고, 링크 미리 보기용 제목 · 설명 · og는 그대로 싣습니다(robots 메타는 검색 크롤러에 적용된다고 Google이 밝히고, Meta · 카카오 스크랩 문서는 robots 메타를 다루지 않는다). 링크는 거의 사용자가 넣은 주소라 nofollow도 붙입니다. 없는 핸들 · 오류 화면은 Next가 `noindex`를 넣습니다. robots.txt로 `/users`를 막으면 크롤러가 noindex를 읽지 못하므로 막지 않습니다.
+
+### 이메일 · 휴대폰 인증
+
+서버 [이메일 인증 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/email-verification.md) · [휴대폰 인증 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/phone-verification.md)를 씁니다(#159 · #160). 둘 다 Firebase 인증(이메일 링크 · 문자 코드)을 마친 뒤 받은 ID 토큰을 서버에 보내는 방식이고, 서버가 토큰의 주소 · 번호로 프로필 연락처를 바꿔 인증됨 · 비공개로 둡니다. 흐름 · 결정 · 오류 문장 · 남은 확인은 [연락처 인증 흐름](docs/flows/contact-verification.md)에 있습니다.
+
+- 연락처 시트의 이메일 · 전화는 값이 저장된 값과 다르면(처음 넣을 때 포함) 프로필 고치기 대신 인증을 시작합니다(서버가 고치기로 이 둘을 바꾸는 것을 400으로 막습니다). 이메일은 새 주소로 Firebase 이메일 링크를 보내고 시트가 "메일을 보냈어요"로, 전화는 번호를 E.164로 바꿔 문자 코드를 보내고(보이지 않는 reCAPTCHA) 시트가 코드 입력으로 바뀝니다. 같은 값의 공개 여부 바꾸기 · 지우기는 지금처럼 고치기입니다. 인증한 값은 서버가 비공개로 시작하므로 그때는 공개 줄이 없습니다.
+- 인증 안 된 이메일 · 전화 줄은 "인증 안 됨"과 "인증하기"(같은 값으로 보내고 시트를 보낸 상태로 연다), 인증된 줄은 "인증됨"입니다. 진행 중인 인증은 시트가 아니라 연락처 묶음이 들고 있어 시트를 닫아도 남고, 줄의 "인증하기"를 다시 누르면 다시 보내지 않고 보낸 상태로 이어집니다(연필은 공개 여부 바꾸기 · 지우기를 가리지 않게 늘 입력으로 엽니다). 이메일은 이 브라우저에 보낸 주소를 남기고(보낸 계정의 것만 씁니다) 다른 탭의 인증 완료를 따라갑니다. 전화는 메모리입니다.
+- Firebase는 `firebase/app` · `firebase/auth`만 씁니다(Analytics 없음). SDK는 인증을 시작할 때 동적으로 불러오고(`shared/lib/firebase.ts`), 로그인 상태는 브라우저에 남기지 않으며(`inMemoryPersistence`), 서버가 200을 준 뒤 Firebase 사용자를 지우고 로그아웃합니다(`currentUser.delete()`, 실패해도 화면은 성공). 공개 설정 네 값(`NEXT_PUBLIC_FIREBASE_*`)이 하나라도 없으면 인증은 시작하지 않고 "지금은 이메일을 바꿀 수 없어요"로 막습니다.
+- 서버가 400 `EMAIL_CHANGE_REQUIRES_VERIFICATION` · `PHONE_CHANGE_REQUIRES_VERIFICATION`을 주면(다른 기기에서 인증해 바뀐 뒤 낡은 값을 보냄) 내 프로필을 다시 불러오고 안내합니다.
+- 화면 구조: ui는 그리기와 입력 전달만 하고, 단계 상태 · 서버 · Firebase 호출 · 변환 · 오류 문장은 `model/` 훅과 `lib/` 순수 함수에 있습니다. `/verify-email`은 서버 컴포넌트이고 Firebase를 쓰는 부분만 잎 클라이언트 컴포넌트(`VerifyEmailFlow`)입니다.
+- CSP는 지금 걸지 않았습니다(저장소에 없음). 걸게 되면 인증 화면에 필요한 출처는 `connect-src`에 `https://identitytoolkit.googleapis.com` · `https://securetoken.googleapis.com`, `script-src`와 `frame-src`에 `https://www.google.com/recaptcha/` · `https://www.gstatic.com/recaptcha/`(문자 인증의 reCAPTCHA)입니다. `popupRedirectResolver`를 쓰지 않아 `apis.google.com`과 authDomain의 iframe은 필요 없습니다. 가능하면 `/verify-email`과 프로필 수정 경로에만 열고, 구글 로그인(One Tap)의 출처는 위 "구글 One Tap"에 있습니다.
 
 ### 프로필 사진
 
@@ -296,7 +331,6 @@ src/
 - 디스코드는 프로필 수정의 연락처 연결과 같은 길(위 "외부 계정 연결")로 디스코드 화면을 다녀와 `/settings/account`로 돌아옵니다.
 - 애플은 Return URL로 localhost를 받지 않아 로컬에서는 애플 연결을 끝까지 확인할 수 없습니다(위 "제공자 설정").
 
-
 ### 지원팀 문의
 
 설정의 "지원팀 문의하기"는 메일 링크가 아니라 문의 시트(`features/inquiry`의 `InquiryModal`, 화면에 하나. 좁으면 바텀시트, 넓으면 대화상자)를 엽니다(#74, 서버 [문의 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/inquiry.md)). 답은 운영자가 문의에 적힌 이메일로 직접 보냅니다.
@@ -307,6 +341,24 @@ src/
 - 입력이 있는 채 닫으려 하면(넓은 화면의 X · Esc · 바깥 누르기) 프로젝트 시트와 같이 확인 대화상자("보내지 않고 닫기")로 한 번 묻습니다. 로그인한 사용자가 미리 채운 이메일만 있을 때는 묻지 않습니다.
 - 로그인하면 `Authorization`이 붙어 서버가 보낸 사용자를 함께 저장하고, 아니면 헤더 없이 비로그인으로 보냅니다(`authorizedFetch`). `/v1/*`은 `next.config.ts` rewrites가 서버로 넘기므로 새 라우트 핸들러도, `SIGNED_IN_ONLY` 추가도 없습니다.
 - 비로그인 진입점: 로그인 시트 아래의 글자 버튼 "로그인이 안 되나요? 문의하기"(로그인이 안 되는 사람이 닿는 유일한 길). 누르면 로그인 시트를 닫고 같은 문의 시트를 엽니다. `features/auth`는 `features/inquiry`를 부를 수 없어 `LoginModal`이 `onInquiry`를 받고 `widgets/app-shell`이 `openInquiry`를 이어 줍니다. 넘어가는 동안 로그인 시트는 닫히며 초점을 가져가지 않아(첫 입력 칸이 초점을 쥔다), 두 시트의 닫힘 · 열림이 겹쳐 합쳐서 0.3초 안입니다. 문의 시트를 닫으면 로그인 시트를 연 버튼(없어졌으면 화면 머리 로그인 버튼)으로 초점이 돌아갑니다.
+
+## 약관 · 방침 · 라이선스
+
+설정 바닥 줄(시안 ㉗-h)이 링크하는 문서 세 개입니다(#40). 모두 로그인 없이 열리고, 웹 셸 안에서 탭 막대에 고른 탭 없이 그립니다. 조항 문서는 `shared/ui`의 `LegalDocument`(시행일 줄, 서문, 목차, 절)로 그리고 절 안은 디자인 시스템 `Text`(문단)와 `DocumentList` · `DocumentFields`(이름 · 값 묶음)로 씁니다.
+
+| 주소 | 화면 | 내용의 근거 |
+| --- | --- | --- |
+| `/terms` | 이용약관 | 서버 문서(auth · profile · organization · project · participation · report · inquiry)의 계정 · 핸들 · 공개 범위 · 연락처 인증 · 불러오기 · 신고 · 문의 · 탈퇴 동작 |
+| `/privacy` | 개인정보 처리방침 | 개인정보 보호법 제30조 제1항 · 시행령 제31조 제1항 · 제28조의8 제2항과 개인정보보호위원회 「개인정보 처리방침 작성지침」(2026. 4.)의 기재 사항 순서. 항목은 서버 마이그레이션, 쿠키 · 외부 스크립트 · API 중계는 이 웹 코드 |
+| `/licenses` | 오픈소스 라이선스 | 빌드 때 `package-lock.json`과 `node_modules`에서 읽는다(아래) |
+
+- 빈칸은 모두 채웠습니다(시행일 2026년 11월 11일). 법률 검토 전 문안입니다.
+- 서버 동작이 바뀌면 두 문서도 함께 고칩니다. 범위는 서버 main이 처리하는 것과 병합 대기 중인 서버 PR #166(이메일 · 휴대폰 인증)입니다. 웹 화면이 아직 없는 내 활동 · 새 직업 항목 · 연락처 인증도 서버가 처리하므로 넣습니다. 연락처 인증 문장은 시행 전에 서버 #166 병합과 웹 #160 배포가 먼저 나가야 맞습니다. 탈퇴와 보관 기간은 서버 `docs/api/auth.md`의 "탈퇴" · "보관과 파기"(복구 없음, dearby-server #71)를 따릅니다.
+- 처리 위탁은 Vercel(웹) · Google LLC(Firebase Authentication, 이메일 · 휴대폰 인증, 2026-11-11 사용자 결정) · AWS(S3 서울, 올린 파일)이고, 국외 이전은 Vercel · Google입니다. AWS는 계약 상대가 Amazon Web Services Korea LLC이고 저장 위치가 서울 리전이라 국외 이전에 해당하지 않는 것으로 정했습니다(법률 검토 대기).
+- 개인정보 처리방침에는 알림(FCM)이 없습니다. 2026-11-09 사용자 결정으로 뺀 예외입니다(웹 알림이 없다). 웹 알림을 낼 때 처리 목적 · 항목 · 보유 기간 · 위탁 · 국외 이전(Google LLC)을 넣는 방침 개정이 함께 필요합니다(작성지침 24번: 이전 판과 적용 기간 공개, 위탁 · 국외 이전 추가는 대조표로 안내). 넣을 문구는 커밋 0644660에 있습니다.
+- 개인정보 처리방침 8번은 Vercel 함수가 서울(icn1)에서 실행된다고 적습니다. `vercel.json`의 `regions`(#50)를 바꾸면 8번도 고칩니다.
+- 오픈소스 라이선스는 서버 컴포넌트가 프리렌더 때 읽습니다. 싣는 패키지는 lock에서 `dev` · `devOptional` · `optional`이 아닌 런타임 의존성 전부이고(브라우저 번들에 들어가지 않는 Next 빌드 도구도 실린다), 디자인 시스템(`@dearby`)은 뺍니다. 라이선스 본문은 각 패키지의 `LICENSE` · `LICENCE` · `COPYING` 파일이고, 본문이 같은 패키지끼리 묶습니다. 글꼴은 디자인 시스템의 `static/fonts/pretendard/LICENSE.txt`를 그대로 싣습니다.
+- 이 페이지는 `dynamic = 'error'`라 요청 때 그리게 바뀌면 빌드가 실패합니다(배포된 함수에는 `node_modules`가 없다). 의존성을 바꾸면 다음 빌드에 저절로 반영됩니다.
 
 ## 디자인 시스템
 

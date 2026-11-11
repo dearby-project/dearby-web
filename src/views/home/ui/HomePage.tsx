@@ -31,6 +31,9 @@ const QUEUE_COVERS = QUEUE_PROGRAMS.flatMap((p) =>
   p.cover ? [p.cover] : [],
 ).slice(0, 3);
 
+// 개설 시작 화면(시안 ㉙-b, #122)
+const OPEN_HREF = '/open';
+
 /**
  * 홈(#83, 흐름은 docs/flows/home.md). 좁은 화면은 시안 틀 ①의 한 열:
  * 맞춤 대기열 카드 → 내 활동(서버가 생기면, #104) → 지원할 수 있는 활동 → 모집 예정인 활동(없으면 숨김) → 발견에서 모두 보기.
@@ -108,6 +111,12 @@ export function HomePage() {
     startNavigation(href);
     router.push(href);
   };
+  // 빈 목록의 "활동 열기": 개설 시작(#122)으로. 로그인하지 않았으면 로그인한 뒤 그리로 간다
+  const openActivity = () => {
+    if (status !== 'signedIn') return openLogin(OPEN_HREF);
+    startNavigation(OPEN_HREF);
+    router.push(OPEN_HREF);
+  };
   // 상세가 뜨는 칸: 누른 행의 반대쪽
   const detailSide = selection
     ? selection.from === 'mine'
@@ -177,6 +186,7 @@ export function HomePage() {
               status="OPEN"
               selectedId={selection?.from === 'feed' ? selection.id : undefined}
               onSelect={(row) => select('feed', row)}
+              onOpen={openActivity}
             />
             <FeedSection
               id="home-upcoming"

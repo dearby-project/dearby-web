@@ -57,21 +57,32 @@ function Section({
   );
 }
 
-/** 담은 활동이 없을 때(시안 틀 ②의 .empty): 민트 네모 64와 달력 아이콘, 굵은 한 줄과 보조 한 줄 */
-function NoActivities() {
+/** 빈 목록(시안 틀 ②의 .empty): 민트 네모 64와 달력 아이콘, 굵은 한 줄과 보조 한 줄, 있으면 그 아래 버튼 */
+function EmptyRows({
+  title,
+  sub,
+  action,
+}: {
+  title: string;
+  sub: string;
+  action?: ReactNode;
+}) {
   return (
-    <div className="flex items-center gap-3.5 pb-1 pt-2">
-      <div className="grid size-16 shrink-0 place-items-center rounded-md bg-accent text-mint-foreground [&_svg]:size-7">
-        <Icon name="calendar" />
+    <div className="pb-1 pt-2">
+      <div className="flex items-center gap-3.5">
+        <div className="grid size-16 shrink-0 place-items-center rounded-md bg-accent text-mint-foreground [&_svg]:size-7">
+          <Icon name="calendar" />
+        </div>
+        <p>
+          <Text as="b" variant="innerTitle" block>
+            {title}
+          </Text>
+          <Text as="span" variant="caption" tone="muted" block>
+            {sub}
+          </Text>
+        </p>
       </div>
-      <p>
-        <Text as="b" variant="innerTitle" block>
-          담은 활동이 없어요
-        </Text>
-        <Text as="span" variant="caption" tone="muted" block>
-          아래에서 골라 담아 보세요
-        </Text>
-      </p>
+      {action}
     </div>
   );
 }
@@ -102,7 +113,7 @@ export function MyActivities({
           <ActivityRowSkeleton />
         </RowList>
       ) : rows.length === 0 ? (
-        <NoActivities />
+        <EmptyRows title="담은 활동이 없어요" sub="아래에서 골라 담아 보세요" />
       ) : (
         <RowList>
           {rows.map((row) => (
@@ -121,7 +132,8 @@ export function MyActivities({
 
 /**
  * 모집 목록 한 섹션(시안 틀 ①의 "지원할 수 있는 활동" · "모집 예정인 활동"): 서버가 정렬한 목록을 날짜 소제목으로 묶는다.
- * 불러오는 동안은 행 스켈레톤, 실패하면 다시 시도, 비어 있으면 섹션을 그리지 않는다(설명 줄을 넣을 곳이 없다).
+ * 불러오는 동안은 행 스켈레톤, 실패하면 다시 시도. 비어 있으면 onOpen이 있는 섹션만 짧은 안내와 "활동 열기"를 그리고, 나머지는 섹션을 그리지 않는다
+ * (설명은 CTA가 있는 곳에만 둔다).
  * 목록이 길면 "활동 더 보기"로 다음 쪽을 이어 받는다
  */
 export function FeedSection({
@@ -131,6 +143,7 @@ export function FeedSection({
   status,
   selectedId,
   onSelect,
+  onOpen,
 }: {
   id: string;
   title: string;
@@ -138,9 +151,10 @@ export function FeedSection({
   status: Exclude<FeedStatus, 'CLOSED'>;
   selectedId?: string;
   onSelect: (row: Activity) => void;
+  onOpen?: () => void;
 }) {
   const list = useActivityList(status);
-  const nowMin = nowMinute(useNow());
+  const nowMin = nowMinute(useNow(60_000));
   const activities = flattenActivities(list.data);
   if (list.isPending)
     return (
@@ -163,7 +177,26 @@ export function FeedSection({
         />
       </Section>
     );
-  if (activities.length === 0) return null;
+  if (activities.length === 0)
+    return onOpen ? (
+      <Section id={id} title={title}>
+        <EmptyRows
+          title="모집 중인 활동이 없어요"
+          sub="직접 열어 함께할 사람을 모아 보세요"
+          action={
+            <Button
+              type="button"
+              variant="mint"
+              size="sm"
+              className="mt-3"
+              onClick={onOpen}
+            >
+              활동 열기
+            </Button>
+          }
+        />
+      </Section>
+    ) : null;
   const today = dayOf(dayKeyAt(nowMin));
   return (
     <Section id={id} title={title} sub={sub}>

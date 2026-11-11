@@ -155,7 +155,7 @@ export function OrganizationPage({
 }) {
   const router = useRouter();
   const programs = useOrganizationPrograms(organization.id);
-  const today = dayKeyAt(nowMinute(useNow()));
+  const today = dayKeyAt(nowMinute(useNow(60_000)));
   const first = programs.data?.pages[0];
   // 홈에서 고른 활동은 홈을 떠나면 비운다
   useEffect(() => selectActivity(null), []);

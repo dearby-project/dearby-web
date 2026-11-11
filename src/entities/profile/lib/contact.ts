@@ -41,7 +41,11 @@ const DISCORD_PROFILE = 'https://discord.com/users/';
  * 누르면 갈 주소: 이메일은 메일 쓰기, 전화는 걸기(숫자와 +만 남긴다), Instagram · LINE · WhatsApp은 프로필 · 대화 주소(값을 인코딩해 붙인다).
  * 디스코드는 사용자 이름 주소가 없어 사용자 id(externalId)로 프로필 주소를 만든다(서버 docs/api/profile.md "연락처"). id가 없거나 모르는 종류면 null
  */
-export function contactHref({ type, value, externalId }: Contact) {
+export function contactHref({
+  type,
+  value,
+  externalId,
+}: Pick<Contact, 'type' | 'value' | 'externalId'>) {
   switch (type) {
     case 'email':
       return `mailto:${value}`;

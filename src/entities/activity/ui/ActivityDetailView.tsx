@@ -59,7 +59,7 @@ function Pending({ names }: { names: string[] }) {
  * 항목이 덮어쓰는 칸은 값 대신 "〈묶음〉을 선택하면 볼 수 있어요" 안내다(고르기 전의 표시 규칙).
  */
 export function ActivityDetailView({ activity }: { activity: ActivityRecord }) {
-  const nowMin = nowMinute(useNow());
+  const nowMin = nowMinute(useNow(60_000));
   const d = detailOf(activity, nowMin);
   const { groups, note } = scheduleGroupsOf(activity, nowMin);
   const eligibilityPending = groupsChanging(activity, 'eligibility');

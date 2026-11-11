@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import {
   Button,
   InputGroup,
@@ -16,22 +16,16 @@ import {
   AppIcon,
   appKind,
   LINK_TYPE_LABEL,
-  useImportPlayApps,
-  useRelatedAppPreview,
   type AppStoreConnectApp,
   type PlayApp,
   type RelatedApp,
 } from '@/entities/project';
-import { ApiError, errorMessage } from '@/shared/api';
-import { loadGoogleAccounts, requestGoogleCode } from '@/shared/lib';
 import { AdaptiveSheetContent, LoadingRegion, StatusText } from '@/shared/ui';
-import { GOOGLE_CLIENT_ID, GOOGLE_PLAY_SCOPE, MAX_ITEMS } from '../config';
-import { isAppAdded } from '../lib/app-store-id';
 import {
-  importErrorMessage,
-  isImportDisabled,
-  rememberDisabled,
-} from '../model/import-errors';
+  useAppLinkForm,
+  usePlayAppPicker,
+  usePlayImport,
+} from '../model/app-add';
 import {
   AppStoreConnectAppPicker,
   AppStoreConnectKeyForm,
@@ -141,21 +135,11 @@ function AppAddForm({
   onAppStoreConnect: () => void;
   onPlayApps: (apps: PlayApp[]) => void;
 }) {
-  const [link, setLink] = useState('');
-  const [name, setName] = useState('');
-  const url = link.trim();
-  const preview = useRelatedAppPreview(url);
-  const app = preview.data;
-  const duplicate = app !== undefined && isAppAdded(added, app.url);
-  const appName = app?.name ?? name.trim();
-
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    if (app && !duplicate && appName) onAdd({ ...app, name: appName });
-  };
+  const form = useAppLinkForm({ added, onAdd });
+  const { app, previewError } = form;
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4 pt-2">
+    <form onSubmit={form.submit} className="flex flex-col gap-4 pt-2">
       {/* 가져오기 버튼은 시안 ㉙-u8의 순서(App Store Connect · Google Play Console)로 맨 위에 둔다 */}
       <div className="flex flex-col gap-2">
         <ImportButton provider="apple" onClick={onAppStoreConnect}>
@@ -170,8 +154,8 @@ function AppAddForm({
         <InputGroup>
           <InputGroupInput
             id="app-link"
-            value={link}
-            onChange={(event) => setLink(event.target.value)}
+            value={form.link}
+            onChange={(event) => form.setLink(event.target.value)}
             maxLength={1000}
             placeholder="App Store · Google Play · 서비스 주소"
             inputMode="url"
@@ -182,15 +166,12 @@ function AppAddForm({
           />
         </InputGroup>
       </div>
-      {url && (
-        <LoadingRegion
-          loading={!app && !preview.error}
-          className="flex flex-col gap-3"
-        >
+      {form.url && (
+        <LoadingRegion loading={form.loading} className="flex flex-col gap-3">
           {app ? (
             <>
-              <AppPreview app={{ ...app, name: appName || null }} />
-              {duplicate ? (
+              <AppPreview app={{ ...app, name: form.appName || null }} />
+              {form.duplicate ? (
                 <Text variant="caption" tone="destructive" role="alert">
                   이미 넣은 앱이에요
                 </Text>
@@ -203,8 +184,8 @@ function AppAddForm({
                     <InputGroup>
                       <InputGroupInput
                         id="app-name"
-                        value={name}
-                        onChange={(event) => setName(event.target.value)}
+                        value={form.name}
+                        onChange={(event) => form.setName(event.target.value)}
                         maxLength={200}
                         required
                         autoComplete="off"
@@ -217,18 +198,16 @@ function AppAddForm({
                       tone="muted"
                       className="px-1"
                     >
-                      {app.appLinkType === 'APP_STORE'
-                        ? 'App Store에서 찾지 못했어요. 출시 전이거나 다른 나라 앱이면 이름을 넣어 주세요'
-                        : `${LINK_TYPE_LABEL[app.appLinkType]} 앱은 이름을 넣어 주세요`}
+                      {form.nameNote}
                     </Text>
                   </div>
                 )
               )}
             </>
-          ) : preview.error ? (
+          ) : previewError ? (
             <PreviewError
-              error={preview.error}
-              onRetry={() => void preview.refetch()}
+              message={previewError.message}
+              onRetry={previewError.retryable ? form.retry : undefined}
             />
           ) : (
             <AppPreviewSkeleton />
@@ -239,7 +218,7 @@ function AppAddForm({
         type="submit"
         size="lg"
         block
-        disabled={!app || duplicate || !appName}
+        disabled={!app || form.duplicate || !form.appName}
       >
         추가
       </Button>
@@ -285,26 +264,20 @@ function AppPreviewSkeleton() {
   );
 }
 
-/** 틀린 주소(400)는 서버 안내만, App Store 조회 실패(502)·연결 실패는 다시 시도할 수 있다 */
+/** 미리 보기 실패 안내. 다시 시도할 수 있는 실패(App Store 조회 실패 · 연결 실패)만 다시 시도 버튼을 둔다 */
 function PreviewError({
-  error,
+  message,
   onRetry,
 }: {
-  error: Error;
-  onRetry: () => void;
+  message: string;
+  onRetry?: () => void;
 }) {
-  const invalid = error instanceof ApiError && error.status === 400;
   return (
     <div className="flex flex-col items-start gap-2">
       <Text variant="caption" tone="destructive" role="alert">
-        {errorMessage(
-          error,
-          invalid
-            ? '앱 링크로 읽을 수 없는 주소예요'
-            : '앱 정보를 불러오지 못했어요',
-        )}
+        {message}
       </Text>
-      {!invalid && (
+      {onRetry && (
         <Button type="button" variant="mint" size="sm" onClick={onRetry}>
           다시 시도
         </Button>
@@ -313,70 +286,10 @@ function PreviewError({
   );
 }
 
-/**
- * "Play Console에서 가져오기": 구글 동의 팝업(GIS code 방식)으로 받은 code를 서버에 보내 내 앱 목록을 받는다.
- * 클라이언트 id가 없거나 서버가 꺼 두었으면(503 PROVIDER_DISABLED) 그리지 않는다. 팝업을 닫거나 동의를 거절하면 아무 말 없이 그대로 둔다.
- * 구글 창을 기다리는 동안 "그만두기"로 풀 수 있고, 그만두었거나 시트를 닫은 뒤에 온 code는 버린다(서버에 보내지 않는다)
- */
+/** "Play Console에서 가져오기" 버튼과 구글 창을 기다리는 동안의 안내 · 그만두기. 흐름은 model의 usePlayImport */
 function PlayImport({ onLoaded }: { onLoaded: (apps: PlayApp[]) => void }) {
-  const load = useImportPlayApps();
-  const [step, setStep] = useState<'idle' | 'consent' | 'loading'>('idle');
-  const [notice, setNotice] = useState<string | null>(null);
-  const [hidden, setHidden] = useState(
-    () => !GOOGLE_CLIENT_ID || isImportDisabled('google-play'),
-  );
-  // 지금 기다리는 시도의 번호. 그만두거나 시트가 닫히면 올려, 늦게 온 답을 버린다
-  const attempt = useRef(0);
-  useEffect(
-    () => () => {
-      attempt.current++;
-    },
-    [],
-  );
-  // 누른 순간에 팝업이 열리도록(팝업 차단) GIS를 미리 불러 둔다. 실패는 누를 때 알린다
-  useEffect(() => {
-    if (!hidden) loadGoogleAccounts().catch(() => {});
-  }, [hidden]);
-
-  const start = async () => {
-    const mine = ++attempt.current;
-    const current = () => attempt.current === mine;
-    setStep('consent');
-    setNotice(null);
-    try {
-      // 스크립트를 받지 못한 것(오프라인 · 광고 차단)은 팝업 차단과 따로 알린다
-      await loadGoogleAccounts().catch(() => {
-        throw new Error(GIS_UNAVAILABLE);
-      });
-      const code = await requestGoogleCode(GOOGLE_CLIENT_ID, GOOGLE_PLAY_SCOPE);
-      if (!code || !current()) return;
-      setStep('loading');
-      // 팝업 방식의 redirect_uri는 팝업을 연 페이지의 origin이다(끝 / 없음)
-      const apps = await load.mutateAsync({
-        code,
-        redirectUri: location.origin,
-      });
-      if (!current()) return;
-      if (apps.length > 0) onLoaded(apps);
-      else setNotice('이 Google 계정의 Play Console에 앱이 없어요');
-    } catch (error) {
-      if (!current()) return;
-      setNotice(
-        error instanceof ApiError || error instanceof TypeError
-          ? importErrorMessage('google-play', error)
-          : error instanceof Error && error.message === GIS_UNAVAILABLE
-            ? GIS_UNAVAILABLE
-            : 'Google 화면을 열지 못했어요. 팝업 차단을 풀고 다시 시도해 주세요',
-      );
-      if (rememberDisabled('google-play', error)) setHidden(true);
-    } finally {
-      if (current()) setStep('idle');
-    }
-  };
-  const cancel = () => {
-    attempt.current++;
-    setStep('idle');
-  };
+  const play = usePlayImport(onLoaded);
+  const { hidden, notice, consenting } = play;
 
   return (
     (!hidden || notice) && (
@@ -384,27 +297,30 @@ function PlayImport({ onLoaded }: { onLoaded: (apps: PlayApp[]) => void }) {
         {!hidden && (
           <ImportButton
             provider="google"
-            pending={step !== 'idle'}
-            onClick={start}
+            pending={play.pending}
+            onClick={play.start}
           >
-            {step === 'loading'
-              ? 'Play Console에서 가져오는 중'
-              : 'Play Console에서 가져오기'}
+            {play.label}
           </ImportButton>
         )}
         {!hidden && (
           <div
             className={
-              step === 'consent'
+              consenting
                 ? 'flex items-center justify-between gap-2 px-1'
                 : 'contents'
             }
           >
             <StatusText className="px-0">
-              {step === 'consent' ? 'Google 창에서 계속해 주세요' : null}
+              {consenting ? 'Google 창에서 계속해 주세요' : null}
             </StatusText>
-            {step === 'consent' && (
-              <Button type="button" variant="plain" size="sm" onClick={cancel}>
+            {consenting && (
+              <Button
+                type="button"
+                variant="plain"
+                size="sm"
+                onClick={play.cancel}
+              >
                 그만두기
               </Button>
             )}
@@ -416,24 +332,8 @@ function PlayImport({ onLoaded }: { onLoaded: (apps: PlayApp[]) => void }) {
   );
 }
 
-const GIS_UNAVAILABLE =
-  'Google 화면을 불러오지 못했어요. 인터넷 연결이나 광고 차단을 확인하고 다시 시도해 주세요';
-
-/** Play Console에서 불러온 앱을 폼의 관련 앱 모양으로(서버는 다른 Google Play 앱과 똑같이 링크로 넣은 앱으로 저장한다) */
-const toRelatedApp = (app: PlayApp, name: string): RelatedApp => ({
-  appLinkType: 'GOOGLE_PLAY',
-  appPlatform: 'ANDROID',
-  url: app.url,
-  name,
-  iconUrl: null,
-  developer: null,
-  released: null,
-  appSource: 'LINK',
-});
-
 /**
- * Play Console 앱 고르기: 여러 개를 골라 한 번에 넣는다. 이미 넣은 앱은 고른 채로 막고, 남은 자리(10개 상한)까지만 고를 수 있다.
- * 콘솔에 이름이 없는 앱은 고르면 이름을 받는다(링크로 넣을 때와 같은 규칙)
+ * Play Console 앱 고르기: 여러 개를 골라 한 번에 넣는다. 콘솔에 이름이 없는 앱은 고르면 이름을 받는다. 흐름은 model의 usePlayAppPicker
  */
 function PlayAppPicker({
   items,
@@ -446,50 +346,34 @@ function PlayAppPicker({
   onAdd: (apps: RelatedApp[]) => void;
   onBack: () => void;
 }) {
-  const [chosen, setChosen] = useState<string[]>([]);
-  const [names, setNames] = useState<Record<string, string>>({});
-  const remaining = MAX_ITEMS - added.length;
-  const picked = items
-    .filter((app) => chosen.includes(app.url))
-    .map((app) => ({ app, name: app.name ?? (names[app.url] ?? '').trim() }));
-
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    if (picked.length > 0 && picked.every(({ name }) => name))
-      onAdd(picked.map(({ app, name }) => toRelatedApp(app, name)));
-  };
+  const picker = usePlayAppPicker({ items, added, onAdd });
+  const { picked } = picker;
 
   return (
-    <form onSubmit={submit} className="flex min-h-0 flex-col gap-4 pt-2">
+    <form onSubmit={picker.submit} className="flex min-h-0 flex-col gap-4 pt-2">
       <PickList
-        heading={`넣을 앱을 골라 주세요(${remaining}개까지)`}
-        remaining={remaining}
-        full={chosen.length >= remaining}
+        heading={`넣을 앱을 골라 주세요(${picker.remaining}개까지)`}
+        remaining={picker.remaining}
+        full={picker.full}
       >
         {items.map((app) => (
           <PickRow
             key={app.url}
             title={app.name ?? app.packageName}
             description={app.name ? app.packageName : undefined}
-            checked={chosen.includes(app.url)}
-            added={added.includes(app.url)}
-            full={chosen.length >= remaining}
-            onCheckedChange={(checked) =>
-              setChosen(
-                checked
-                  ? [...chosen, app.url]
-                  : chosen.filter((url) => url !== app.url),
-              )
-            }
+            checked={picker.isChosen(app.url)}
+            added={picker.isAdded(app.url)}
+            full={picker.full}
+            onCheckedChange={(checked) => picker.choose(app.url, checked)}
           >
             {!app.name && (
               <div className="flex flex-col gap-1.5">
                 {/* 묶음 목록의 회색 면 위라 입력 칸은 바탕색으로 둔다 */}
                 <InputGroup className="bg-background">
                   <InputGroupInput
-                    value={names[app.url] ?? ''}
+                    value={picker.nameOf(app.url)}
                     onChange={(event) =>
-                      setNames({ ...names, [app.url]: event.target.value })
+                      picker.setName(app.url, event.target.value)
                     }
                     maxLength={200}
                     required
@@ -507,12 +391,7 @@ function PlayAppPicker({
         ))}
       </PickList>
       <div className="flex flex-col gap-2">
-        <Button
-          type="submit"
-          size="lg"
-          block
-          disabled={picked.length === 0 || picked.some(({ name }) => !name)}
-        >
+        <Button type="submit" size="lg" block disabled={picker.blocked}>
           {picked.length > 0 ? `${picked.length}개 추가` : '추가'}
         </Button>
         <Button type="button" variant="plain" block onClick={onBack}>

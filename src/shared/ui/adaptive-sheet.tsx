@@ -10,6 +10,9 @@ import {
 import { useMediaQuery, WIDE_QUERY } from '../lib';
 import { useOpenerFocus } from './opener-focus';
 
+/** reCAPTCHA가 붙이는 iframe(이미지 확인)과 배지 */
+const RECAPTCHA = 'iframe[src*="recaptcha"], .grecaptcha-badge';
+
 /**
  * 시트 내용(디자인 시스템 Sheet 뿌리 안에 둔다). 좁은 화면(768 미만)은 아래에서 올라오는 바텀시트(SheetContent),
  * 넓은 화면은 가운데 대화상자(DialogContent)다. Sheet와 Dialog는 같은 Radix Dialog 뿌리라 내용만 바꿔 끼우고,
@@ -32,6 +35,11 @@ export function AdaptiveSheetContent({
   const wide = useMediaQuery(WIDE_QUERY);
   const large = size === 'large';
   const { capture, restoreFocus } = useOpenerFocus();
+  // 문자 인증의 reCAPTCHA 이미지 확인은 body 아래에 따로 붙는 iframe이라 시트에는 바깥이다: 거기를 누르거나 초점이 가도 시트를 닫지 않는다
+  const keepOpen = (event: Event) => {
+    if (event.target instanceof Element && event.target.closest(RECAPTCHA))
+      event.preventDefault();
+  };
   const content = (
     <>
       {capture}
@@ -55,6 +63,7 @@ export function AdaptiveSheetContent({
     <DialogContent
       showClose={false}
       aria-describedby={undefined}
+      onInteractOutside={keepOpen}
       onCloseAutoFocus={onCloseAutoFocus ?? restoreFocus}
       className={cn(
         'max-w-[calc(100vw-32px)] rounded-[24px] px-6 pb-6 pt-3',
@@ -66,6 +75,7 @@ export function AdaptiveSheetContent({
   ) : (
     <SheetContent
       aria-describedby={undefined}
+      onInteractOutside={keepOpen}
       onCloseAutoFocus={onCloseAutoFocus ?? restoreFocus}
     >
       {content}

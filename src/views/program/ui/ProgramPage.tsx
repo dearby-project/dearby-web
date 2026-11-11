@@ -28,7 +28,7 @@ import {
   type ActivitySummary,
   type FeedStatus,
 } from '@/entities/activity';
-import { OrganizationLine } from '@/entities/organization';
+import { OpenerLine, OrganizationLine } from '@/entities/organization';
 import { KindText, type Program } from '@/entities/program';
 import { cameFromApp, startNavigation, useNow } from '@/shared/lib';
 import {
@@ -128,7 +128,7 @@ function Activities({ program }: { program: Program }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const list = useProgramActivities(program.id);
-  const today = dayKeyAt(nowMinute(useNow()));
+  const today = dayKeyAt(nowMinute(useNow(60_000)));
   const open = (row: Activity) => {
     const href = `/activities/${row.id}`;
     prefetchActivity(queryClient, row.id);
@@ -199,7 +199,7 @@ export function ProgramPage({
   follow?: ReactNode;
 }) {
   const router = useRouter();
-  const { organization, activityCounts: counts } = program;
+  const { organization, host, activityCounts: counts } = program;
   // 홈에서 고른 활동은 홈을 떠나면 비운다(남기면 이 화면에서 연 활동 상세가 홈으로 되돌아가려 한다)
   useEffect(() => selectActivity(null), []);
   return (
@@ -219,13 +219,17 @@ export function ProgramPage({
       <article>
         <EntityHead
           cover={program.cover?.url}
-          color={program.brandColor ?? organization.brandColor ?? undefined}
-          logo={program.logo?.url ?? organization.logoUrl ?? undefined}
-          initial={organization.initial}
+          color={program.brandColor ?? host?.brandColor ?? undefined}
+          logo={program.logo?.url ?? host?.logoUrl ?? undefined}
+          initial={host?.initial ?? program.name.slice(0, 1)}
           title={program.name}
           action={follow}
         >
-          <OrganizationLine organization={organization} />
+          {organization ? (
+            <OrganizationLine organization={organization} />
+          ) : (
+            host && <OpenerLine name={host.name} handle={host.handle} />
+          )}
           <KindText kind={program.kind} className="mt-1 text-caption" />
           {program.tags.length > 0 && (
             <ul aria-label="분야" className="mt-3 flex flex-wrap gap-1.5">
