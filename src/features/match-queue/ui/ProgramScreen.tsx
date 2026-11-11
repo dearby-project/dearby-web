@@ -6,13 +6,7 @@ import {
   RowList,
   type Activity,
 } from '@dearby/design-system';
-import {
-  ACTIVITIES,
-  MY_ACTIVITIES,
-  NOW,
-  programDetailOf,
-  type QueueProgram,
-} from '@/entities/activity';
+import { NOW, programDetailOf, type QueueProgram } from '@/entities/activity';
 
 /**
  * 대기열 카드의 프로그램 화면(시안 ㉒-F의 오른쪽 칸, 폰은 카드를 눌러 연다): 디자인 시스템 ProgramDetail을 다시 조립한다.
@@ -27,7 +21,7 @@ export function ProgramScreen({
   program: QueueProgram;
   onSelectActivity: (row: Activity) => void;
 }) {
-  const detail = programDetailOf(program, ACTIVITIES, MY_ACTIVITIES, NOW);
+  const detail = programDetailOf(program, NOW);
   return (
     <ProgramDetail p={detail}>
       <div>

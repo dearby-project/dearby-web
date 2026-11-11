@@ -1,14 +1,22 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { ActivityDetail, Button, PaneFooter } from '@dearby/design-system';
 import {
+  Button,
+  Empty,
+  EmptyHeader,
+  EmptyTitle,
+  PaneFooter,
+} from '@dearby/design-system';
+import {
+  ActivityDetailSkeleton,
+  ActivityDetailView,
   ApplyButton,
-  detailOf,
-  NOW,
-  type HomeActivity,
-  type MyActivity,
+  joinsInApp,
+  isActivityMissing,
+  useActivity,
 } from '@/entities/activity';
+import { LoadError, LoadingRegion } from '@/shared/ui';
 
 // 들어오고 나가는 움직임(globals.css). 동작 줄이기면 크로스페이드
 const MOTION = {
@@ -28,26 +36,26 @@ const MOTION = {
  * 같은 목록의 다른 행을 누르면 내용만 바뀐다(초점은 그 행에 남는다).
  * 내용(커버)은 머리 바로 아래에서 시작한다.
  * 고정 CTA는 칸 바닥이다(시안 ⑮-a · ⑮-b). 상세가 떠 있는 동안 탭 막대는 반대편 칸으로 옮겨 가 CTA를 가리지 않는다(셸의 dock).
+ * 활동은 패널이 스스로 받는다(목록이 새로 받아져 그 행이 빠져도 열린 상세는 남는다). 받는 동안은 스켈레톤, 없는 활동이면 안내, 실패하면 다시 시도.
  * closing이면 나가는 움직임을 재생하고 끝나면 onClosed를 부른다
  */
 export function DetailPane({
   side,
-  activity,
-  mine,
+  id,
   closing,
   onClose,
   onClosed,
 }: {
   side: 'left' | 'right';
-  activity: HomeActivity;
-  mine?: MyActivity;
+  id: string;
   closing: boolean;
   onClose: () => void;
   onClosed: () => void;
 }) {
+  const { data: activity, error, refetch } = useActivity(id);
   return (
     <section
-      aria-label={`${activity.title} 상세`}
+      aria-label={activity ? `${activity.name} 상세` : '활동 상세'}
       className={`absolute inset-0 z-10 hidden bg-background md:block ${MOTION[side][closing ? 'out' : 'in']}`}
       onAnimationEnd={(event) => {
         if (closing && event.target === event.currentTarget) onClosed();
@@ -56,20 +64,39 @@ export function DetailPane({
         if (event.key === 'Escape' && !event.defaultPrevented) onClose();
       }}
     >
-      {/* 다른 활동으로 바뀌면 스크롤 칸을 새로 그려 맨 위에서 시작하고 내용은 크로스페이드로 바뀐다. 스크롤바 트랙은 바닥 CTA 자리(100)를 비운다(#91) */}
+      {/* 다른 활동으로 바뀌면 스크롤 칸을 새로 그려 맨 위에서 시작하고, 받는 동안 스켈레톤을 그린 뒤 내용이 페이드인한다. 스크롤바 트랙은 바닥 CTA 자리(100)를 비운다(#91) */}
       <div
-        key={activity.id}
+        key={id}
         className="h-full overflow-y-auto px-3 [&::-webkit-scrollbar-track]:mb-25"
       >
-        <div className="animate-in fade-in-0 duration-300">
-          <ActivityDetail d={detailOf(activity, mine, NOW)} />
+        <LoadingRegion loading={!activity && !error}>
+          {activity ? (
+            <div className="animate-in fade-in-0 duration-300">
+              <ActivityDetailView activity={activity} />
+            </div>
+          ) : isActivityMissing(error) ? (
+            <Empty>
+              <EmptyHeader>
+                <EmptyTitle>활동을 찾을 수 없어요</EmptyTitle>
+              </EmptyHeader>
+            </Empty>
+          ) : error ? (
+            <LoadError
+              message="활동을 불러오지 못했어요"
+              onRetry={() => void refetch()}
+            />
+          ) : (
+            <ActivityDetailSkeleton />
+          )}
+        </LoadingRegion>
+      </div>
+      {activity && !joinsInApp(activity) && (
+        <div className="absolute inset-x-3 bottom-0">
+          <PaneFooter>
+            <ApplyButton activity={activity} />
+          </PaneFooter>
         </div>
-      </div>
-      <div className="absolute inset-x-3 bottom-0">
-        <PaneFooter>
-          <ApplyButton url={activity.applyUrl} />
-        </PaneFooter>
-      </div>
+      )}
     </section>
   );
 }

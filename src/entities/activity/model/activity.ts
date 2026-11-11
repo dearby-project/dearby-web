@@ -1,0 +1,110 @@
+import type { Program } from '@/entities/program';
+
+// 서버 활동 응답(docs/api/activity.md). 날짜와 시각은 모두 서울(Asia/Seoul)의 달력 날짜와 벽시계 시각이다
+
+/** 날짜 `yyyy-MM-dd`와 시각 `HH:mm`. 시각을 모르면 null(서버는 모르는 시각을 채우지 않는다) */
+export type Moment = { date: string; time: string | null };
+
+/** 범위. 모르는 쪽은 null이고 응답에는 두 칸이 늘 있다 */
+export type MomentRange = { from: Moment | null; to: Moment | null };
+
+export type Place = {
+  name: string | null;
+  address: string | null;
+  /** 목록 행의 장소 줄("서울 관악구", "온라인") */
+  short: string | null;
+  lat: number | null;
+  lng: number | null;
+};
+
+export type StatusOption = {
+  id: string;
+  kind: 'PASSED' | 'FAILED' | 'OTHER';
+  label: string;
+};
+
+/** 일정. `from`과 `dateLabel`은 하나만 있다. 화면은 `phase`로 묶고 서버가 준 순서대로 그린다 */
+export type Schedule = {
+  id: string;
+  phase: 'SELECTION' | 'ACTIVITY';
+  title: string;
+  from: Moment | null;
+  to: Moment | null;
+  dateLabel: string | null;
+  statusOptions: StatusOption[];
+};
+
+/** 항목 일정: 기본 일정과 같은 칸에 대신하는 기본 일정이 더해진다 */
+export type TrackSchedule = Schedule & {
+  replaces: number | null;
+  replacesScheduleId: string | null;
+};
+
+/** 항목이 덮어쓰는 칸. null이면 기본값을 따른다 */
+export type TrackOverrides = {
+  place: Place | null;
+  eligibility: string[] | null;
+  fee: string | null;
+  benefits: string[] | null;
+  period: MomentRange | null;
+  schedules: TrackSchedule[];
+};
+
+export type TrackIcon =
+  'FORK' | 'LAYERS' | 'BRIEFCASE' | 'PIN' | 'SCHOOL' | 'BOOK';
+
+type TrackGroupBase = {
+  id: string;
+  label: 'TRACK' | 'FIELD' | 'JOB_FAMILY' | 'REGION' | 'CUSTOM';
+  /** 화면에 그대로 쓰는 이름("캠퍼스", "트랙") */
+  name: string;
+  icon: TrackIcon | null;
+};
+
+/** 상세의 구분 묶음 */
+export type TrackGroup = TrackGroupBase & {
+  tracks: { id: string; name: string; overrides: TrackOverrides }[];
+};
+
+/** 목록의 구분 묶음: 항목은 이름과 덮어쓴 장소뿐이다 */
+export type TrackGroupSummary = TrackGroupBase & {
+  tracks: { id: string; name: string; place: Place | null }[];
+};
+
+/** 모집 상태. 서버가 모집 기간과 응답을 만든 시각으로 정한다 */
+export type RecruitmentStatus = 'OPEN' | 'UPCOMING' | 'CLOSED';
+
+type ActivityBase = {
+  id: string;
+  programId: string;
+  name: string;
+  recruitment: MomentRange;
+  period: MomentRange;
+  place: Place | null;
+  recruitmentStatus: RecruitmentStatus;
+  program: Program;
+};
+
+/** 활동 한 건(GET /v1/activities/{id}) */
+export type ActivityRecord = ActivityBase & {
+  applyUrl: string | null;
+  officialUrl: string | null;
+  eligibility: string[];
+  fee: string | null;
+  benefits: string[];
+  schedules: Schedule[];
+  trackGroups: TrackGroup[];
+  /** 참여 방식(docs/api/activity.md "참여 방식"). 모르는 값은 EXTERNAL처럼 다룬다 */
+  joinMode: 'EXTERNAL' | 'INSTANT' | 'APPROVAL';
+  capacity: number | null;
+  minParticipants: number | null;
+  /** 개설자가 닫은 시각(UTC ISO). 닫으면 모집 상태가 CLOSED다 */
+  closedAt: string | null;
+};
+
+/** 공개 목록의 항목(GET /v1/activities): 행에 보이는 만큼만 */
+export type ActivitySummary = ActivityBase & {
+  trackGroups: TrackGroupSummary[];
+};
+
+export type ActivityListPage = { items: ActivitySummary[]; totalCount: number };

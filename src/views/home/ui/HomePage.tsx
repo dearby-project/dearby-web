@@ -2,16 +2,12 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
 import { Wordmark, type Activity } from '@dearby/design-system';
 import {
-  ACTIVITIES,
-  MY_ACTIVITIES,
-  NOW,
-  openActivities,
+  prefetchActivity,
   QUEUE_PROGRAMS,
   selectActivity,
-  sortMyActivities,
-  upcomingActivities,
   useActivitySelection,
   type ActivitySelection,
 } from '@/entities/activity';
@@ -28,42 +24,35 @@ import { startNavigation, useMediaQuery, WIDE_QUERY } from '@/shared/lib';
 import { AppShell } from '@/widgets/app-shell';
 import { DetailClose, DetailPane } from './DetailPane';
 import { QueueEntry } from './QueueEntry';
-import { FeedSection, MyActivities, SeeAll } from './sections';
+import { FeedSection, SeeAll } from './sections';
 
 // 대기열 카드의 커버 더미: 커버가 있는 프로그램 앞에서부터 세 장
 const QUEUE_COVERS = QUEUE_PROGRAMS.flatMap((p) =>
   p.cover ? [p.cover] : [],
 ).slice(0, 3);
 
-const byId = (id: string) => ACTIVITIES.find((a) => a.id === id);
+// 개설 시작 화면(시안 ㉙-b, #122)
+const OPEN_HREF = '/open';
 
 /**
  * 홈(#83, 흐름은 docs/flows/home.md). 좁은 화면은 시안 틀 ①의 한 열:
- * 맞춤 대기열 카드 → 내 활동 → 지원할 수 있는 활동 → 모집 예정인 활동(없으면 숨김) → 발견에서 모두 보기.
- * 넓은 화면(md, 768 이상. 시안 ⑮ · ⑱과 같은 규칙)은 두 칸이다: 왼쪽 = 대기열 카드 + 내 활동, 오른쪽 = 모집 목록 둘과 모두 보기.
+ * 맞춤 대기열 카드 → 내 활동(서버가 생기면, #104) → 지원할 수 있는 활동 → 모집 예정인 활동(없으면 숨김) → 발견에서 모두 보기.
+ * 넓은 화면(md, 768 이상. 시안 ⑮ · ⑱과 같은 규칙)은 두 칸이다: 왼쪽 = 대기열 카드(+ 내 활동), 오른쪽 = 모집 목록 둘과 모두 보기.
  * 칸은 이등분 · 열 사이 48 · 구분선 없이 따로 스크롤한다. 같은 DOM을 CSS로만 나눠, 서버가 그린 것과 브라우저가 그린 것이 폭에 따라 달라지지 않는다.
  * 행을 누르면 넓은 화면은 반대쪽 칸에 상세(DetailPane), 좁은 화면은 상세 화면(/activities/{id})으로 간다.
  * 넓은 화면의 상세는 머리 줄의 닫기 버튼이나 골랐던 행을 다시 눌러 닫는다(#92).
- * 로그인하지 않았거나 내 활동이 없으면 틀 ②(대기열 카드는 로그인 안내, "담은 활동이 없어요")이고 넓은 화면에서는 왼쪽 칸에 온다.
- * 데이터는 예시(entities/activity의 sample)이고 정렬은 그 날짜로 계산한다
+ * 로그인하지 않으면 틀 ②(대기열 카드는 로그인 안내)이고 넓은 화면에서는 왼쪽 칸에 온다.
+ * 모집 목록 둘은 서버의 공개 목록(GET /v1/activities)이라 로그인과 상관없이 병렬로 받고, 대기열 카드는 아직 예시 데이터다
  */
 export function HomePage() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const status = useSession((state) => state.status);
   const wide = useMediaQuery(WIDE_QUERY);
   const selection = useActivitySelection((state) => state.selection);
   const seen = useMatchQueue((state) => state.seen);
   const [closing, setClosing] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
-
-  const mine = status === 'signedIn' ? sortMyActivities(MY_ACTIVITIES) : [];
-  const myItems = mine.flatMap((m) => {
-    const activity = byId(m.activityId);
-    return activity ? [{ activity, mine: m }] : [];
-  });
-  const open = openActivities(ACTIVITIES, NOW);
-  const upcoming = upcomingActivities(ACTIVITIES, NOW);
-  const selected = selection ? byId(selection.id) : undefined;
 
   // 좁은 화면에 고른 활동이 남아 있으면(상세 화면에서 뒤로 온 것) 지운다. 넓은 화면은 그 행이 보이게만 한다
   useEffect(() => {
@@ -116,24 +105,30 @@ export function HomePage() {
       return close();
     setClosing(false);
     selectActivity({ id: row.id, from });
+    prefetchActivity(queryClient, row.id);
     if (wideNow) return;
     const href = `/activities/${row.id}`;
     startNavigation(href);
     router.push(href);
   };
+  // 빈 목록의 "활동 열기": 개설 시작(#122)으로. 로그인하지 않았으면 로그인한 뒤 그리로 간다(로그인 상태를 되찾는 중이면 기다린다)
+  const openActivity = () => {
+    if (status === 'loading') return;
+    if (status === 'signedOut') return openLogin(OPEN_HREF);
+    startNavigation(OPEN_HREF);
+    router.push(OPEN_HREF);
+  };
   // 상세가 뜨는 칸: 누른 행의 반대쪽
-  const detailSide =
-    selected && selection
-      ? selection.from === 'mine'
-        ? 'right'
-        : 'left'
-      : null;
+  const detailSide = selection
+    ? selection.from === 'mine'
+      ? 'right'
+      : 'left'
+    : null;
   const detail = (side: 'left' | 'right') =>
-    selected && detailSide === side ? (
+    selection && detailSide === side ? (
       <DetailPane
         side={side}
-        activity={selected}
-        mine={mine.find((m) => m.activityId === selected.id)}
+        id={selection.id}
         closing={closing}
         onClose={close}
         onClosed={closed}
@@ -181,12 +176,7 @@ export function HomePage() {
               onLogin={() => openLogin()}
             />
           </div>
-          <MyActivities
-            items={myItems}
-            loading={status === 'loading'}
-            selectedId={selection?.from === 'mine' ? selection.id : undefined}
-            onSelect={(row) => select('mine', row)}
-          />
+          {/* 내 활동(MyActivities)은 서버가 생기면 여기에 붙인다(#104) */}
         </Pane>
         <Pane detail={detail('right')}>
           <div className="mt-4 md:mt-0">
@@ -194,19 +184,16 @@ export function HomePage() {
               id="home-open"
               title="지원할 수 있는 활동"
               sub="마감이 가까운 순"
-              activities={open}
-              at={(a) => a.recruit!.to!}
-              mine={mine}
+              status="OPEN"
               selectedId={selection?.from === 'feed' ? selection.id : undefined}
               onSelect={(row) => select('feed', row)}
+              onOpen={openActivity}
             />
             <FeedSection
               id="home-upcoming"
               title="모집 예정인 활동"
               sub="시작이 가까운 순"
-              activities={upcoming}
-              at={(a) => a.recruit!.from!}
-              mine={mine}
+              status="UPCOMING"
               selectedId={selection?.from === 'feed' ? selection.id : undefined}
               onSelect={(row) => select('feed', row)}
             />

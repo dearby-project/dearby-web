@@ -1,0 +1,173 @@
+import type { ActivityDetailData } from '@dearby/design-system';
+import { hostOf } from '@/entities/program';
+import type {
+  ActivityRecord,
+  MomentRange,
+  Place,
+  Schedule,
+} from '../model/activity';
+import {
+  chooseText,
+  groupsAdding,
+  groupsChanging,
+  groupsReplacing,
+} from './choices';
+import { dateOf, ddayAt, minuteAt, timeOf } from './moment';
+
+/** 일정 카드의 한 줄. id는 목록의 key다(같은 제목이 겹칠 수 있다) */
+export type ScheduleRow = {
+  id: string;
+  title: string;
+  when: string;
+  dday?: string;
+};
+export type ScheduleGroup = { title: string; items: ScheduleRow[] };
+
+/** 목록 행과 상세 머리의 장소 한 줄: 짧은 꼴, 없으면 이름, 없으면 주소 */
+export const placeLine = (place: Place | null) =>
+  place?.short ?? place?.name ?? place?.address ?? undefined;
+
+/** 모집 줄: "11월 9일 (월) 17:00 마감" · "… 시작" · "… ~ …" */
+function recruitText({ from, to }: MomentRange, nowMin: number) {
+  if (from && to)
+    return `${dateOf(from, nowMin)} ~ ${dateOf(to, nowMin)} ${timeOf(to, 'end')}`;
+  if (to) return `${dateOf(to, nowMin)} ${timeOf(to, 'end')} 마감`;
+  if (from) return `${dateOf(from, nowMin)} ${timeOf(from, 'start')} 시작`;
+  return undefined;
+}
+
+/** 활동 기간 줄. 한쪽만 알면 "시작" · "종료"를 붙인다 */
+function periodText({ from, to }: MomentRange, nowMin: number) {
+  if (from && to) return `${dateOf(from, nowMin)} ~ ${dateOf(to, nowMin)}`;
+  if (from) return `${dateOf(from, nowMin)} 시작`;
+  if (to) return `${dateOf(to, nowMin)} 종료`;
+  return undefined;
+}
+
+/** 모집 D-day: 모집 중이면 마감까지, 모집 예정이면 시작까지. 이미 지났으면 없다 */
+function recruitDday(
+  { recruitmentStatus, recruitment }: ActivityRecord,
+  nowMin: number,
+) {
+  if (recruitmentStatus === 'OPEN' && recruitment.to)
+    return ddayAt(minuteAt(recruitment.to, 'end'), nowMin);
+  if (recruitmentStatus === 'UPCOMING' && recruitment.from)
+    return ddayAt(minuteAt(recruitment.from, 'start'), nowMin);
+  return undefined;
+}
+
+/** 일정 한 줄의 날짜 글: 글자 날짜는 그대로, 하루 안의 시간 범위는 "14:00 ~ 16:00" */
+function whenOf(schedule: Schedule, nowMin: number) {
+  const { from, to, dateLabel } = schedule;
+  if (dateLabel) return dateLabel;
+  if (!from) return '';
+  const start = `${dateOf(from, nowMin)}${from.time ? ` ${from.time}` : ''}`;
+  if (!to) return start;
+  if (to.date === from.date) return to.time ? `${start} ~ ${to.time}` : start;
+  return `${start} ~ ${dateOf(to, nowMin)}${to.time ? ` ${to.time}` : ''}`;
+}
+
+/**
+ * 일정 카드의 묶음: 선발 과정(모집 한 줄 + 선발 일정) · 활동 일정. 순서는 서버가 준 대로다.
+ * 항목이 대신하는 기본 일정은 날짜 대신 어떤 묶음을 골라야 보이는지 안내하고(표시 규칙),
+ * 더하는 일정을 가진 항목이 있으면 카드 아래에 어떤 묶음을 골라야 보이는지 안내한다(기본 일정이 없으면 모집 줄만 남는다, 시안 ③-h)
+ */
+export function scheduleGroupsOf(
+  activity: ActivityRecord,
+  nowMin: number,
+): { groups: ScheduleGroup[]; note?: string } {
+  const { recruitment, schedules } = activity;
+  const row = (schedule: Schedule): ScheduleRow => {
+    const replacing = groupsReplacing(activity, schedule.id);
+    return {
+      id: schedule.id,
+      title: schedule.title,
+      when: replacing.length
+        ? chooseText(replacing, '볼 수 있는 일정이에요')
+        : whenOf(schedule, nowMin),
+    };
+  };
+  const recruit = recruitText(recruitment, nowMin);
+  const selection: ScheduleRow[] = [
+    ...(recruit
+      ? [
+          {
+            id: 'recruitment',
+            title:
+              recruitment.from && recruitment.to
+                ? '모집'
+                : recruitment.to
+                  ? '모집 마감'
+                  : '모집 시작',
+            when: recruit,
+            dday: recruitDday(activity, nowMin),
+          },
+        ]
+      : []),
+    ...schedules.filter((s) => s.phase === 'SELECTION').map(row),
+  ];
+  const doing = schedules.filter((s) => s.phase === 'ACTIVITY').map(row);
+  const adding = groupsAdding(activity);
+  return {
+    groups: [
+      { title: '선발 과정', items: selection },
+      { title: '활동 일정', items: doing },
+    ].filter((group) => group.items.length > 0),
+    // 고르지 않은 묶음은 더하는 일정을 늘 바꾼다: 기본 일정이 없으면 일정을 볼 수 있다는, 있으면 더 있다는 안내
+    note:
+      adding.length > 0
+        ? chooseText(
+            adding,
+            schedules.length === 0
+              ? '일정을 볼 수 있어요'
+              : '더 볼 수 있는 일정이 있어요',
+          )
+        : undefined,
+  };
+}
+
+/** 디자인 시스템 ActivityDetail의 머리 · 메타에 넘기는 모양. 구분이 바꾸는 칸은 값 대신 안내를 쓴다 */
+/** 앱에서 참여하는 활동(INSTANT · APPROVAL)인지. 그런 활동은 바깥 신청 버튼이 없다(참여 흐름은 #126) */
+export function joinsInApp({ joinMode }: ActivityRecord) {
+  return joinMode === 'INSTANT' || joinMode === 'APPROVAL';
+}
+
+export function detailOf(
+  activity: ActivityRecord,
+  nowMin: number,
+): ActivityDetailData {
+  const { program, recruitment, period, place } = activity;
+  const placePending = groupsChanging(activity, 'place');
+  const periodPending = groupsChanging(activity, 'period');
+  const recruit = recruitText(recruitment, nowMin);
+  const periodValue = periodPending.length
+    ? chooseText(periodPending)
+    : periodText(period, nowMin);
+  const placeValue = placePending.length
+    ? chooseText(placePending)
+    : placeLine(place);
+  return {
+    // 디자인 시스템 종류 목록에 없는 종류는 화면에서 KindText로 따로 그린다
+    kind: program.kind as ActivityDetailData['kind'],
+    host: hostOf(program),
+    title: activity.name,
+    cover: program.cover?.url,
+    dday: recruitDday(activity, nowMin),
+    state:
+      activity.recruitmentStatus === 'OPEN'
+        ? '모집 중'
+        : activity.recruitmentStatus === 'UPCOMING'
+          ? '모집 예정'
+          : undefined,
+    metas: [
+      ...(recruit ? [{ label: '모집', value: recruit }] : []),
+      ...(periodValue
+        ? [{ icon: 'clock' as const, label: '활동', value: periodValue }]
+        : []),
+      ...(placeValue
+        ? [{ icon: 'place' as const, label: '장소', value: placeValue }]
+        : []),
+    ],
+    schedule: [],
+  };
+}

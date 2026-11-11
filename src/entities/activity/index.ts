@@ -1,23 +1,33 @@
 export {
-  ACTIVITIES,
-  MY_ACTIVITIES,
-  NOW,
-  QUEUE_PROGRAMS,
-  QUEUE_SEEN,
-} from './api/sample';
+  flattenActivities,
+  isActivityMissing,
+  isPublicActivityQuery,
+  prefetchActivity,
+  useActivity,
+  useActivityList,
+} from './api/activity';
+export { NOW, QUEUE_PROGRAMS, QUEUE_SEEN } from './api/sample';
 export { dayOf, ddayOf } from './lib/date';
-export {
-  groupByDay,
-  openActivities,
-  sortMyActivities,
-  upcomingActivities,
-} from './lib/feed';
-export { detailOf, feedRow, myRow, programDetailOf } from './lib/view';
+export { joinsInApp, placeLine } from './lib/detail';
+export { dayKeyAt, dateOf, minuteAt, nowMinute, timeOf } from './lib/moment';
+export { programDetailOf } from './lib/queue';
+export type {
+  ActivityListPage,
+  ActivityRecord,
+  ActivitySummary,
+  Moment,
+  MomentRange,
+  Place,
+  RecruitmentStatus,
+  TrackGroupSummary,
+} from './model/activity';
+export type { QueueProgram } from './model/queue';
 export {
   selectActivity,
   useActivitySelection,
   type ActivitySelection,
 } from './model/selection';
-export type { HomeActivity, MyActivity, QueueProgram } from './model/types';
+export { ActivityDetailView } from './ui/ActivityDetailView';
 export { ApplyButton } from './ui/ApplyButton';
-export { FeedRow } from './ui/FeedRow';
+export { ActivityDetailSkeleton } from './ui/skeletons';
+export { FeedRow, type RowBundle } from './ui/FeedRow';

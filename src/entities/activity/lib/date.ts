@@ -1,4 +1,5 @@
-// 날짜 · 시각 표기(시안 날짜 규칙). 서버가 주는 시각(ISO)을 한국 시각으로 읽는다:
+// 시간대가 붙은 ISO 시각의 날짜 · 시각 표기. 맞춤 대기열의 예시 데이터가 쓴다(홈과 활동 상세는 서버의 날짜 · 시각이라 moment.ts).
+// 시안 날짜 규칙에 맞춰 한국 시각으로 읽는다:
 // 기기 시간대와 상관없이 같은 글자가 나와 서버가 그린 것과 브라우저가 그린 것이 어긋나지 않는다.
 const KST_OFFSET = 9 * 60 * 60 * 1000;
 const DAY = 24 * 60 * 60 * 1000;
@@ -9,7 +10,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 const kst = (iso: string) => new Date(new Date(iso).getTime() + KST_OFFSET);
 
 /** 한국 날짜 키 'YYYY-MM-DD'(같은 날 묶기 · 정렬) */
-export function dayKeyOf(iso: string) {
+function dayKeyOf(iso: string) {
   return kst(iso).toISOString().slice(0, 10);
 }
 
