@@ -18,6 +18,7 @@ export function ChangeActions({
   onRevert,
   remove,
   autoFocusRemove = false,
+  submitLabel = '적용하기',
 }: {
   changed: boolean;
   pending: boolean;
@@ -27,6 +28,8 @@ export function ChangeActions({
   remove?: { label: string; onClick: () => void };
   /** 그려질 때 휴지통에 초점을 준다(되돌리기로 폼을 새로 그린 뒤) */
   autoFocusRemove?: boolean;
+  /** 제출 버튼의 글자(기본 "적용하기") */
+  submitLabel?: string;
 }) {
   const trashRef = useRef<HTMLButtonElement>(null);
   if (!changed && !remove) return null;
@@ -66,7 +69,7 @@ export function ChangeActions({
             className="flex-1"
             disabled={invalid || pending}
           >
-            적용하기
+            {submitLabel}
           </Button>
         </>
       )}

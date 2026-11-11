@@ -15,6 +15,7 @@
   "dependencies": {
     "@dearby/design-system": "github:fixabley/dearby-design-system#cc43e9c1467c7747e3a1015991e030a7d692e75b",
     "@tanstack/react-query": "5.107.1",
+    "firebase": "12.19.0",
     "next": "^16.4.5",
     "react": "19.2.8",
     "react-dom": "19.2.8",
