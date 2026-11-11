@@ -1,5 +1,3 @@
-'use client';
-
 import { useState, type FormEvent } from 'react';
 import { firebaseErrorCode, useNow, type FirebaseSession } from '@/shared/lib';
 import {

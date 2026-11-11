@@ -1,5 +1,3 @@
-'use client';
-
 import { useEffect, useRef } from 'react';
 import { Button, Text } from '@dearby/design-system';
 import type { PendingEmail } from '@/entities/profile';

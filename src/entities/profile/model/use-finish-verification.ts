@@ -1,5 +1,3 @@
-'use client';
-
 import type { FirebaseSession } from '@/shared/lib';
 import { useSubmitVerification } from '../api/contact-verification';
 import {

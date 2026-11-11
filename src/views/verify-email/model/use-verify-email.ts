@@ -1,5 +1,3 @@
-'use client';
-
 import {
   useEffect,
   useEffectEvent,
@@ -95,17 +93,17 @@ export function useVerifyEmail(): Phase & {
     history.replaceState(null, '', location.pathname);
   }, [link]);
 
-  const submit = async (session: FirebaseSession) => {
+  const submit = async (session: FirebaseSession, address: string) => {
     try {
       const updated = await finish(session);
       clearPendingEmail();
       const email = updated.contacts.find((c) => c.type === 'email')?.value;
-      setStage({ kind: 'done', email: email ?? session.email ?? '' });
+      setStage({ kind: 'done', email: email ?? session.email ?? address });
     } catch (error) {
       // 앞서 서버가 받았는데 응답을 잃고 다시 보냈다면 이미 인증된 것이다
       if (isAlreadyVerified(error, 'email')) {
         clearPendingEmail();
-        return setStage({ kind: 'done', email: session.email ?? '' });
+        return setStage({ kind: 'done', email: session.email ?? address });
       }
       setStage({
         kind: 'failed',
@@ -113,7 +111,7 @@ export function useVerifyEmail(): Phase & {
         retry: isRetriableSubmit(error)
           ? () => {
               setStage({ kind: 'working' });
-              void submit(session);
+              void submit(session, address);
             }
           : undefined,
       });
@@ -156,7 +154,7 @@ export function useVerifyEmail(): Phase & {
       });
     }
     clearLink();
-    await submit(session);
+    await submit(session, email);
   };
   const runEvent = useEffectEvent(run);
 
@@ -196,9 +194,7 @@ export function useVerifyEmail(): Phase & {
   else
     phase = {
       kind: 'ask',
-      message: pending
-        ? '다른 계정으로 보낸 링크일 수 있어요. 메일을 받은 주소를 입력해 주세요'
-        : null,
+      message: pending ? '다른 계정으로 보낸 링크일 수 있어요' : null,
     };
   return { ...phase, submitAddress };
 }
