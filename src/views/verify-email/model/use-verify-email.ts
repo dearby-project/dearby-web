@@ -20,6 +20,7 @@ import {
 import { useSession } from '@/entities/session';
 import { openLogin } from '@/features/auth';
 import {
+  firebaseConfigured,
   isEmailLink,
   signInWithLink,
   type FirebaseSession,
@@ -180,6 +181,8 @@ export function useVerifyEmail(): Phase & {
   if (!ready || status === 'loading') phase = { kind: 'checking' };
   else if (stage?.kind === 'done' || stage?.kind === 'failed') phase = stage;
   else if (link === null) phase = { kind: 'invalid' };
+  else if (!firebaseConfigured())
+    phase = { kind: 'failed', message: '지금은 이메일을 인증할 수 없어요' };
   else if (loginNeeded) phase = { kind: 'login' };
   else if (stage !== null) phase = stage;
   else if (profile.isPending) phase = { kind: 'checking' };

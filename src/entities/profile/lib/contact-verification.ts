@@ -7,7 +7,10 @@ import { FirebaseDisabled, firebaseErrorCode } from '@/shared/lib';
 export type VerifyKind = 'email' | 'phone';
 
 const NOUN: Record<VerifyKind, string> = { email: '이메일', phone: '전화번호' };
-export const verifyNoun = (kind: VerifyKind) => NOUN[kind];
+
+/** "지금은 이메일을 바꿀 수 없어요": 인증 서비스를 쓸 수 없어(설정 없음 · 서버가 꺼 둠) 바꾸기를 막는다 */
+export const cannotChange = (kind: VerifyKind) =>
+  `지금은 ${kind === 'email' ? '이메일을' : '전화번호를'} 바꿀 수 없어요`;
 
 const PREFIX: Record<VerifyKind, string> = { email: 'EMAIL', phone: 'PHONE' };
 
@@ -96,8 +99,7 @@ export const isWrongLinkEmail = (error: unknown) =>
  */
 export function verifyErrorMessage(kind: VerifyKind, error: unknown) {
   const noun = NOUN[kind];
-  if (error instanceof FirebaseDisabled)
-    return `지금은 ${noun}를 바꿀 수 없어요`;
+  if (error instanceof FirebaseDisabled) return cannotChange(kind);
   const code = firebaseErrorCode(error);
   if (code) {
     if (isLinkGone(error))
@@ -112,14 +114,17 @@ export function verifyErrorMessage(kind: VerifyKind, error: unknown) {
       return `인증을 확인하지 못했어요. ${noun} 인증을 처음부터 다시 해 주세요`;
     if (error.code === 'PHONE_NUMBER_NOT_SUPPORTED')
       return '한국 휴대폰 번호만 인증할 수 있어요';
-    if (isAlreadyVerified(error, kind)) return `이미 인증한 ${noun}예요`;
+    if (isAlreadyVerified(error, kind))
+      return kind === 'email'
+        ? '이미 인증한 이메일이에요'
+        : '이미 인증한 전화번호예요';
     const wait = retryAfterSeconds(error);
     if (wait !== undefined)
       return `오늘은 더 인증할 수 없어요. ${waitLabel(wait)} 뒤에 다시 해 주세요`;
     if (error.code === 'PROFILE_NOT_FOUND')
       return '프로필을 먼저 만들어 주세요';
     if (serverCode(error, kind, 'VERIFICATION_DISABLED'))
-      return `지금은 ${noun}를 바꿀 수 없어요`;
+      return cannotChange(kind);
     if (error.status === 502)
       return '인증 서버가 잠시 응답하지 않아요. 잠시 뒤 다시 시도해 주세요';
     if (error.status === 400 && error.detail) return error.detail;

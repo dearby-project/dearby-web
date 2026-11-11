@@ -2,11 +2,11 @@ import { useState, type FormEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { toast } from '@dearby/design-system';
 import {
+  cannotChange,
   isChangeConflict,
   usernameFromUrl,
   useUpdateProfile,
   verifyErrorMessage,
-  verifyNoun,
   type MyProfile,
   type ProfilePatch,
 } from '@/entities/profile';
@@ -65,7 +65,6 @@ export function useEntryForm({
   const verifying =
     verify !== undefined && verify.rule.differs(entry.value, saved.value);
   const blocked = verifying && !firebaseConfigured();
-  const noun = verify ? verifyNoun(verify.rule.kind) : '';
 
   const setValue = (value: string) => {
     setInvalid(null);
@@ -138,7 +137,7 @@ export function useEntryForm({
     verifyError: !verifying
       ? null
       : blocked
-        ? `지금은 ${noun}를 바꿀 수 없어요`
+        ? cannotChange(verify.rule.kind)
         : (invalid ??
           (start.error
             ? verifyErrorMessage(verify.rule.kind, start.error)

@@ -17,6 +17,7 @@ export {
   INSTAGRAM_PREFIX,
 } from './lib/contact';
 export {
+  cannotChange,
   isAlreadyVerified,
   isChangeConflict,
   isLinkGone,
@@ -24,7 +25,6 @@ export {
   isWrongLinkEmail,
   retryAfterSeconds,
   verifyErrorMessage,
-  verifyNoun,
   waitLabel,
   type VerifyKind,
 } from './lib/contact-verification';
