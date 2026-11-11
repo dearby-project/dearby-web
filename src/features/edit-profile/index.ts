@@ -7,5 +7,7 @@ export {
   startDiscordConnect,
   type ConnectResult,
 } from './model/connect';
-export { EditProfileForm, EditProfileFormSkeleton } from './ui/EditProfileForm';
+export { EditProfileForm } from './ui/EditProfileForm';
+export { EditProfileFormSkeleton } from './ui/EditProfileFormSkeleton';
 export { HandleSheet } from './ui/HandleSheet';
+export { PhotoField } from './ui/PhotoField';

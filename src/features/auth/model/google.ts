@@ -2,8 +2,8 @@ import { useEffect, useEffectEvent } from 'react';
 import { create } from 'zustand';
 import { useSession } from '@/entities/session';
 import { apiPost } from '@/shared/api';
+import { loadGoogleAccounts, type GoogleId } from '@/shared/lib';
 import { GOOGLE_CLIENT_ID } from '../config';
-import { loadGoogleId, type GoogleId } from '../lib/gis';
 import { useLoginModal } from './login-modal';
 import { signInWithCredential } from './sign-in';
 
@@ -42,10 +42,10 @@ let preparing: Promise<void> | null = null;
 /** 서버에서 nonce를 받아 GIS를 initialize한다. 하는 중이면 그것을 기다린다. 받은 증표는 버튼·One Tap 모두 같은 길로 로그인(연결 중이면 연결)한다. */
 function prepare(): Promise<void> {
   preparing ??= Promise.all([
-    loadGoogleId(),
+    loadGoogleAccounts(),
     apiPost<{ nonce: string }>('/v1/auth/google/nonce'),
   ])
-    .then(([id, { nonce }]) => {
+    .then(([{ id }, { nonce }]) => {
       const ready = { id, nonce };
       id.initialize({
         client_id: GOOGLE_CLIENT_ID,

@@ -1,6 +1,7 @@
 export {
   isProfileMissing,
   useChangeGitHub,
+  useConnectGitHub,
   useCreateProfile,
   useHandleCheck,
   useMyProfile,
@@ -9,15 +10,25 @@ export {
 } from './api/my-profile';
 export { getPublicProfile } from './api/public-profile';
 export {
+  CONTACT_ICONS,
   contactLabel,
   ENTERED_CONTACTS,
   INSTAGRAM_PREFIX,
 } from './lib/contact';
+export { GITHUB_OAUTH } from './lib/github';
 export { isHandleFormat } from './lib/handle';
 export {
   ENTERED_SOCIAL_LINKS,
+  kindGroupLabel,
+  linkLabel,
+  socialKindIcon,
+  socialKindLabel,
+  socialKindPrefix,
+  socialKindsIn,
   socialLinkLabel,
   socialLinkPrefix,
+  usernameFromUrl,
+  type SocialKindIn,
 } from './lib/link';
 export type {
   Contact,
@@ -30,4 +41,5 @@ export type {
   SocialLinkType,
 } from './model/types';
 export { HandleField } from './ui/HandleField';
-export { ProfileSummary, ProfileSummarySkeleton } from './ui/ProfileSummary';
+export { ProfileSummary } from './ui/ProfileSummary';
+export { ProfileSummarySkeleton } from './ui/skeletons';

@@ -1,9 +1,23 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { authorizedFetch, useSession } from '@/entities/session';
-import type { Project, ProjectBody, RelatedApp } from '../model/types';
+import type {
+  AppStoreConnectApp,
+  AuthorizationCode,
+  ContributionCount,
+  GitHubRepository,
+  PlayApp,
+  Project,
+  ProjectBody,
+  RelatedApp,
+} from '../model/types';
 
 // 프로젝트는 로그인한 사용자마다 따로 둔다(다른 계정으로 다시 로그인하면 새로 불러온다)
 const useUserId = () => useSession((state) => state.user?.id ?? null);
@@ -81,11 +95,93 @@ export function useRelatedAppPreview(url: string) {
   }, [url]);
   return useQuery({
     queryKey: ['related-apps', 'preview', url],
-    queryFn: () =>
-      authorizedFetch<RelatedApp>(
-        `/v1/related-apps/preview?url=${encodeURIComponent(url)}`,
-      ),
+    queryFn: () => fetchRelatedAppPreview(url),
     enabled: url !== '' && settled === url,
     retry: false,
   });
 }
+
+/** 미리 보기 한 번(위 훅과 같은 호출). 목록에서 고른 앱처럼 주소가 이미 정해졌을 때 쓴다 */
+export const fetchRelatedAppPreview = (url: string) =>
+  authorizedFetch<RelatedApp>(
+    `/v1/related-apps/preview?url=${encodeURIComponent(url)}`,
+  );
+
+/**
+ * App Store Connect의 내 앱 불러오기(POST /v1/related-apps/app-store-connect). token은 브라우저가 키 파일로 서명한 3분짜리 JWT다.
+ * 서버가 일부만 읽었으면 truncated가 true다. token이 쿼리 캐시(mutation의 variables)에 남지 않게 훅이 아니라 함수로 둔다
+ */
+export const importAppStoreConnectApps = (token: string) =>
+  authorizedFetch<{ items: AppStoreConnectApp[]; truncated?: boolean }>(
+    '/v1/related-apps/app-store-connect',
+    { method: 'POST', body: { token } },
+  );
+
+/**
+ * Play Console의 내 앱 불러오기(POST /v1/related-apps/google-play). code는 구글 인가 code(한 번만 쓴다),
+ * redirectUri는 팝업을 연 페이지의 origin이다. 서버는 구글 토큰을 저장하지 않아 다시 불러오려면 인가부터 다시 받는다
+ */
+export function useImportPlayApps() {
+  return useMutation({
+    mutationFn: async (body: { code: string; redirectUri: string }) =>
+      (
+        await authorizedFetch<{ items: PlayApp[] }>(
+          '/v1/related-apps/google-play',
+          { method: 'POST', body },
+        )
+      ).items,
+  });
+}
+
+type GitHubRepositoryPage = {
+  items: GitHubRepository[];
+  nextPage: number | null;
+};
+
+/**
+ * 연결한 GitHub 계정의 공개 저장소(GET /v1/social-links/github/repositories?page=), 최근에 push한 순서로 한 쪽에 100개.
+ * 저장하지 않는 목록이라 시트를 열 때마다 새로 받고(gcTime 0), 호출 횟수 제한이 있어 스스로 다시 시도하지 않는다
+ */
+export function useGitHubRepositories(enabled: boolean) {
+  const userId = useUserId();
+  return useInfiniteQuery({
+    queryKey: ['github-repositories', userId],
+    queryFn: ({ pageParam }) =>
+      authorizedFetch<GitHubRepositoryPage>(
+        `/v1/social-links/github/repositories?page=${pageParam}`,
+      ),
+    initialPageParam: 1,
+    getNextPageParam: (last) => last.nextPage,
+    enabled: enabled && userId !== null,
+    retry: false,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/**
+ * 사용자가 Dearby GitHub App에 내어 준 저장소(비공개·조직 포함, POST /v1/social-links/github/repositories).
+ * code는 한 번만 쓸 수 있어 쪽을 나누지 않고 한 번에 모두 온다. 서버가 상한이나 기한에 걸려 일부만 읽었으면 truncated가 true다
+ */
+export function useImportGitHubRepositories() {
+  return useMutation({
+    mutationFn: (body: AuthorizationCode) =>
+      authorizedFetch<{ items: GitHubRepository[]; truncated?: boolean }>(
+        '/v1/social-links/github/repositories',
+        { method: 'POST', body },
+      ),
+  });
+}
+
+/**
+ * 내 GitHub 기여 수 세기(POST /v1/social-links/github/contributions). 1~10개, 보낸 순서로 온다.
+ * 서버가 센 숫자를 7일 동안 기록해 두었다가 프로젝트를 저장할 때 저장소에 붙이므로 저장 본문에는 숫자를 넣지 않는다.
+ * 사용자마다 10분에 5번이라(429 GITHUB_CONTRIBUTIONS_RATE_LIMITED) 저장소를 넣을 때와 다시 세기를 누를 때만 부른다
+ */
+export const countGitHubContributions = async (fullNames: string[]) =>
+  (
+    await authorizedFetch<{ items: ContributionCount[] }>(
+      '/v1/social-links/github/contributions',
+      { method: 'POST', body: { fullNames } },
+    )
+  ).items;

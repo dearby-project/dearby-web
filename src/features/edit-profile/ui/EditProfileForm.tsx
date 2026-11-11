@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
-  Button,
   Field,
   FieldGroup,
   FieldLabel,
@@ -12,64 +11,38 @@ import {
   Input,
   ListGroup,
   ListRow,
+  Switch,
   Text,
   Textarea,
-  TextSkeleton,
 } from '@dearby/design-system';
-import {
-  contactLabel,
-  ENTERED_CONTACTS,
-  ENTERED_SOCIAL_LINKS,
-  INSTAGRAM_PREFIX,
-  socialLinkLabel,
-  socialLinkPrefix,
-  type MyProfile,
-  type ProfilePatch,
-} from '@/entities/profile';
+import { type MyProfile, type ProfilePatch } from '@/entities/profile';
 import { errorMessage } from '@/shared/api';
-import { DiscordRow } from './DiscordRow';
-import { GitHubRow } from './GitHubRow';
+import type { Entry } from '../model/patch';
+import { ContactGroup } from './ContactGroup';
 import { HandleSheet } from './HandleSheet';
-import { EntryRow, PublicSwitch, Row, RowSkeleton, type Entry } from './rows';
-
-type EnteredType = (typeof ENTERED_SOCIAL_LINKS)[number];
-type ContactType = (typeof ENTERED_CONTACTS)[number];
-type LinkEntry = MyProfile['links'][number];
-
-// 연락처 입력 칸: 휴대전화 키보드와 자동 완성을 종류에 맞춘다
-const CONTACT_INPUTS = {
-  email: { type: 'email', autoComplete: 'email', placeholder: '이메일 주소' },
-  phone: { type: 'tel', autoComplete: 'tel', placeholder: '전화번호' },
-  instagram: {
-    autoComplete: 'off',
-    autoCapitalize: 'none',
-    spellCheck: false,
-    placeholder: '사용자 이름',
-  },
-} as const;
-
-/** 링크는 5개까지(서버 규칙) */
-const MAX_LINKS = 5;
-
-/** 시안은 notion.so/…처럼 스킴 없이 보여 주지만 서버는 스킴을 붙여 주지 않아 https://를 붙여 보낸다 */
-const withScheme = (url: string) =>
-  !url || /^[a-z][a-z\d+.-]*:\/\//i.test(url) ? url : `https://${url}`;
+import { LinkGroup } from './LinkGroup';
+import { publicHead, Row } from './rows';
+import { SocialLinkGroup } from './SocialLinkGroup';
 
 /**
- * 프로필 수정(시안 ㉗-b 중 서버에 있는 항목): 핸들(누르면 바꾸기 시트) · 이름·직업·소개 · 연락처 · 소셜 링크 · 링크.
- * 이름·핸들 밖의 항목은 공개를 켜고 끈다(새로 넣은 항목은 꺼진 채 시작한다). 사진 바꾸기는 업로드가 생긴 뒤 붙인다.
- * GitHub·디스코드 줄(연결·공개 등)은 따로 바로 저장된다. 나머지 저장은 화면 머리의 완료(form 속성으로 이 폼을 보낸다)가 하고,
- * 소셜 링크·링크·연락처는 통째로 바뀌므로 바꾸지 않은 항목도 지금 공개 여부와 함께 보낸다.
+ * 프로필 수정(시안 ㉗-b 중 서버에 있는 항목): 핸들(누르면 바꾸기 시트) · 이름·직업·소개 · 연락처(이메일·전화·디스코드) · SNS · 링크.
+ * 이름·핸들 밖의 항목은 공개를 켜고 끈다(새로 넣은 항목은 꺼진 채 시작한다). 그 위 사진은 화면이 따로 그린다(PhotoField).
+ * 이 폼은 이름·직업·소개(와 공개)만 맡고, 바꾸면 탭 막대 위로 올라오는 적용하기(form 속성으로 이 폼을 보낸다)가 그 칸만 보낸다.
+ * 연락처 · SNS(Instagram 포함, #97) · 링크 묶음은 공개 여부까지 시트로 바로 저장된다(#61 · #69).
  */
 export function EditProfileForm({
   id,
   profile,
   onSubmit,
+  onUnsavedChange,
   error,
 }: {
   id: string;
   profile: MyProfile;
-  onSubmit: (patch: ProfilePatch) => void;
+  /** onSaved는 저장에 성공했을 때 부른다: 보낸 값이 새 기준이 된다(폼을 새로 그리지 않아 초점 · 키보드가 남는다) */
+  onSubmit: (patch: ProfilePatch, onSaved: () => void) => void;
+  /** 적용하기가 맡는 칸에 저장하지 않은 입력이 있는지(화면 아래 되돌리기 · 적용하기 막대, #65) */
+  onUnsavedChange: (unsaved: boolean) => void;
   error: Error | null;
 }) {
   const [name, setName] = useState(profile.name);
@@ -81,81 +54,30 @@ export function EditProfileForm({
     value: profile.bio ?? '',
     public: profile.bioPublic,
   });
-  const [social, setSocial] = useState(
-    () =>
-      Object.fromEntries(
-        ENTERED_SOCIAL_LINKS.map((type) => {
-          const link = profile.socialLinks.find((item) => item.type === type);
-          const value = type === 'notion' ? link?.url : link?.username;
-          return [type, { value: value ?? '', public: link?.public ?? false }];
-        }),
-      ) as Record<EnteredType, Entry>,
-  );
-  const [contacts, setContacts] = useState(
-    () =>
-      Object.fromEntries(
-        ENTERED_CONTACTS.map((type) => {
-          const contact = profile.contacts.find((item) => item.type === type);
-          return [
-            type,
-            { value: contact?.value ?? '', public: contact?.public ?? false },
-          ];
-        }),
-      ) as Record<ContactType, Entry>,
-  );
-  const [links, setLinks] = useState(profile.links);
   const [handleOpen, setHandleOpen] = useState(false);
   const topRef = useRef<HTMLDivElement>(null);
 
-  // 저장하지 못하면 맨 위 안내가 보이게 올린다(완료는 화면 머리에 있어 아래로 내려가 있을 수 있다)
+  // 저장하지 못하면 맨 위 안내가 보이게 올린다(적용하기 막대는 아래에 떠 있어 아래로 내려간 채 누를 수 있다)
   useEffect(() => {
     if (error) topRef.current?.scrollIntoView({ block: 'nearest' });
   }, [error]);
 
-  const setLink = (index: number, change: Partial<LinkEntry>) =>
-    setLinks((current) =>
-      current.map((link, i) => (i === index ? { ...link, ...change } : link)),
-    );
-
-  // 완료로 보낼 본문. 처음 본문과 다르면 저장하지 않은 입력이 있는 것이다(GitHub·디스코드 연결 전에 확인한다)
-  const patch: ProfilePatch = {
+  // 적용하기가 맡는 칸. 처음과 다르면 저장하지 않은 입력이 있는 것이다(GitHub·디스코드 연결로 떠나기 전에 확인한다)
+  const fields: ProfilePatch = {
     name: name.trim(),
     job: job.value,
     jobPublic: job.public,
     bio: bio.value,
     bioPublic: bio.public,
-    socialLinks: ENTERED_SOCIAL_LINKS.filter((type) =>
-      social[type].value.trim(),
-    ).map((type) => {
-      const value = social[type].value.trim();
-      return {
-        type,
-        username: type === 'notion' ? null : value,
-        url: type === 'notion' ? value : null,
-        public: social[type].public,
-      };
-    }),
-    links: links
-      .filter((link) => link.url.trim() || link.title?.trim())
-      .map((link) => ({
-        url: withScheme(link.url.trim()),
-        title: link.title?.trim() || null,
-        public: link.public,
-      })),
-    contacts: ENTERED_CONTACTS.filter((type) =>
-      contacts[type].value.trim(),
-    ).map((type) => ({
-      type,
-      value: contacts[type].value.trim(),
-      public: contacts[type].public,
-    })),
   };
-  const [initialPatch] = useState(() => JSON.stringify(patch));
-  const unsaved = JSON.stringify(patch) !== initialPatch;
+  const snapshot = JSON.stringify(fields);
+  const [initial, setInitial] = useState(snapshot);
+  const unsaved = snapshot !== initial;
+  useEffect(() => onUnsavedChange(unsaved), [unsaved, onUnsavedChange]);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    onSubmit(patch);
+    onSubmit(fields, () => setInitial(snapshot));
   };
 
   return (
@@ -190,8 +112,11 @@ export function EditProfileForm({
           />
         </ListGroup>
 
-        <FieldSet>
-          <FieldLegend>기본</FieldLegend>
+        {/* fieldset은 기본 최소 폭이 내용 폭이라 긴 내용이 화면 밖으로 넘친다(프로젝트 시트와 같다) */}
+        <FieldSet className="min-w-0">
+          <FieldLegend className="flex w-full justify-between">
+            기본{publicHead()}
+          </FieldLegend>
           <FieldGroup>
             <Field>
               <FieldLabel htmlFor="profile-name">이름 *</FieldLabel>
@@ -205,10 +130,12 @@ export function EditProfileForm({
             </Field>
             <Row
               end={
-                <PublicSwitch
-                  label="직업"
+                <Switch
                   checked={job.public}
-                  onChange={(checked) => setJob({ ...job, public: checked })}
+                  onCheckedChange={(checked) =>
+                    setJob({ ...job, public: checked })
+                  }
+                  aria-label="직업 공개"
                 />
               }
             >
@@ -225,10 +152,12 @@ export function EditProfileForm({
             </Row>
             <Row
               end={
-                <PublicSwitch
-                  label="소개"
+                <Switch
                   checked={bio.public}
-                  onChange={(checked) => setBio({ ...bio, public: checked })}
+                  onCheckedChange={(checked) =>
+                    setBio({ ...bio, public: checked })
+                  }
+                  aria-label="소개 공개"
                 />
               }
             >
@@ -245,130 +174,13 @@ export function EditProfileForm({
             </Row>
           </FieldGroup>
         </FieldSet>
-
-        <FieldSet>
-          <FieldLegend>연락처</FieldLegend>
-          <FieldGroup>
-            {ENTERED_CONTACTS.map((type) => (
-              <EntryRow
-                key={type}
-                id={`contact-${type}`}
-                label={contactLabel(type)}
-                prefix={type === 'instagram' ? INSTAGRAM_PREFIX : undefined}
-                entry={contacts[type]}
-                onChange={(entry) =>
-                  setContacts({ ...contacts, [type]: entry })
-                }
-                {...CONTACT_INPUTS[type]}
-              />
-            ))}
-            <DiscordRow
-              discord={profile.contacts.find(
-                (contact) => contact.type === 'discord',
-              )}
-              unsaved={unsaved}
-            />
-          </FieldGroup>
-        </FieldSet>
-
-        <FieldSet>
-          <FieldLegend>소셜 링크</FieldLegend>
-          <FieldGroup>
-            <GitHubRow
-              github={profile.socialLinks.find(
-                (link) => link.type === 'github',
-              )}
-              unsaved={unsaved}
-            />
-            {ENTERED_SOCIAL_LINKS.map((type) => {
-              const prefix = socialLinkPrefix(type);
-              return (
-                <EntryRow
-                  key={type}
-                  id={`social-${type}`}
-                  label={socialLinkLabel(type)}
-                  prefix={prefix}
-                  entry={social[type]}
-                  onChange={(entry) => setSocial({ ...social, [type]: entry })}
-                  placeholder={prefix ? '사용자 이름' : '페이지 주소'}
-                  inputMode={prefix ? undefined : 'url'}
-                  autoCapitalize="none"
-                  spellCheck={false}
-                />
-              );
-            })}
-          </FieldGroup>
-        </FieldSet>
-
-        <FieldSet>
-          <FieldLegend>링크</FieldLegend>
-          {links.length > 0 && (
-            <FieldGroup>
-              {links.map((link, index) => (
-                <Row
-                  key={index}
-                  end={
-                    <>
-                      <PublicSwitch
-                        label={`링크 ${index + 1}`}
-                        checked={link.public}
-                        onChange={(checked) =>
-                          setLink(index, { public: checked })
-                        }
-                      />
-                      <Button
-                        type="button"
-                        variant="plain"
-                        size="icon-sm"
-                        icon="close"
-                        aria-label={`링크 ${index + 1} 지우기`}
-                        onClick={() =>
-                          setLinks(links.filter((_, i) => i !== index))
-                        }
-                      />
-                    </>
-                  }
-                >
-                  <Input
-                    value={link.url}
-                    onChange={(event) =>
-                      setLink(index, { url: event.target.value })
-                    }
-                    placeholder="주소"
-                    aria-label={`링크 ${index + 1} 주소`}
-                    inputMode="url"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                  />
-                  <Input
-                    value={link.title ?? ''}
-                    onChange={(event) =>
-                      setLink(index, { title: event.target.value })
-                    }
-                    maxLength={30}
-                    placeholder="이름(선택)"
-                    aria-label={`링크 ${index + 1} 이름`}
-                    className="text-body text-muted-foreground"
-                  />
-                </Row>
-              ))}
-            </FieldGroup>
-          )}
-          {links.length < MAX_LINKS && (
-            <Button
-              type="button"
-              variant="ghost"
-              icon="add"
-              className="self-start"
-              onClick={() =>
-                setLinks([...links, { url: '', title: null, public: false }])
-              }
-            >
-              링크 추가
-            </Button>
-          )}
-        </FieldSet>
       </form>
+      {/* 연락처 · SNS · 링크는 시트로 바로 저장한다. 시트의 폼 제출이 React 트리를 따라 위 폼까지 올라오지 않게 폼 밖에 둔다 */}
+      <div className="mt-6 flex flex-col gap-6">
+        <ContactGroup profile={profile} unsaved={unsaved} />
+        <SocialLinkGroup profile={profile} unsaved={unsaved} />
+        <LinkGroup profile={profile} />
+      </div>
       {/* 시트의 폼 제출이 React 트리를 따라 이 폼까지 올라오지 않게 폼 밖에 둔다 */}
       <HandleSheet
         open={handleOpen}
@@ -376,31 +188,5 @@ export function EditProfileForm({
         current={profile.handle}
       />
     </>
-  );
-}
-
-/**
- * 불러오는 동안의 프로필 수정(EditProfileForm과 같은 묶음): 핸들 한 줄(스위치 없음), 기본 세 줄(이름은 스위치 없음),
- * 연락처 네 줄. 화면 아래 묶음은 첫 화면 밖이라 뺀다
- */
-export function EditProfileFormSkeleton() {
-  return (
-    <div aria-hidden className="flex flex-col gap-6 pt-2">
-      <TextSkeleton variant="caption" className="w-48 px-1" />
-      <FieldGroup className="flex min-h-11 items-center justify-between px-4 py-2">
-        <TextSkeleton variant="bodyLarge" className="w-12" />
-        <TextSkeleton variant="body" className="w-28" />
-      </FieldGroup>
-      {[3, 4].map((rows, group) => (
-        <div key={group} className="flex flex-col gap-1.5">
-          <TextSkeleton variant="caption" className="w-14 px-4" />
-          <FieldGroup>
-            {Array.from({ length: rows }, (_, i) => (
-              <RowSkeleton key={i} toggle={group > 0 || i > 0} />
-            ))}
-          </FieldGroup>
-        </div>
-      ))}
-    </div>
   );
 }

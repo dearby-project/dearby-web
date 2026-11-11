@@ -11,6 +11,7 @@ import {
 } from '@/entities/project';
 import { ProjectSheet } from '@/features/edit-project';
 import { ApiError } from '@/shared/api';
+import { startNavigation } from '@/shared/lib';
 import { LoadError, LoadingRegion } from '@/shared/ui';
 import { AppShell } from '@/widgets/app-shell';
 
@@ -29,13 +30,15 @@ export function ProjectPage({ id }: { id: string }) {
       title="프로젝트"
       actions={
         project && (
+          // 360보다 좁으면 연필 아이콘만(내 프로필의 수정과 같은 규칙, #52)
           <Button
             variant="outline"
             size="sm"
             icon="edit"
+            className="max-[360px]:w-8 max-[360px]:px-0"
             onClick={() => setEditing(true)}
           >
-            수정
+            <span className="max-[360px]:sr-only">수정</span>
           </Button>
         )
       }
@@ -76,7 +79,9 @@ function Unavailable({ title }: { title: string }) {
         <EmptyTitle>{title}</EmptyTitle>
       </EmptyHeader>
       <Button asChild variant="mint">
-        <Link href="/profile">내 프로필로</Link>
+        <Link href="/profile" onNavigate={() => startNavigation('/profile')}>
+          내 프로필로
+        </Link>
       </Button>
     </Empty>
   );

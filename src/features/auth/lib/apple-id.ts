@@ -60,10 +60,17 @@ function appleDisplayName(user: AppleSignInData['user']) {
 export const isAppleCancel = (code: string) =>
   code === 'popup_closed_by_user' || code === 'user_cancelled_authorize';
 
-/** 팝업 로그인 성공 자료를 서버 본문({idToken, nonce, code, displayName})으로 바꾼다. 로그인과 연결이 같은 본문이다 */
+/**
+ * Apple JS 인가 요청의 redirectURI. 팝업이 결과를 이 화면으로 보내도록 같은 출처이고, Services ID의 Return URLs에 등록한다.
+ * 서버가 code를 애플 토큰으로 바꿀 때 인가 요청과 같은 값이 필요해 본문의 redirectUri로도 보낸다(서버 APPLE_REDIRECT_URIS, #68)
+ */
+export const appleRedirectUri = () => `${location.origin}/`;
+
+/** 팝업 로그인 성공 자료를 서버 본문({idToken, nonce, code, displayName, redirectUri})으로 바꾼다. 로그인과 연결이 같은 본문이다 */
 export const appleCredential = (data: AppleSignInData, nonce: string) => ({
   idToken: data.authorization.id_token,
   nonce,
   code: data.authorization.code,
   displayName: appleDisplayName(data.user),
+  redirectUri: appleRedirectUri(),
 });

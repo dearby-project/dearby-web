@@ -13,7 +13,7 @@
     "prepare": "[ -e .git ] && git config core.hooksPath .githooks || true"
   },
   "dependencies": {
-    "@dearby/design-system": "github:fixabley/dearby-design-system#3e4adc405feecfda0d5c0e888691878efeef9592",
+    "@dearby/design-system": "github:fixabley/dearby-design-system#cc43e9c1467c7747e3a1015991e030a7d692e75b",
     "@tanstack/react-query": "5.107.1",
     "next": "^16.4.5",
     "react": "19.2.8",
@@ -34,5 +34,8 @@
   },
   "allowScripts": {
     "github:fixabley/dearby-design-system": true
-  }
+  },
+  "sideEffects": [
+    "*.css"
+  ]
 }

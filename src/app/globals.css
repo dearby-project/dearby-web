@@ -9,3 +9,140 @@
 html {
   scroll-padding-top: 76px;
 }
+
+/*
+ * 스크롤바(#91, 시안 .scr): 폭 3, 트랙 투명, 알약 모양 thumb. 스크롤하는 동안만 보이고(shared/lib의 watchScrollbars가
+ * 스크롤 중인 요소에 data-scrollbar="on", 멈춘 뒤 "off"), 사라질 때는 0.3초에 걸쳐 흐려진다(나타날 때는 바로).
+ * thumb 색은 글자색(foreground) 32%라 다크에서는 밝다. ::-webkit-scrollbar-thumb의 색은 스스로 전환되지 않아,
+ * 등록한 색 속성(--scrollbar-thumb)을 스크롤 요소에서 전환시키고 thumb가 물려받는다. 물려받지 못하는 브라우저는 "off"에서 바로 사라진다.
+ * thumb를 누르고 있는 동안(:active)은 멈춰 있어도 보인다. 스크롤바 자리(3)는 늘 잡혀 있어 보이고 사라질 때 내용 폭이 변하지 않는다.
+ * Firefox는 ::-webkit-scrollbar가 없어 scrollbar-width: thin(폭은 브라우저가 정한다)과 scrollbar-color로 같은 색 · 같은 전환을 건다(트랙 여백은 없다).
+ * 터치 기기(겹쳐 그리는 스크롤바)는 건드리지 않는다. 동작 줄이기면 디자인 시스템의 전역 규칙이 전환을 막아 바로 사라진다.
+ * 유틸리티 클래스의 transition을 덮지 않게 base 층에 둔다.
+ */
+@property --scrollbar-thumb {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
+}
+@layer base {
+  @media (hover: hover) and (pointer: fine) {
+    ::-webkit-scrollbar {
+      width: 3px;
+      height: 3px;
+      background: transparent;
+    }
+    ::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      border-radius: 999px;
+      background: transparent;
+    }
+    /* 시안 .scr의 트랙 여백(112 0 100: 머리와 탭 막대에 가리는 자리를 비운다)을 웹 값으로: 위는 화면 머리 76, 아래는 탭 막대 64 + 위 12 + 막대 아래 위치.
+       문서 스크롤바의 모양은 body에서 읽힌다. 셸이 없는 화면은 --bar-bottom이 없어 이 줄이 통째로 빠진다. 홈 두 칸은 칸이 스스로 둔다(HomePage · DetailPane) */
+    body::-webkit-scrollbar-track {
+      margin: 76px 0 calc(var(--bar-bottom) + 76px);
+    }
+    [data-scrollbar='off']::-webkit-scrollbar-thumb {
+      --scrollbar-thumb: inherit;
+      background: var(--scrollbar-thumb);
+    }
+    [data-scrollbar='on']::-webkit-scrollbar-thumb,
+    ::-webkit-scrollbar-thumb:active {
+      background: color-mix(in srgb, var(--foreground) 32%, transparent);
+    }
+    [data-scrollbar='on'] {
+      --scrollbar-thumb: color-mix(in srgb, var(--foreground) 32%, transparent);
+    }
+    /* @property가 없는 브라우저에서는 이 속성이 상속되므로, 스크롤 중인 조상의 색을 받지 않게 값을 직접 둔다 */
+    [data-scrollbar='off'] {
+      --scrollbar-thumb: transparent;
+      transition: --scrollbar-thumb 0.3s ease-out;
+    }
+    @supports not selector(::-webkit-scrollbar) {
+      * {
+        scrollbar-width: thin;
+        scrollbar-color: var(--scrollbar-thumb) transparent;
+      }
+    }
+  }
+}
+
+/*
+ * 홈 두 칸의 상세 전환(#83, 시안 "접는 기기"의 상세 열림 전환). 오른쪽 칸의 상세는 오른쪽에서 밀려 들어오고(0.3초, iOS 기본 push 곡선),
+ * 왼쪽 칸의 상세는 왼쪽에서 페이드인한다(2026-11-10 사용자 결정). 닫을 때는 반대로. 동작 줄이기면 크로스페이드(pane-fade).
+ * 맞춤 대기열: 진입 화면의 카드가 아래에서 올라와 쌓이고(queue-rise, 시안 qrise), 넘긴 카드는 위로 날아간다(queue-fly).
+ * 모든 전환은 지연을 합쳐 0.3초 안에 끝난다(2026-11-10 사용자 지시): 카드 쌓임은 한 장 0.2초에 남는 0.1초를 카드 사이 간격으로 나누고(QueueIntro),
+ * 카드 넘기기는 날아가기 0.2초 + 다음 카드 나타나기 0.1초다.
+ */
+@theme {
+  --animate-pane-push: pane-push 0.3s cubic-bezier(0.32, 0.72, 0, 1) both;
+  --animate-pane-pop: pane-pop 0.3s cubic-bezier(0.32, 0.72, 0, 1) both;
+  --animate-pane-fade-left: pane-fade-left 0.3s cubic-bezier(0.32, 0.72, 0, 1)
+    both;
+  --animate-pane-fade-left-out: pane-fade-left-out 0.3s
+    cubic-bezier(0.32, 0.72, 0, 1) both;
+  --animate-pane-fade: pane-fade 0.3s ease both;
+  --animate-pane-fade-out: pane-fade-out 0.3s ease both;
+
+  --animate-queue-rise: queue-rise 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+  --animate-queue-fly: queue-fly 0.2s ease-in both;
+
+  @keyframes queue-rise {
+    0% {
+      transform: translateY(560px) scale(1) rotate(0);
+      opacity: 0;
+    }
+    30% {
+      opacity: 1;
+    }
+    100% {
+      transform: translateY(var(--lift)) scale(var(--sc)) rotate(var(--rot));
+      opacity: 1;
+    }
+  }
+  @keyframes queue-fly {
+    to {
+      transform: translateY(-110%) rotate(-4deg);
+      opacity: 0;
+    }
+  }
+  @keyframes pane-push {
+    from {
+      transform: translateX(100%);
+    }
+  }
+  @keyframes pane-pop {
+    to {
+      transform: translateX(100%);
+    }
+  }
+  @keyframes pane-fade-left {
+    from {
+      opacity: 0;
+      transform: translateX(-24px);
+    }
+  }
+  @keyframes pane-fade-left-out {
+    to {
+      opacity: 0;
+      transform: translateX(-24px);
+    }
+  }
+  @keyframes pane-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes pane-fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+}
+
+/* 맞춤 대기열 모달(features/match-queue)은 뒤의 홈이 비치는 바탕을 스스로 그린다: 디자인 시스템 Dialog의 어두운 덮개를 이 모달에서만 끈다 */
+[data-slot='dialog-overlay']:has(+ [data-queue-modal]) {
+  background: transparent;
+}

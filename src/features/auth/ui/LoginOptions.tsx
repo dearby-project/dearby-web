@@ -2,7 +2,6 @@
 
 import { useState, type ReactNode } from 'react';
 import { Button, Text } from '@dearby/design-system';
-import { DiscordLogo } from '@/shared/ui';
 import {
   APPLE_SERVICES_ID,
   DISCORD_CLIENT_ID,
@@ -31,8 +30,9 @@ const CLIENT_IDS: Record<Provider, string> = {
   discord: DISCORD_CLIENT_ID,
 };
 const DISCORD_LABEL = 'Discord로 계속하기';
+// 블러플 바탕에 흰 디스코드 로고(디자인 시스템 "서비스 로고" 디스코드: 로그인 버튼)
 const discordButton =
-  'h-10 w-full rounded-full bg-[#5865F2] px-4 text-white [&_svg]:size-[18px]';
+  'h-10 w-full rounded-full bg-[#5865F2] px-4 text-white [--logo-color:#fff] [&_svg]:size-[18px]';
 
 // 클라이언트 id가 없는 제공자는 처음부터 뺀다
 const CONFIGURED = ORDER.filter((p) => CLIENT_IDS[p]);
@@ -105,9 +105,9 @@ export function LoginOptions() {
         variant="plain"
         disabled={busy}
         onClick={goDiscord}
+        icon="discord"
         className={discordButton}
       >
-        <DiscordLogo />
         {DISCORD_LABEL}
       </Button>
     ),
