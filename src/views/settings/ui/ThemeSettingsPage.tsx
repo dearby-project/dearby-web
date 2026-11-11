@@ -1,5 +1,3 @@
-'use client';
-
 import { ThemeModePicker } from '@/features/theme-mode';
 import { AppShell } from '@/widgets/app-shell';
 

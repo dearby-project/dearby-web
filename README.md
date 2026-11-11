@@ -83,19 +83,22 @@ src/
 
 2026-11-11 사용자 방침: UI 컴포넌트와 기능을 나누고 `'use client'`는 되도록 적게 둡니다. 동작은 바꾸지 않고 화면 단위로 옮깁니다.
 
-- 데이터: 로그인 없이 보는 데이터는 가능하면 서버 컴포넌트가 받아(`API_ORIGIN` 절대 주소, 아래 "상태와 데이터") props로 넘깁니다. 로그인 사용자 데이터와 변경은 토큰이 브라우저에 있어 클라이언트의 React Query 커스텀 훅(`model/`)으로 받습니다.
+- 데이터: 로그인 없이 보는 데이터는 가능하면 서버 컴포넌트가 받아(`API_ORIGIN` 절대 주소, 아래 "상태와 데이터") props로 넘깁니다. 로그인 사용자 데이터와 변경은 토큰이 브라우저에 있어 클라이언트의 React Query 커스텀 훅(`entities/*/api`)으로 받습니다.
 - `'use client'`: 상호작용(상태 · 효과 · 이벤트 함수 · 브라우저 API)이 있는 잎 파일에만 둡니다. 화면 껍데기는 서버 컴포넌트로 두고 클라이언트인 `AppShell`과 잎을 조립합니다. 서버 컴포넌트는 클라이언트 컴포넌트에 함수 props(`onClick` · `onNavigate` 등)를 넘길 수 없어, 그런 곳은 그 부분만 잎으로 뺍니다. 점으로 꺼내는 디자인 시스템 부품을 쓰는 파일도 클라이언트로 남습니다(위 `TopBar.Title`). 오류 경계(`error.tsx`)는 Next가 클라이언트를 요구합니다.
 - `ui/`: props를 받아 그리고 입력을 위로 넘기기만 합니다. `api` · `fetch` · `useQuery` · `useMutation`을 직접 쓰지 않습니다.
-- `model/`: React Query 훅과, 흐름이 있는 화면의 화면 모델 훅. 흐름이 없는 화면에 빈 껍데기 훅을 만들지 않습니다.
+- 훅 자리: 서버 데이터 훅(React Query)은 `entities/*/api`, 화면 흐름 훅은 그 조각의 `model/`입니다(2026-11-11 조율 결정, FSD에서 서버 데이터 접근은 api 조각). 흐름이 없는 화면에 빈 껍데기 훅을 만들지 않습니다.
 - `lib/`: 계산 · 검증 · 보일 문장 고르기 같은 순수 함수.
 
-지금 어긋난 곳(옮기면 지웁니다):
+지금 어긋난 곳(옮기면 지웁니다, 후속 #178):
 
-- 데이터 없는 화면 껍데기의 `'use client'`: `views/notifications`의 `NotificationsPage`, `views/settings`의 `ThemeSettingsPage`, 스켈레톤 파일(`views/profile/ui/ProfileContentSkeleton.tsx`, `views/settings/ui/skeletons.tsx`)
 - 함수 props만 잎으로 빼면 되는 화면: `views/user-profile`의 `UserNotFoundPage`(홈으로 링크의 `onNavigate`). 같은 "홈으로" 링크가 활동 상세 · 맞춤 대기열에도 있어 잎 하나로 모을 후보입니다
-- 흐름이 `ui/`에 몰린 시트: `features/edit-project/ui`의 `ProjectSheet` · `AppStoreConnectImport` · `AppAddSheet`
-- 화면 꼭대기 `'use client'`가 남은 로그인 화면: 내 프로필 · 프로필 수정 · 프로젝트 상세 · 설정 · 콜백 화면들. 로그인 사용자 데이터라 클라이언트가 맞는지 화면마다 보고 이유를 적습니다
 - 보류: 홈 · 활동 상세 · 프로그램 · 조직은 열린 PR #141 · #143이 서버 데이터로 바꾸는 중이라 그 PR이 병합된 뒤에 봅니다
+
+클라이언트로 두는 화면(2026-11-11 확인, 이유가 바뀌면 다시 본다):
+
+- 로그인 사용자 데이터 화면: 내 프로필 · 프로필 수정 · 프로젝트 상세 · 설정 · 계정 · 연결된 로그인. 데이터를 토큰이 있는 브라우저에서 `entities/*/api`의 React Query 훅으로 받아 서버 컴포넌트로 옮길 수 없습니다
+- 브라우저에서만 아는 값 · 한 번 도는 흐름: 알림 설정(`Notification.permission`), 디스코드 · GitHub 콜백(주소의 code를 읽어 로그인 · 연결하거나 연 창에 넘김), 이메일 인증 링크(Firebase)
+- 오류 경계(`error.tsx`와 그 화면 `UserProfileError`): Next가 클라이언트를 요구합니다
 
 ## 상태와 데이터
 

@@ -1,5 +1,3 @@
-'use client';
-
 import { ListGroup, Skeleton, TextSkeleton } from '@dearby/design-system';
 import type { IdentityProvider } from '@/entities/identity';
 
