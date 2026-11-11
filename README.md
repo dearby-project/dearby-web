@@ -91,11 +91,14 @@ src/
 
 지금 어긋난 곳(옮기면 지웁니다):
 
-- 데이터 없는 화면 껍데기의 `'use client'`: `views/notifications`의 `NotificationsPage`, `views/settings`의 `ThemeSettingsPage`, 스켈레톤 파일(`views/profile/ui/ProfileContentSkeleton.tsx`, `views/settings/ui/skeletons.tsx`)
 - 함수 props만 잎으로 빼면 되는 화면: `views/user-profile`의 `UserNotFoundPage`(홈으로 링크의 `onNavigate`). 같은 "홈으로" 링크가 활동 상세 · 맞춤 대기열에도 있어 잎 하나로 모을 후보입니다
-- 흐름이 `ui/`에 몰린 시트: `features/edit-project/ui`의 `ProjectSheet` · `AppStoreConnectImport` · `AppAddSheet`
-- 화면 꼭대기 `'use client'`가 남은 로그인 화면: 내 프로필 · 프로필 수정 · 프로젝트 상세 · 설정 · 콜백 화면들. 로그인 사용자 데이터라 클라이언트가 맞는지 화면마다 보고 이유를 적습니다
 - 보류: 홈 · 활동 상세 · 프로그램 · 조직은 열린 PR #141 · #143이 서버 데이터로 바꾸는 중이라 그 PR이 병합된 뒤에 봅니다
+
+클라이언트로 두는 화면(2026-11-11 확인, 이유가 바뀌면 다시 본다):
+
+- 로그인 사용자 데이터 화면: 내 프로필 · 프로필 수정 · 프로젝트 상세 · 설정 · 계정 · 연결된 로그인. 데이터를 토큰이 있는 브라우저에서 `model/`의 React Query 훅으로 받아 서버 컴포넌트로 옮길 수 없습니다
+- 브라우저에서만 아는 값 · 한 번 도는 흐름: 알림 설정(`Notification.permission`), 디스코드 · GitHub 콜백(주소의 code를 읽어 로그인 · 연결하거나 연 창에 넘김), 이메일 인증 링크(Firebase)
+- 오류 경계(`error.tsx`와 그 화면 `UserProfileError`): Next가 클라이언트를 요구합니다
 
 ## 상태와 데이터
 

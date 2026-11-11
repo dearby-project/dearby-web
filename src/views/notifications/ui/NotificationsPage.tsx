@@ -1,5 +1,3 @@
-'use client';
-
 import { Icon, Text } from '@dearby/design-system';
 import { AppShell } from '@/widgets/app-shell';
 
