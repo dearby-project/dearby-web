@@ -1,6 +1,13 @@
 export { loadGoogleAccounts, requestGoogleCode, type GoogleId } from './gis';
 export { isProviderOff, markProviderOff } from './disabled';
 export {
+  decodeImage,
+  drawJpeg,
+  fitJpeg,
+  ImageDecodeError,
+  type DecodedImage,
+} from './image';
+export {
   authorizeInPopup,
   GITHUB_CALLBACK_PATH,
   installInPopup,
