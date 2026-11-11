@@ -33,17 +33,18 @@ npm run dev                   # http://localhost:3000
 
 ## 환경 변수
 
-`.env.local`에 적습니다. 이 파일은 커밋하지 않고(`.env.example`만 커밋), 비밀값은 레포에 두지 않습니다.
+공개 값(`NEXT_PUBLIC_`)은 저장소 루트의 `.env`에 커밋해 두었습니다(#161). 새 공개 값이 생기면 이 파일을 고치는 PR로 운영까지 갑니다. 로컬에서 바꾸거나 비울 값(`API_ORIGIN` 등)은 `.env.local`에 적습니다. `.env.local`과 Vercel 환경 변수가 `.env`보다 앞서고, `.env.local`은 커밋하지 않습니다. 비밀 값은 저장소에 두지 않습니다.
 
-| 이름 | 기본값 | 설명 |
+| 이름 | 값이 있는 곳 | 설명 |
 | --- | --- | --- |
 | `API_ORIGIN` | `http://localhost:8080` | API 서버 주소(`/v1` 앞까지) |
-| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | 없음 | 구글 웹 OAuth 클라이언트 id(공개 값). 비우면 구글 버튼과 One Tap을 쓰지 않고, 프로젝트 폼의 "Play Console에서 가져오기"도 숨긴다 |
-| `NEXT_PUBLIC_APPLE_SERVICES_ID` | 없음 | 애플 Services ID(공개 값, Apple JS의 clientId). 비우면 애플 버튼을 숨긴다 |
-| `NEXT_PUBLIC_DISCORD_CLIENT_ID` | 없음 | 디스코드 앱 Client ID(공개 값). 비우면 디스코드 버튼을 숨긴다 |
-| `NEXT_PUBLIC_GITHUB_CLIENT_ID` | 없음 | GitHub OAuth 앱 Client ID(공개 값). 프로필 수정의 GitHub 연결과 프로젝트 폼의 "GitHub 연결하고 가져오기"에 쓰고, 비우면 연결 버튼을 숨긴다(아래 "외부 계정 연결" · "연결해서 가져오기") |
-| `NEXT_PUBLIC_GITHUB_APP_CLIENT_ID` | 없음 | Dearby GitHub App의 Client ID(공개 값, 위 OAuth 앱과 다른 앱). 프로젝트 폼의 "비공개 · 조직 저장소 더 가져오기"에 쓴다 |
-| `NEXT_PUBLIC_GITHUB_APP_NAME` | 없음 | 그 GitHub App의 이름(설치 주소 `github.com/apps/<이름>`에 쓴다). 위 Client ID와 둘 다 있어야 "비공개 · 조직 저장소 더 가져오기"를 보인다 |
+| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | `.env` | 구글 웹 OAuth 클라이언트 id(공개 값). 비우면 구글 버튼과 One Tap을 쓰지 않고, 프로젝트 폼의 "Play Console에서 가져오기"도 숨긴다 |
+| `NEXT_PUBLIC_APPLE_SERVICES_ID` | `.env` | 애플 Services ID(공개 값, Apple JS의 clientId). 비우면 애플 버튼을 숨긴다 |
+| `NEXT_PUBLIC_DISCORD_CLIENT_ID` | `.env` | 디스코드 앱 Client ID(공개 값). 비우면 디스코드 버튼을 숨긴다 |
+| `NEXT_PUBLIC_GITHUB_CLIENT_ID` | `.env` | GitHub OAuth 앱 Client ID(공개 값). 프로필 수정의 GitHub 연결과 프로젝트 폼의 "GitHub 연결하고 가져오기"에 쓰고, 비우면 연결 버튼을 숨긴다(아래 "외부 계정 연결" · "연결해서 가져오기") |
+| `NEXT_PUBLIC_GITHUB_APP_CLIENT_ID` | `.env` | Dearby GitHub App의 Client ID(공개 값, 위 OAuth 앱과 다른 앱). 프로젝트 폼의 "비공개 · 조직 저장소 더 가져오기"에 쓴다 |
+| `NEXT_PUBLIC_GITHUB_APP_NAME` | `.env` | 그 GitHub App의 이름(설치 주소 `github.com/apps/<이름>`에 쓴다). 위 Client ID와 둘 다 있어야 "비공개 · 조직 저장소 더 가져오기"를 보인다 |
+| `NEXT_PUBLIC_FIREBASE_API_KEY` · `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` · `NEXT_PUBLIC_FIREBASE_PROJECT_ID` · `NEXT_PUBLIC_FIREBASE_APP_ID` | `.env` | Firebase 웹 앱 설정(공개 값). 이메일 · 휴대폰 인증에 Firebase 인증만 쓴다(#159 · #160). Analytics는 쓰지 않는다 |
 
 - 브라우저는 같은 주소의 `/v1/*`를 부르고 Next가 `API_ORIGIN`으로 넘깁니다(`next.config.ts`의 rewrites). 브라우저가 보기에는 같은 출처라 CORS가 필요 없습니다.
 - rewrites는 `next dev`·`next build`를 시작할 때 값을 읽어 빌드 결과에 넣습니다. 운영에서는 빌드할 때 `API_ORIGIN`을 줘야 하며, `next start` 때 바꾸면 반영되지 않습니다. 로그인 라우트 핸들러(`src/app/api/auth`)는 같은 `API_ORIGIN`을 실행할 때 읽습니다.
