@@ -28,8 +28,8 @@ import {
   type ActivitySummary,
   type FeedStatus,
 } from '@/entities/activity';
-import { OpenerLine, OrganizationLine } from '@/entities/organization';
-import { KindText, type Program } from '@/entities/program';
+import { OrganizationLine } from '@/entities/organization';
+import { KindText, OpenerLine, type Program } from '@/entities/program';
 import { cameFromApp, startNavigation, useNow } from '@/shared/lib';
 import {
   CountsLine,

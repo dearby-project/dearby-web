@@ -8,5 +8,6 @@ export type {
   ProgramKind,
 } from './model/types';
 export { KindText } from './ui/KindText';
+export { OpenerLine } from './ui/OpenerLine';
 export { ProgramListRow } from './ui/ProgramListRow';
 export { ProgramLink } from './ui/ProgramLink';

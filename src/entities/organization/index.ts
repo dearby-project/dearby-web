@@ -9,6 +9,6 @@ export type {
   OrganizationChildrenPage,
   OrganizationProgramsPage,
 } from './model/types';
-export { OpenerLine, OrganizationLine } from './ui/OrganizationLine';
+export { OrganizationLine } from './ui/OrganizationLine';
 export { OrganizationPath } from './ui/OrganizationPath';
 export { OrganizationRow } from './ui/OrganizationRow';
