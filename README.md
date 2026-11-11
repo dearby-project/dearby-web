@@ -49,6 +49,7 @@ npm run dev                   # http://localhost:3000
 - 브라우저는 같은 주소의 `/v1/*`를 부르고 Next가 `API_ORIGIN`으로 넘깁니다(`next.config.ts`의 rewrites). 브라우저가 보기에는 같은 출처라 CORS가 필요 없습니다.
 - rewrites는 `next dev`·`next build`를 시작할 때 값을 읽어 빌드 결과에 넣습니다. 운영에서는 빌드할 때 `API_ORIGIN`을 줘야 하며, `next start` 때 바꾸면 반영되지 않습니다. 로그인 라우트 핸들러(`src/app/api/auth`)는 같은 `API_ORIGIN`을 실행할 때 읽습니다.
 - `NEXT_PUBLIC_` 값도 빌드할 때 화면 코드에 들어갑니다. 비밀 값(디스코드 · GitHub Client Secret, 애플 키)은 웹에 두지 않고 서버에만 둡니다.
+- Vercel은 main만 배포하고 PR · 다른 브랜치의 미리보기 배포는 하지 않습니다(`vercel.json`의 `git.deploymentEnabled`, 대시보드 Ignored Build Step "Only build production"과 함께. 2026-11-11 결정).
 - Vercel에서 서버 쪽 코드(로그인 라우트 핸들러 · 서버 컴포넌트 · 동적 경로)는 서울(`icn1`)에서 돕니다(`vercel.json`의 `regions`, 대시보드의 Function Region보다 앞섭니다). API 서버가 한국에 있어, 기본값(`iad1`, 미국 동부)이면 서버에서 API를 부를 때마다 태평양을 오갑니다(#50). Hobby 요금제는 리전을 하나만 고를 수 있습니다. 브라우저의 `/v1/*` rewrites는 함수를 거치지 않아 이 설정과 상관없습니다.
 
 ## 구조(FSD)
