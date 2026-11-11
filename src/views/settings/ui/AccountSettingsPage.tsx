@@ -1,15 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { useMutation } from '@tanstack/react-query';
+import { useState } from 'react';
 import { Icon, ListGroup, ListRow, Text } from '@dearby/design-system';
 import { isProfileMissing, useMyProfile } from '@/entities/profile';
-import { deleteAccount, signOut } from '@/entities/session';
 import { HandleSheet } from '@/features/edit-profile';
-import { errorMessage } from '@/shared/api';
 import { ConfirmDialog, LoadError, LoadingRegion } from '@/shared/ui';
 import { AppShell } from '@/widgets/app-shell';
+import { useDeleteAccount } from '../model/delete-account';
 import { LoginMethods } from './LoginMethods';
 import { HandleRowSkeleton } from './skeletons';
 
@@ -78,17 +75,11 @@ export function AccountSettingsPage() {
 /**
  * 계정 삭제 줄(시안 ㉗-c .prow.del: 로그아웃 줄처럼 가운데, 빨강 글자)과 확인 대화상자(탈퇴라 빨강 채움).
  * 안내는 되돌릴 수 없고 로그인 연결이 모두 끊기며 30일 뒤 지워진다는 것(2026-11-10 사용자 결정, #75)과, 탈퇴한 계정의 핸들을 2년 동안 다시 쓸 수 없다는 것(#48 사용자 결정).
- * 지우면 홈으로 옮기고 이 화면이 사라질 때 로그아웃한다. 먼저 로그아웃하면 이 화면의 로그인 막기가 로그인 시트를 띄운다(설정의 로그아웃과 같다)
+ * 지우는 흐름(홈으로 옮기고 화면이 사라질 때 로그아웃)은 model의 useDeleteAccount
  */
 function DeleteAccountRow() {
-  const router = useRouter();
-  const remove = useMutation({ mutationFn: deleteAccount });
+  const remove = useDeleteAccount();
   const [confirming, setConfirming] = useState(false);
-  const [leaving, setLeaving] = useState(false);
-
-  useEffect(() => {
-    if (leaving) return () => void signOut();
-  }, [leaving]);
 
   const close = (open: boolean) => {
     setConfirming(open);
@@ -116,23 +107,9 @@ function DeleteAccountRow() {
         }
         action="계정 삭제"
         variant="destructive-fill"
-        pending={remove.isPending || leaving}
-        error={
-          remove.error
-            ? errorMessage(
-                remove.error,
-                '계정을 삭제하지 못했어요. 다시 시도해 주세요',
-              )
-            : undefined
-        }
-        onConfirm={() =>
-          remove.mutate(undefined, {
-            onSuccess: () => {
-              setLeaving(true);
-              router.replace('/');
-            },
-          })
-        }
+        pending={remove.pending}
+        error={remove.error}
+        onConfirm={remove.confirm}
       />
     </>
   );

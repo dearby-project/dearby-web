@@ -1,6 +1,8 @@
 // 작업 기간 제안 규칙(#79, 2026-11-10 조율 세션 추천 · 사용자 확정 전). 규칙은 이 파일에만 둔다.
 // 가져온 저장소의 날짜와 App Store 첫 출시일은 근거일 뿐 확인된 작업 기간이 아니고, 저장하지 않고 폼 안에서만 쓴다.
 
+import { period, type RelatedApp, type Repository } from '@/entities/project';
+
 /** 마지막 push가 이 달 수 안이면 진행 중으로 본다 */
 const ACTIVE_MONTHS = 3;
 
@@ -64,4 +66,31 @@ export function suggestPeriod(
         basis: 'app',
       }
     : null;
+}
+
+/** 지금 폼에 든 저장소 · 앱 가운데 날짜를 아는 것(이 폼에서 가져온 저장소, 미리 보기로 넣은 App Store 앱)으로 제안을 셈한다 */
+export const suggestionOf = (
+  apps: RelatedApp[],
+  repositories: Repository[],
+  dates: Record<string, RepositoryDates>,
+) =>
+  suggestPeriod(
+    repositories.flatMap(({ fullName }) => dates[fullName] ?? []),
+    apps.flatMap((app) => app.firstReleasedAt ?? []),
+  );
+
+const BASIS_LABEL: Record<PeriodSuggestion['basis'], string> = {
+  repository: '가져온 저장소의 만든 날과 마지막 push',
+  app: 'App Store 첫 출시일',
+};
+
+/** 작업 기간 아래 안내: 제안 그대로면 그렇다고, 다르면 제안한 기간을 보인다 */
+export function suggestionStatus(
+  suggestion: PeriodSuggestion | null,
+  suggested: boolean,
+) {
+  if (!suggestion) return null;
+  return suggested
+    ? `${BASIS_LABEL[suggestion.basis]}로 제안한 기간이에요. 바꿀 수 있어요`
+    : `${BASIS_LABEL[suggestion.basis]}로 본 제안: ${period(suggestion.from, suggestion.to)}`;
 }

@@ -12,6 +12,7 @@ export {
   type PopupCode,
 } from './oauth-popup';
 export { randomToken, sha256Base64Url } from './pkce';
+export { useNow } from './use-now';
 export { useIsDark } from './use-is-dark';
 export { useMediaQuery, WIDE_QUERY } from './use-media-query';
 export {
@@ -21,4 +22,14 @@ export {
 } from './pending-navigation';
 export { useDelayed } from './use-delayed';
 export { watchScrollbars } from './scrollbar-activity';
-export { useNow } from './use-now';
+export {
+  firebaseConfigured,
+  firebaseErrorCode,
+  FirebaseDisabled,
+  isEmailLink,
+  sendEmailLink,
+  signInWithLink,
+  startPhone,
+  type FirebaseSession,
+  type PhoneChallenge,
+} from './firebase';

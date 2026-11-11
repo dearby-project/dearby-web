@@ -137,7 +137,7 @@ export function FeedSection({
   onSelect: (row: Activity) => void;
 }) {
   const list = useActivityList(status);
-  const nowMin = nowMinute(useNow());
+  const nowMin = nowMinute(useNow(60_000));
   const activities = flattenActivities(list.data);
   if (list.isPending)
     return (

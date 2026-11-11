@@ -1,5 +1,3 @@
-'use client';
-
 import type { ReactNode } from 'react';
 import { RowList, Text } from '@dearby/design-system';
 import { ProfileSummarySkeleton } from '@/entities/profile';

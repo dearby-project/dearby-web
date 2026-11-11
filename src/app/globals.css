@@ -146,3 +146,14 @@ html {
 [data-slot='dialog-overlay']:has(+ [data-queue-modal]) {
   background: transparent;
 }
+
+/*
+ * 문자 인증의 reCAPTCHA(보이지 않는 방식, #160): 배지는 숨기고 그 조건으로 보호 문구와 Google 개인정보처리방침 · 약관 링크를 인증 화면에 보인다(Google FAQ).
+ * 이미지 확인이 필요하면 reCAPTCHA가 body 아래에 iframe을 붙이는데, 열린 시트(Radix 모달)가 body의 pointer-events를 꺼 두므로 그 iframe만 다시 켠다
+ */
+.grecaptcha-badge {
+  visibility: hidden;
+}
+iframe[src*='recaptcha'] {
+  pointer-events: auto;
+}

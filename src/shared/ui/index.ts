@@ -7,3 +7,10 @@ export { LoadingRegion } from './loading-region';
 export { StatusText } from './status-text';
 export { useOpenerFocus } from './opener-focus';
 export { MoonIcon } from './theme-icon';
+export {
+  DocumentFields,
+  DocumentList,
+  DocumentSection,
+  LegalDocument,
+  type DocumentPart,
+} from './document';

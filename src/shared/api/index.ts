@@ -1,9 +1,13 @@
-/** API 오류. 화면은 status와 code로 나누고, detail은 서버가 사용자에게 보여도 된다고 준 문장이다(ProblemDetail). */
+/**
+ * API 오류. 화면은 status와 code로 나누고, detail은 서버가 사용자에게 보여도 된다고 준 문장이다(ProblemDetail).
+ * body는 응답 본문 전체다: 오류마다 덧붙는 칸(429의 retryAfterSeconds, 틀린 코드의 remainingAttempts)을 읽는다(numberField).
+ */
 export class ApiError extends Error {
   constructor(
     readonly status: number,
     readonly detail?: string,
     readonly code?: string,
+    readonly body?: Record<string, unknown>,
   ) {
     super(detail ?? `API ${status}`);
     this.name = 'ApiError';
@@ -32,10 +36,15 @@ export async function apiFetch<T>(
   const response = await fetch(path, init);
   if (!response.ok) {
     const body = (await response.json().catch(() => undefined)) as
-      { detail?: unknown; code?: unknown } | undefined;
+      Record<string, unknown> | undefined;
     const text = (value: unknown) =>
       typeof value === 'string' ? value : undefined;
-    throw new ApiError(response.status, text(body?.detail), text(body?.code));
+    throw new ApiError(
+      response.status,
+      text(body?.detail),
+      text(body?.code),
+      body,
+    );
   }
   return response.status === 204
     ? (undefined as T)
@@ -52,6 +61,12 @@ export function apiPost<T>(path: ApiPath, body?: unknown): Promise<T> {
     }),
   });
 }
+
+/** 오류 본문의 숫자 칸(없거나 숫자가 아니면 undefined) */
+export const numberField = (error: unknown, name: string) => {
+  const value = error instanceof ApiError ? error.body?.[name] : undefined;
+  return typeof value === 'number' ? value : undefined;
+};
 
 /** 화면에 보일 오류 문장: 서버가 준 안내(detail)가 있으면 그것, 없으면(연결 실패 등) fallback */
 export const errorMessage = (error: unknown, fallback: string) =>
