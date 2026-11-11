@@ -3,7 +3,7 @@ import { Avatar, cn, Text } from '@dearby/design-system';
 
 /** 배너 바탕: 사진이 있으면 사진, 없으면 브랜드 색 그러데이션(시안 `linear-gradient(140deg, 색, 밝은 색)`), 색도 없으면 앱 기본 청록 */
 function bannerStyle(cover?: string, color?: string) {
-  if (cover) return { backgroundImage: `url(${cover})` };
+  if (cover) return { backgroundImage: `url("${cover}")` };
   return {
     backgroundImage: color
       ? `linear-gradient(140deg, ${color}, color-mix(in srgb, ${color} 78%, white))`

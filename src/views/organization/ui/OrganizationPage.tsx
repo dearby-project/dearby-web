@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   ActivityRowSkeleton,
@@ -9,7 +9,7 @@ import {
   RowList,
   TextSkeleton,
 } from '@dearby/design-system';
-import { dayKeyAt, nowMinute } from '@/entities/activity';
+import { dayKeyAt, nowMinute, selectActivity } from '@/entities/activity';
 import {
   OrganizationPath,
   OrganizationRow,
@@ -157,6 +157,8 @@ export function OrganizationPage({
   const programs = useOrganizationPrograms(organization.id);
   const today = dayKeyAt(nowMinute(useNow()));
   const first = programs.data?.pages[0];
+  // 홈에서 고른 활동은 홈을 떠나면 비운다
+  useEffect(() => selectActivity(null), []);
   return (
     <AppShell
       active="home"

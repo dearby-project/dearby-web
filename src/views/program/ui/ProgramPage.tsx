@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, useEffect, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -23,6 +23,7 @@ import {
   groupByDay,
   nowMinute,
   prefetchActivity,
+  selectActivity,
   useProgramActivities,
   type ActivitySummary,
   type FeedStatus,
@@ -199,6 +200,8 @@ export function ProgramPage({
 }) {
   const router = useRouter();
   const { organization, activityCounts: counts } = program;
+  // 홈에서 고른 활동은 홈을 떠나면 비운다(남기면 이 화면에서 연 활동 상세가 홈으로 되돌아가려 한다)
+  useEffect(() => selectActivity(null), []);
   return (
     <AppShell
       active="home"
