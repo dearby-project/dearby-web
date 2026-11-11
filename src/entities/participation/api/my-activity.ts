@@ -1,0 +1,78 @@
+'use client';
+
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { authorizedFetch, useSession } from '@/entities/session';
+import { ApiError } from '@/shared/api';
+import type { MyActivity } from '../model/types';
+
+// 내 활동과 앱 참여 신청(docs/api/participation.md "앱 참여 신청"). 로그인한 사용자마다 따로 둔다
+
+const useUserId = () => useSession((state) => state.user?.id ?? null);
+const myActivityKey = (activityId: string, userId: string | null) => [
+  'my-activities',
+  activityId,
+  userId,
+];
+const myActivityPath = (activityId: string) =>
+  `/v1/my-activities/${encodeURIComponent(activityId)}` as const;
+
+/**
+ * 그 활동에 대한 내 기록(GET /v1/my-activities/{id}). 담지 않았으면(404 MY_ACTIVITY_NOT_FOUND) 오류가 아니라 null이다.
+ * 로그인했을 때만 부른다
+ */
+export function useMyActivity(activityId: string) {
+  const userId = useUserId();
+  return useQuery({
+    queryKey: myActivityKey(activityId, userId),
+    queryFn: async () => {
+      try {
+        return await authorizedFetch<MyActivity>(myActivityPath(activityId));
+      } catch (error) {
+        if (error instanceof ApiError && error.code === 'MY_ACTIVITY_NOT_FOUND')
+          return null;
+        throw error;
+      }
+    },
+    enabled: userId !== null,
+  });
+}
+
+/**
+ * 앱 참여 신청(POST /v1/activities/{id}/applications). 바로 참여는 정원 안이면 바로 승인, 개설자 승인은 대기다.
+ * 응답이 내 활동이라 그대로 캐시에 넣고, 내 활동 목록은 다시 받는다
+ */
+export function useApply(activityId: string) {
+  const userId = useUserId();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      authorizedFetch<MyActivity>(
+        `/v1/activities/${encodeURIComponent(activityId)}/applications`,
+        { method: 'POST' },
+      ),
+    onSuccess: (mine) => {
+      queryClient.setQueryData(myActivityKey(activityId, userId), mine);
+      return queryClient.invalidateQueries({
+        queryKey: ['my-activities'],
+        predicate: (query) => query.queryKey[1] !== activityId,
+      });
+    },
+  });
+}
+
+/** 신청 취소 · 내 활동에서 빼기(DELETE /v1/my-activities/{id}, 기록을 지운다). 담지 않았어도 204 */
+export function useCancelMyActivity(activityId: string) {
+  const userId = useUserId();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      authorizedFetch<void>(myActivityPath(activityId), { method: 'DELETE' }),
+    onSuccess: () => {
+      queryClient.setQueryData(myActivityKey(activityId, userId), null);
+      return queryClient.invalidateQueries({
+        queryKey: ['my-activities'],
+        predicate: (query) => query.queryKey[1] !== activityId,
+      });
+    },
+  });
+}

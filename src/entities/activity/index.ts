@@ -1,5 +1,7 @@
 export {
   flattenActivities,
+  useActivityPermissions,
+  useCloseActivity,
   useCreateActivity,
   isActivityMissing,
   isPublicActivityQuery,

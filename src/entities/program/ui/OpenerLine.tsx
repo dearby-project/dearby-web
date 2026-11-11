@@ -7,7 +7,7 @@ const LINE =
   'mt-1.5 flex min-h-8 max-w-full items-center gap-2 rounded-md text-body [&>svg]:size-[15px] [&>svg]:shrink-0 [&>svg]:text-muted-foreground';
 
 /** 직접 개설 캡슐(시안 ㉙-a: 흰 바탕 가는 테두리, 회색 채움 금지) */
-const OPENED = (
+export const OpenedBadge = () => (
   <Badge
     variant="outline"
     className="shrink-0 font-normal text-muted-foreground"
@@ -34,7 +34,7 @@ export function OpenerLine({
       <p className={LINE}>
         <Icon name="profile" />
         {text}
-        {OPENED}
+        <OpenedBadge />
       </p>
     );
   const href = `/users/${handle}`;
@@ -49,7 +49,9 @@ export function OpenerLine({
         {text}
         <Icon name="chevronRight" />
       </Link>
-      <span className="mt-1.5">{OPENED}</span>
+      <span className="mt-1.5">
+        <OpenedBadge />
+      </span>
     </div>
   );
 }
