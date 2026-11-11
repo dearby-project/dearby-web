@@ -49,11 +49,12 @@ function DateRow({
   return (
     <Field orientation="horizontal">
       <FieldLabel>{label}</FieldLabel>
-      {/* 시각 칸은 Enter로 확정한다. 폼 안이라 그 Enter가 폼을 제출하지 않게 막는다(시각 칸이 먼저 받아 확정한 뒤 올라온다) */}
+      {/* 시각 칸은 Enter로 확정한다. 폼 안이라 그 Enter가 폼을 제출하지 않게 입력 칸의 Enter만 막는다(버튼의 Enter는 누르기로 둔다) */}
       <div
         className="flex items-center gap-2"
         onKeyDown={(event) => {
-          if (event.key === 'Enter') event.preventDefault();
+          if (event.key === 'Enter' && event.target instanceof HTMLInputElement)
+            event.preventDefault();
         }}
       >
         <DatePicker

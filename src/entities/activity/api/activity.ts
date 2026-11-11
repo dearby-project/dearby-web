@@ -85,9 +85,10 @@ const fetchActivity = (id: string) =>
  * 활동 한 건(GET /v1/activities/{id}). UUID가 아니면 서버는 400이라 묻지 않고 없는 활동으로 본다(맞춤 대기열의 예시 활동 id 등).
  * 없는 활동은 404다
  */
-export function useActivity(id: string) {
+export function useActivity(id: string, { enabled = true } = {}) {
   return useQuery({
     queryKey: activityKey(id),
+    enabled,
     queryFn: () =>
       isUuid(id)
         ? fetchActivity(id)

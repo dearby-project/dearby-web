@@ -124,7 +124,7 @@ export function ActivityFormPage({
   withCapacity: boolean;
 }) {
   const program = useManagedProgram(programId);
-  const source = useActivity(from ?? '');
+  const source = useActivity(from ?? '', { enabled: Boolean(from) });
   const sourceReady = !from || source.data !== undefined;
   if (program.data && sourceReady)
     return (

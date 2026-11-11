@@ -1,5 +1,6 @@
 'use client';
 
+import { useRef } from 'react';
 import {
   Button,
   DropdownMenu,
@@ -11,8 +12,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@dearby/design-system';
-import { shareLink } from '@/shared/lib';
-import { ConfirmDialog, MORE_ICON } from '@/shared/ui';
+import { ConfirmDialog, MORE_ICON, shareCurrent } from '@/shared/ui';
 import type { HostView } from '../model/host-view';
 
 /**
@@ -28,6 +28,7 @@ export function HostMenu({
   host: HostView;
   onEdit: () => void;
 }) {
+  const trigger = useRef<HTMLButtonElement>(null);
   return (
     <>
       <DropdownMenu>
@@ -35,6 +36,7 @@ export function HostMenu({
           <TooltipTrigger asChild>
             <DropdownMenuTrigger asChild>
               <Button
+                ref={trigger}
                 type="button"
                 variant="plain"
                 size="icon-sm"
@@ -47,14 +49,7 @@ export function HostMenu({
           <TooltipContent>더 보기</TooltipContent>
         </Tooltip>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem
-            onSelect={() =>
-              void shareLink({
-                title,
-                url: location.origin + location.pathname,
-              })
-            }
-          >
+          <DropdownMenuItem onSelect={() => shareCurrent(title)}>
             공유
           </DropdownMenuItem>
           {host.canEdit && (
@@ -80,6 +75,11 @@ export function HostMenu({
         pending={host.removing}
         error={host.removeError}
         onConfirm={host.confirmDelete}
+        // 메뉴 항목에서 열어 연 요소가 없다. ⋯ 버튼으로 돌린다
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          trigger.current?.focus();
+        }}
       />
     </>
   );

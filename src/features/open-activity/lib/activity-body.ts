@@ -101,7 +101,7 @@ export function problemOf(values: ActivityValues): string | null {
     return '앱에서 참여를 받으려면 모집 마감을 넣어 주세요';
   const capacity = countOf(values.capacity);
   const min = countOf(values.minParticipants);
-  if (capacity !== null && min !== null && min > capacity)
+  if (joinsInApp(values) && capacity !== null && min !== null && min > capacity)
     return '최소 인원은 정원보다 클 수 없어요';
   return null;
 }
