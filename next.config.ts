@@ -27,6 +27,15 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      // Firebase 이메일 링크(?oobCode=…)가 주소에 있는 페이지(뒤에 둔 규칙이 위 전역 값을 덮는다): 어느 요청에도 경로 · 쿼리를 Referer에 싣지 않는다.
+      // 출처만 싣는 strict-origin이다: no-referrer면 Referer를 지켜 보는 Firebase API 키의 웹사이트 제한 · 구글 로그인(GIS)의 출처 확인과 어긋날 수 있다
+      {
+        source: '/verify-email',
+        headers: [
+          { key: 'Referrer-Policy', value: 'strict-origin' },
+          { key: 'Cache-Control', value: 'no-store' },
+        ],
+      },
     ];
   },
 };
