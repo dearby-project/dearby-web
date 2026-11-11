@@ -1,5 +1,3 @@
-'use client';
-
 import { ProfileSummary, type PublicProfile } from '@/entities/profile';
 import { AppShell } from '@/widgets/app-shell';
 
