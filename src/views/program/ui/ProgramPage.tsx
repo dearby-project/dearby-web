@@ -5,9 +5,14 @@ import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   Badge,
+  Button,
   Card,
   CardTitle,
   DateHeader,
+  Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
   Icon,
   RowList,
   Text,
@@ -30,6 +35,7 @@ import {
 } from '@/entities/activity';
 import { OrganizationLine } from '@/entities/organization';
 import { KindText, OpenerLine, type Program } from '@/entities/program';
+import { HostMenu, useHostView } from '@/features/open-program';
 import {
   brandLogoUrl,
   cameFromApp,
@@ -194,7 +200,9 @@ function Activities({ program }: { program: Program }) {
 
 /**
  * 프로그램 화면(시안 ⑤ ⑥, 흐름은 docs/flows/program.md): 머리(배너 · 로고 · 이름 · 조직 줄 · 종류 · 분야 · 개수 줄)와 활동 세 묶음.
- * follow는 로고 줄 오른쪽 자리다. 팔로우 서버가 생기면(#107) 버튼을 넘긴다
+ * follow는 로고 줄 오른쪽 자리다. 팔로우 서버가 생기면(#107) 버튼을 넘긴다.
+ * 개설자 보기(시안 ㉙-p2 · ㉙-b3, features/open-program의 useHostView): 그 자리에 새 회차 열기, 머리 오른쪽은 ⋯(공유 · 수정 · 지우기),
+ * 활동이 하나도 없으면 빈 상태와 아래 첫 활동 만들기
  */
 export function ProgramPage({
   program,
@@ -205,6 +213,13 @@ export function ProgramPage({
 }) {
   const router = useRouter();
   const { organization, host, activityCounts: counts } = program;
+  const hostView = useHostView(program.id);
+  const empty = counts.open + counts.upcoming + counts.closed === 0;
+  const go = (href: string) => {
+    startNavigation(href);
+    router.push(href);
+  };
+  const openRound = () => go(`/open/programs/${program.id}/activity`);
   // 홈에서 고른 활동은 홈을 떠나면 비운다(남기면 이 화면에서 연 활동 상세가 홈으로 되돌아가려 한다)
   useEffect(() => selectActivity(null), []);
   return (
@@ -219,7 +234,31 @@ export function ProgramPage({
           router.push('/');
         },
       }}
-      actions={<ShareButton title={program.name} />}
+      actions={
+        hostView.canEdit || hostView.canDelete ? (
+          <HostMenu
+            title={program.name}
+            host={hostView}
+            onEdit={() => go(`/open/programs/${program.id}`)}
+          />
+        ) : (
+          <ShareButton title={program.name} />
+        )
+      }
+      // 개설자 보기에서 활동이 없으면 첫 활동 만들기(시안 ㉙-b3)
+      floating={
+        hostView.canOpenRound &&
+        empty && (
+          <Button
+            size="lg"
+            block
+            className="h-14 rounded-full"
+            onClick={openRound}
+          >
+            첫 활동 만들기
+          </Button>
+        )
+      }
     >
       <article>
         <EntityHead
@@ -232,7 +271,20 @@ export function ProgramPage({
           }
           initial={host?.initial ?? program.name.slice(0, 1)}
           title={program.name}
-          action={follow}
+          action={
+            hostView.canOpenRound ? (
+              <Button
+                variant="mint"
+                size="sm"
+                icon="addCircle"
+                onClick={openRound}
+              >
+                새 회차 열기
+              </Button>
+            ) : (
+              follow
+            )
+          }
         >
           {organization ? (
             <OrganizationLine organization={organization} />
@@ -258,7 +310,18 @@ export function ProgramPage({
           />
         </EntityHead>
         <div className="mt-7">
-          <Activities program={program} />
+          {hostView.canOpenRound && empty ? (
+            <Empty>
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <Icon name="calendar" />
+                </EmptyMedia>
+                <EmptyTitle>아직 활동이 없어요</EmptyTitle>
+              </EmptyHeader>
+            </Empty>
+          ) : (
+            <Activities program={program} />
+          )}
         </div>
         {program.websiteUrl && <WebsiteLink url={program.websiteUrl} />}
       </article>
