@@ -253,7 +253,7 @@ const PARTS: DocumentPart[] = [
   {
     id: 'addendum',
     title: '부칙',
-    body: <Text>이 약관은 [확인 필요: 시행일]부터 시행합니다.</Text>,
+    body: <Text>이 약관은 2026년 11월 11일부터 시행합니다.</Text>,
   },
 ];
 
@@ -261,7 +261,7 @@ const PARTS: DocumentPart[] = [
 export function TermsPage() {
   return (
     <AppShell title="이용약관">
-      <LegalDocument meta="시행일 [확인 필요: 시행일]" parts={PARTS} />
+      <LegalDocument meta="시행일 2026년 11월 11일" parts={PARTS} />
     </AppShell>
   );
 }
