@@ -23,6 +23,23 @@ export type OrganizationSummary = {
   logoUrl: string | null;
   brandColor: string | null;
   initial: string;
+  /** 썸네일 칸(docs/api/organization.md "썸네일"). 웹은 아직 그리지 않는다 */
+  kind: string | null;
+  homepageDomain: string | null;
+};
+
+/**
+ * 여는 쪽(docs/api/program.md "여는 쪽(host)"): 조직이거나 연 사람. 조직 줄 · 썸네일은 이것으로 그린다.
+ * 연 사람이 탈퇴했으면 null이다. 모르는 type은 조직처럼 다룬다
+ */
+export type ProgramHost = {
+  type: 'ORGANIZATION' | 'USER';
+  id: string | null;
+  name: string;
+  logoUrl: string | null;
+  brandColor: string | null;
+  initial: string;
+  handle: string | null;
 };
 
 export type Program = {
@@ -36,7 +53,16 @@ export type Program = {
   logo: ProgramImage | null;
   websiteUrl: string | null;
   tags: { id: string; name: string }[];
-  organization: OrganizationSummary & { ancestors: OrganizationSummary[] };
+  /** 사용자가 연 프로그램은 null. 상위 조직 사슬이 필요한 곳에만 쓴다 */
+  organization:
+    (OrganizationSummary & { ancestors: OrganizationSummary[] }) | null;
   activityCounts: { open: number; upcoming: number; closed: number };
   latestActivityDate: string | null;
+  host: ProgramHost | null;
+  /** PUBLIC은 발견에 나오고 LINK_ONLY는 링크로만 열린다 */
+  visibility: 'PUBLIC' | 'LINK_ONLY';
+  hiddenAt: string | null;
+  recommendedFor: string[];
+  goodToKnow: string[];
+  takeaways: string[];
 };
