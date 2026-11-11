@@ -12,6 +12,7 @@ import {
   ActivityDetailSkeleton,
   ActivityDetailView,
   ApplyButton,
+  joinsInApp,
   isActivityMissing,
   useActivity,
 } from '@/entities/activity';
@@ -89,7 +90,7 @@ export function DetailPane({
           )}
         </LoadingRegion>
       </div>
-      {activity && (
+      {activity && !joinsInApp(activity) && (
         <div className="absolute inset-x-3 bottom-0">
           <PaneFooter>
             <ApplyButton activity={activity} />

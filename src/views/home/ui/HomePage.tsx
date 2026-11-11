@@ -111,9 +111,10 @@ export function HomePage() {
     startNavigation(href);
     router.push(href);
   };
-  // 빈 목록의 "활동 열기": 개설 시작(#122)으로. 로그인하지 않았으면 로그인한 뒤 그리로 간다
+  // 빈 목록의 "활동 열기": 개설 시작(#122)으로. 로그인하지 않았으면 로그인한 뒤 그리로 간다(로그인 상태를 되찾는 중이면 기다린다)
   const openActivity = () => {
-    if (status !== 'signedIn') return openLogin(OPEN_HREF);
+    if (status === 'loading') return;
+    if (status === 'signedOut') return openLogin(OPEN_HREF);
     startNavigation(OPEN_HREF);
     router.push(OPEN_HREF);
   };

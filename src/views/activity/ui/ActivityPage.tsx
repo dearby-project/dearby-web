@@ -8,6 +8,7 @@ import {
   ActivityDetailSkeleton,
   ActivityDetailView,
   ApplyButton,
+  joinsInApp,
   isActivityMissing,
   useActivity,
   useActivitySelection,
@@ -54,7 +55,9 @@ export function ActivityPage({ id }: { id: string }) {
           router.push('/');
         },
       }}
-      floating={activity && <ApplyButton activity={activity} />}
+      floating={
+        activity && !joinsInApp(activity) && <ApplyButton activity={activity} />
+      }
     >
       <LoadingRegion loading={!activity && !error}>
         {activity ? (
