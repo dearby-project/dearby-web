@@ -5,6 +5,7 @@ import {
   type ProfilePatch,
   type SocialLinkType,
 } from '@/entities/profile';
+import { withScheme } from '@/shared/lib';
 
 /** 입력 한 칸의 값과 공개 여부 */
 export type Entry = { value: string; public: boolean };
@@ -63,10 +64,6 @@ export function withContacts(
 
 /** 링크 하나(넣는 값) */
 export type LinkEntry = ProfileLink & { public: boolean };
-
-/** 시안은 notion.so/…처럼 스킴 없이 보여 주지만 서버는 스킴을 붙여 주지 않아 https://를 붙여 보낸다 */
-export const withScheme = (url: string) =>
-  !url || /^[a-z][a-z\d+.-]*:\/\//i.test(url) ? url : `https://${url}`;
 
 /** 링크 배열 본문. index번째를 next로 바꾸거나(null이면 뺀다), index가 null이면 끝에 더한다 */
 export function withLink(

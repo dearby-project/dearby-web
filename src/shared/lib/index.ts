@@ -44,3 +44,4 @@ export {
   type FirebaseSession,
   type PhoneChallenge,
 } from './firebase';
+export { withScheme } from './url';

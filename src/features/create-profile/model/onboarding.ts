@@ -1,10 +1,16 @@
 import { create } from 'zustand';
 
 /**
- * 프로필이 필요한 화면(내 프로필·프로필 수정·명함). 여기에 오면 프로필이 없을 때 만들기 모달을 다시 띄운다.
+ * 프로필이 필요한 화면(내 프로필·프로필 수정·명함, 직접 개설 /open 아래 모두: 여는 쪽이 프로필이다).
+ * 여기에 오면 프로필이 없을 때 만들기 모달을 다시 띄운다.
  * 로그인해야 하는 화면(features/auth/config.ts의 SIGNED_IN_ONLY) 가운데 설정은 프로필 없이도 쓰므로(로그아웃·화면 모드 등) 넣지 않는다
  */
-export const PROFILE_REQUIRED = ['/profile', '/profile/edit', '/cards/mine'];
+const PROFILE_REQUIRED = ['/profile', '/profile/edit', '/cards/mine'];
+
+export const needsProfile = (pathname: string) =>
+  PROFILE_REQUIRED.includes(pathname) ||
+  pathname === '/open' ||
+  pathname.startsWith('/open/');
 
 type OnboardingState = {
   /** 처음 로그인 모달(프로필 만들기)이 열려 있는지 */

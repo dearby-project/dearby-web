@@ -90,6 +90,7 @@ export type ActivityRecord = ActivityBase & {
   applyUrl: string | null;
   officialUrl: string | null;
   eligibility: string[];
+  preferredEligibility: string[];
   fee: string | null;
   benefits: string[];
   schedules: Schedule[];
@@ -108,3 +109,30 @@ export type ActivitySummary = ActivityBase & {
 };
 
 export type ActivityListPage = { items: ActivitySummary[]; totalCount: number };
+
+/** 참여 방식(docs/api/activity.md "참여 방식") */
+export type JoinMode = ActivityRecord['joinMode'];
+
+/**
+ * 만들기 본문(POST /v1/activities). 일정 · 구분은 id 없이 보낸다(넣으면 400).
+ * 정원 · 최소 인원은 앱 참여(INSTANT · APPROVAL)에만 싣는다(EXTERNAL에 넣으면 400)
+ */
+export type ActivityBody = {
+  programId: string;
+  name: string;
+  recruitment: MomentRange;
+  period: MomentRange;
+  place: Partial<Place> | null;
+  applyUrl: string | null;
+  officialUrl: string | null;
+  eligibility: string[];
+  preferredEligibility: string[];
+  fee: string | null;
+  benefits: string[];
+  schedules: (Omit<Schedule, 'id' | 'statusOptions'> & {
+    statusOptions: Omit<StatusOption, 'id'>[];
+  })[];
+  joinMode: JoinMode;
+  capacity: number | null;
+  minParticipants: number | null;
+};

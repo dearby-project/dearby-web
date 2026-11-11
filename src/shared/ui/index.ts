@@ -18,3 +18,4 @@ export {
   LegalDocument,
   type DocumentPart,
 } from './document';
+export { NativeSelect } from './native-select';

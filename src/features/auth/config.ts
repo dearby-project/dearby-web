@@ -23,6 +23,11 @@ const SIGNED_IN_ONLY = [
 
 export const needsSignIn = (path: string) => {
   const pathname = path.split(/[?#]/)[0];
-  // 프로젝트 상세(/projects/{id})처럼 그 아래 주소가 모두 로그인해야 하는 앞부분
-  return SIGNED_IN_ONLY.includes(pathname) || pathname.startsWith('/projects/');
+  // 프로젝트 상세(/projects/{id}), 직접 개설(/open 아래 만들기 · 수정)처럼 그 아래 주소가 모두 로그인해야 하는 앞부분
+  return (
+    SIGNED_IN_ONLY.includes(pathname) ||
+    pathname === '/open' ||
+    pathname.startsWith('/open/') ||
+    pathname.startsWith('/projects/')
+  );
 };
