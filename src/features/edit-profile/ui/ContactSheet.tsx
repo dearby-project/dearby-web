@@ -114,6 +114,7 @@ export function ContactSheet({
             id={`sheet-${chosen}`}
             label={contactLabel(chosen)}
             prefix={isRowKind(chosen) ? undefined : socialKindPrefix(chosen)}
+            hidePrefix={chosen === 'line'}
             saved={{
               value: saved?.value ?? '',
               public: saved?.public ?? false,
