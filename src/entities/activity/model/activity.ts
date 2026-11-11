@@ -124,11 +124,12 @@ export type ActivityBody = {
   period: MomentRange;
   place: Partial<Place> | null;
   applyUrl: string | null;
-  officialUrl: string | null;
-  eligibility: string[];
-  preferredEligibility: string[];
-  fee: string | null;
-  benefits: string[];
+  /** 빼면 서버가 없음 · 빈 목록으로 본다 */
+  officialUrl?: string | null;
+  eligibility?: string[];
+  preferredEligibility?: string[];
+  fee?: string | null;
+  benefits?: string[];
   schedules: (Omit<Schedule, 'id' | 'statusOptions'> & {
     statusOptions: Omit<StatusOption, 'id'>[];
   })[];

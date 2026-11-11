@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import {
   useSaveProgram,
   useTags,
@@ -103,36 +103,31 @@ export function useProgramForm({
     },
     [preview],
   );
-  // 고른 파일을 줄이는 동안 다시 고르면 마지막 것만 남긴다
-  const picking = useRef(0);
 
   const set = <K extends keyof ProgramValues>(
     key: K,
     value: ProgramValues[K],
   ) => setValues((current) => ({ ...current, [key]: value }));
 
+  // 줄이는 동안은 커버 칸이 막혀 다시 고를 수 없다
   const pickCover = async (file: File) => {
-    const turn = ++picking.current;
     setError(null);
     setPreparing(true);
     try {
       const fitted = await fitJpeg(file, COVER_SIDE, COVER_MAX_BYTES);
-      if (turn !== picking.current) return;
       setCover({
         type: 'new',
         ...fitted,
         preview: URL.createObjectURL(fitted.blob),
       });
     } catch (caught) {
-      if (turn === picking.current) setError(saveMessage(caught));
+      setError(saveMessage(caught));
     } finally {
-      if (turn === picking.current) setPreparing(false);
+      setPreparing(false);
     }
   };
 
-  const coverChanged =
-    cover?.type === 'new' ||
-    (cover?.type ?? null) !== (program?.cover ? 'keep' : null);
+  const coverChanged = cover?.type === 'new' || !cover !== !program?.cover;
   const unsaved =
     coverChanged ||
     (Object.keys(values) as (keyof ProgramValues)[]).some((key) =>
