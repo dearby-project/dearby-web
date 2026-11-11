@@ -127,6 +127,11 @@ export function scheduleGroupsOf(
 }
 
 /** 디자인 시스템 ActivityDetail의 머리 · 메타에 넘기는 모양. 구분이 바꾸는 칸은 값 대신 안내를 쓴다 */
+/** 앱에서 참여하는 활동(INSTANT · APPROVAL)인지. 그런 활동은 바깥 신청 버튼이 없다(참여 흐름은 #126) */
+export function joinsInApp({ joinMode }: ActivityRecord) {
+  return joinMode === 'INSTANT' || joinMode === 'APPROVAL';
+}
+
 export function detailOf(
   activity: ActivityRecord,
   nowMin: number,
