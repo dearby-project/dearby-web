@@ -51,12 +51,16 @@ export function ProgramListRow({
         </ItemMedia>
         <ItemContent>
           <div className="flex items-center gap-2">
-            <HostLine
-              logo={program.organization.logoUrl ?? undefined}
-              initial={program.organization.initial}
-              text={program.organization.name}
-              className="flex-1"
-            />
+            {program.host ? (
+              <HostLine
+                logo={program.host.logoUrl ?? undefined}
+                initial={program.host.initial}
+                text={program.host.name}
+                className="flex-1"
+              />
+            ) : (
+              <span className="flex-1" />
+            )}
             {open > 0 && (
               <Badge variant="mint" size="sm">
                 모집 중 {open}
