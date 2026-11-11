@@ -1,14 +1,20 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query';
 import { authorizedFetch, useSession } from '@/entities/session';
 import { ApiError } from '@/shared/api';
+import { isChangeConflict } from '../lib/contact-verification';
 import { isHandleFormat } from '../lib/handle';
 import type { HandleProblem, MyProfile, ProfilePatch } from '../model/types';
 
 // 내 프로필은 로그인한 사용자마다 따로 둔다(다른 계정으로 다시 로그인하면 새로 불러온다)
-function useMyProfileKey() {
+export function useMyProfileKey() {
   const userId = useSession((state) =>
     state.status === 'signedIn' ? (state.user?.id ?? null) : null,
   );
@@ -68,13 +74,28 @@ export function useUpdateProfile() {
           })
         : latest;
     },
-    onSuccess: async (profile) => {
-      const fetching = queryClient.isFetching({ queryKey }) > 0;
-      await queryClient.cancelQueries({ queryKey });
-      queryClient.setQueryData(queryKey, profile);
-      if (fetching) void queryClient.invalidateQueries({ queryKey });
+    onSuccess: (profile) => applyProfile(queryClient, queryKey, profile),
+    // 다른 기기 · 탭에서 이메일 · 전화가 인증으로 바뀐 뒤 옛 값을 보낸 경우다: 캐시가 낡았으니 다시 불러온다
+    onError: (error) => {
+      if (isChangeConflict(error))
+        void queryClient.invalidateQueries({ queryKey });
     },
   });
+}
+
+/**
+ * 서버가 준 내 프로필로 캐시를 바꾼다(고치기 · 이메일 · 전화 인증 성공). 진행 중이던 내 프로필 조회는 먼저 멈춰 늦게 온 옛 값이 덮지 않게 하고,
+ * 바꾼 뒤에 다시 건다(다른 고치기의 invalidate 등)
+ */
+export async function applyProfile(
+  queryClient: QueryClient,
+  queryKey: readonly unknown[],
+  profile: MyProfile,
+) {
+  const fetching = queryClient.isFetching({ queryKey }) > 0;
+  await queryClient.cancelQueries({ queryKey });
+  queryClient.setQueryData(queryKey, profile);
+  if (fetching) void queryClient.invalidateQueries({ queryKey });
 }
 
 /**
