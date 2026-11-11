@@ -66,3 +66,28 @@ export type Program = {
   goodToKnow: string[];
   takeaways: string[];
 };
+
+/** 커버 · 로고 요청: 받은 이미지 그대로(바꾸지 않음)이거나 새로 올린 업로드 id(docs/api/program.md "이미지") */
+export type ProgramImageInput =
+  ProgramImage | { uploadId: string; width: number; height: number };
+
+/** 만들기 · 고치기 본문. 사용자가 여는 프로그램은 organizationId를 보내지 않는다. 고치기는 전체 바꾸기라 모든 칸을 싣는다 */
+export type ProgramBody = {
+  /** 고치기에서 받은 값 그대로(조직 프로그램은 그 조직, 사용자 프로그램은 null). 만들기는 빼서 사용자가 여는 프로그램이 된다 */
+  organizationId?: string | null;
+  name: string;
+  kind: ProgramKind;
+  description: string | null;
+  cover: ProgramImageInput | null;
+  logo: ProgramImage | null;
+  brandColor: string | null;
+  websiteUrl: string | null;
+  tagIds: string[];
+  visibility: Program['visibility'];
+  recommendedFor: string[];
+  goodToKnow: string[];
+  takeaways: string[];
+};
+
+/** 내 권한(docs/api/role.md "내 권한"). 키는 늘 수 있어 쓸 것만 본다 */
+export type Permissions = { permissions: string[]; founder: boolean };

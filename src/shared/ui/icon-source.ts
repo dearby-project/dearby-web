@@ -7,3 +7,8 @@ export const svgIcon = (body: string) =>
 export const SPARKLE_ICON = svgIcon(
   '<path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1-5.1-1.9 5.1-1.9z"/><path d="M18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/>',
 );
+
+/** 더 보기 ⋯(시안 ㉙-p2 화면 머리 오른쪽 위) */
+export const MORE_ICON = svgIcon(
+  '<circle cx="5.5" cy="12" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="18.5" cy="12" r="1.2" fill="currentColor"/>',
+);

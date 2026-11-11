@@ -2,13 +2,17 @@
 
 import {
   useInfiniteQuery,
+  useMutation,
   useQuery,
+  useQueryClient,
   type QueryClient,
   type QueryKey,
 } from '@tanstack/react-query';
+import { authorizedFetch } from '@/entities/session';
 import { ApiError, apiFetch } from '@/shared/api';
 import { isUuid } from '@/shared/lib';
 import type {
+  ActivityBody,
   ActivityListPage,
   ActivityRecord,
   RecruitmentStatus,
@@ -81,9 +85,10 @@ const fetchActivity = (id: string) =>
  * 활동 한 건(GET /v1/activities/{id}). UUID가 아니면 서버는 400이라 묻지 않고 없는 활동으로 본다(맞춤 대기열의 예시 활동 id 등).
  * 없는 활동은 404다
  */
-export function useActivity(id: string) {
+export function useActivity(id: string, { enabled = true } = {}) {
   return useQuery({
     queryKey: activityKey(id),
+    enabled,
     queryFn: () =>
       isUuid(id)
         ? fetchActivity(id)
@@ -103,3 +108,24 @@ export function prefetchActivity(client: QueryClient, id: string) {
 /** 없는 활동인지(404, 또는 UUID가 아닌 id) */
 export const isActivityMissing = (error: unknown) =>
   error instanceof ApiError && (error.status === 404 || error.status === 400);
+
+/**
+ * 활동(회차) 만들기(POST /v1/activities, 그 프로그램에서 activity.create). 만든 사람은 그 활동의 개설자가 된다.
+ * 만들면 그 프로그램의 활동 목록을 다시 받는다
+ */
+export function useCreateActivity() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: ActivityBody) =>
+      authorizedFetch<ActivityRecord>('/v1/activities', {
+        method: 'POST',
+        body,
+      }),
+    onSuccess: (activity) => {
+      queryClient.setQueryData(activityKey(activity.id), activity);
+      return queryClient.invalidateQueries({
+        queryKey: ['activities', 'program', activity.programId],
+      });
+    },
+  });
+}

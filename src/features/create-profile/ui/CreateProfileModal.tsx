@@ -9,7 +9,7 @@ import { AdaptiveSheetContent } from '@/shared/ui';
 import {
   closeCreateProfile,
   openCreateProfile,
-  PROFILE_REQUIRED,
+  needsProfile,
   useOnboarding,
 } from '../model/onboarding';
 import { CreateProfileForm } from './CreateProfileForm';
@@ -22,13 +22,13 @@ const signedInNow = () => useSession.getState().status === 'signedIn';
 /**
  * 처음 로그인 모달(프로필 만들기, 반응형 시트): 프로필이 없으면 핸들·이름을 받는다. 앱 공급자에 한 번 둔다.
  * - 로그인 직후(어느 로그인 수단이든, signedOut → signedIn) 프로필이 없으면 로그인 시트가 닫힌 뒤 연다
- * - 프로필이 필요한 화면(PROFILE_REQUIRED)에 올 때마다 프로필이 없으면 연다. 새로 고침으로 로그인 상태를 되찾았을 때(loading → signedIn)는
+ * - 프로필이 필요한 화면(needsProfile)에 올 때마다 프로필이 없으면 연다. 새로 고침으로 로그인 상태를 되찾았을 때(loading → signedIn)는
  *   로그인 직후가 아니라서 이 화면들에서만 뜬다
  * - "나중에"나 바깥 누르기 · Esc(넓은 화면은 머리의 X)로 닫는다. 만들면 닫고 있던 화면 그대로다. 로그아웃하면 닫는다
  */
 export function CreateProfileModal() {
   const pathname = usePathname();
-  const required = PROFILE_REQUIRED.includes(pathname);
+  const required = needsProfile(pathname);
   const open = useOnboarding((state) => state.open);
   const checking = useOnboarding((state) => state.checkAfterSignIn);
   const signedIn = useSession((state) => state.status === 'signedIn');

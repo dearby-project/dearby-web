@@ -1,8 +1,19 @@
+export {
+  useDeleteProgram,
+  useManagedProgram,
+  useMyPrograms,
+  useProgramPermissions,
+  useSaveProgram,
+  useTags,
+} from './api/manage';
 export { getProgram } from './api/program';
+export { KIND_NAMES, MODE_KINDS, type ProgramMode } from './lib/kinds';
 export { DEFAULT_COLOR, hostOf, thumbOf } from './lib/look';
 export type {
   OrganizationSummary,
+  Permissions,
   Program,
+  ProgramBody,
   ProgramHost,
   ProgramImage,
   ProgramKind,

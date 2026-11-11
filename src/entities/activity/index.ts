@@ -1,5 +1,6 @@
 export {
   flattenActivities,
+  useCreateActivity,
   isActivityMissing,
   isPublicActivityQuery,
   prefetchActivity,
@@ -14,9 +15,11 @@ export { bundlesOf, feedRow, groupByDay, type FeedStatus } from './lib/rows';
 export { dayKeyAt, dateOf, minuteAt, nowMinute, timeOf } from './lib/moment';
 export { programDetailOf } from './lib/queue';
 export type {
+  ActivityBody,
   ActivityListPage,
   ActivityRecord,
   ActivitySummary,
+  JoinMode,
   Moment,
   MomentRange,
   Place,

@@ -1,6 +1,6 @@
 export { AdaptiveSheetContent } from './adaptive-sheet';
 export { ChangeActions } from './change-actions';
-export { SPARKLE_ICON, svgIcon } from './icon-source';
+export { MORE_ICON, SPARKLE_ICON, svgIcon } from './icon-source';
 export { ConfirmDialog, NoticeDialog } from './confirm-dialog';
 export { LoadError } from './load-error';
 export { LoadingRegion } from './loading-region';
@@ -8,7 +8,7 @@ export { StatusText } from './status-text';
 export { useOpenerFocus } from './opener-focus';
 export { MoonIcon } from './theme-icon';
 export { CountsLine, EntityHead } from './entity-head';
-export { ShareButton } from './share-button';
+export { shareCurrent, ShareButton } from './share-button';
 export { MoreButton } from './more-button';
 export { EntityHeadSkeleton } from './entity-head-skeleton';
 export {
@@ -18,3 +18,4 @@ export {
   LegalDocument,
   type DocumentPart,
 } from './document';
+export { NativeSelect } from './native-select';
