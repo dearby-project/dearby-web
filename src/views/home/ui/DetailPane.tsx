@@ -15,7 +15,9 @@ import {
   joinsInApp,
   isActivityMissing,
   useActivity,
+  type ActivityRecord,
 } from '@/entities/activity';
+import { JoinBar, useJoinFlow } from '@/features/join-activity';
 import { LoadError, LoadingRegion } from '@/shared/ui';
 
 // 들어오고 나가는 움직임(globals.css). 동작 줄이기면 크로스페이드
@@ -29,6 +31,11 @@ const MOTION = {
     out: 'motion-safe:animate-pane-fade-left-out motion-reduce:animate-pane-fade-out',
   },
 };
+
+/** 앱 참여 활동의 참여 막대(features/join-activity) */
+function Join({ activity }: { activity: ActivityRecord }) {
+  return <JoinBar flow={useJoinFlow(activity)} />;
+}
 
 /**
  * 넓은 화면 홈의 상세 칸(시안 ⑮-a · ⑮-b): 누른 행의 반대쪽 칸을 덮는다. 아래 목록은 그대로 남아 닫으면 보던 자리로 돌아온다.
@@ -90,10 +97,14 @@ export function DetailPane({
           )}
         </LoadingRegion>
       </div>
-      {activity && !joinsInApp(activity) && (
+      {activity && (
         <div className="absolute inset-x-3 bottom-0">
           <PaneFooter>
-            <ApplyButton activity={activity} />
+            {joinsInApp(activity) ? (
+              <Join activity={activity} />
+            ) : (
+              <ApplyButton activity={activity} />
+            )}
           </PaneFooter>
         </div>
       )}
