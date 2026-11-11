@@ -61,11 +61,14 @@ function FormScreen({
         onClick: () => (form.unsaved ? setLeaving(true) : leave()),
         disabled: form.saving,
       }}
-      actions={
+      // 저장은 탭 막대 위에 떠 있는 버튼(좁은 화면에서 머리에 두면 제목이 꺾인다)
+      floating={
         <Button
           type="submit"
           form={FORM_ID}
-          size="sm"
+          size="lg"
+          block
+          className="h-14 rounded-full"
           disabled={form.invalid || form.saving || form.preparing}
           aria-busy={form.saving || undefined}
         >

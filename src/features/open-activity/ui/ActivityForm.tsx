@@ -8,7 +8,6 @@ import {
   FieldLabel,
   FieldLegend,
   FieldSet,
-  Icon,
   Input,
   Text,
   TimePicker,
@@ -50,7 +49,13 @@ function DateRow({
   return (
     <Field orientation="horizontal">
       <FieldLabel>{label}</FieldLabel>
-      <div className="flex items-center gap-2">
+      {/* 시각 칸은 Enter로 확정한다. 폼 안이라 그 Enter가 폼을 제출하지 않게 막는다(시각 칸이 먼저 받아 확정한 뒤 올라온다) */}
+      <div
+        className="flex items-center gap-2"
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') event.preventDefault();
+        }}
+      >
         <DatePicker
           label={label}
           placeholder="선택"
@@ -168,10 +173,7 @@ export function ActivityForm({
         <FieldLegend>참여</FieldLegend>
         <FieldGroup>
           <Field orientation="horizontal">
-            <FieldLabel htmlFor={`${id}-join`}>
-              <Icon name="check" className="size-5 text-primary" />
-              참여 방식
-            </FieldLabel>
+            <FieldLabel htmlFor={`${id}-join`}>참여 방식</FieldLabel>
             <NativeSelect
               id={`${id}-join`}
               value={values.joinMode}
@@ -206,7 +208,6 @@ export function ActivityForm({
               <FieldLabel htmlFor={`${id}-apply`}>신청 링크</FieldLabel>
               <Input
                 id={`${id}-apply`}
-                type="url"
                 inputMode="url"
                 value={values.applyUrl}
                 onChange={(event) => set('applyUrl', event.target.value)}
@@ -242,10 +243,7 @@ function CountField({
 }) {
   return (
     <Field orientation="horizontal">
-      <FieldLabel htmlFor={id}>
-        <Icon name="group" className="size-5 text-primary" />
-        {label}
-      </FieldLabel>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <div className="flex items-center gap-1">
         <Input
           id={id}
@@ -256,7 +254,7 @@ function CountField({
           value={value}
           onChange={(event) => onChange(event.target.value)}
           placeholder="제한 없음"
-          className="w-28 text-right"
+          className="w-28 text-right [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
         />
         <Text as="span" variant="body" tone="muted">
           명

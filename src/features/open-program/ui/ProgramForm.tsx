@@ -78,10 +78,7 @@ export function ProgramForm({
             />
           </Field>
           <Field orientation="horizontal">
-            <FieldLabel htmlFor={`${id}-kind`}>
-              <Icon name="books" className="size-5 text-primary" />
-              종류
-            </FieldLabel>
+            <FieldLabel htmlFor={`${id}-kind`}>종류</FieldLabel>
             <NativeSelect
               id={`${id}-kind`}
               value={values.kind}
@@ -143,6 +140,7 @@ export function ProgramForm({
                   onChange={(event) => set(key, event.target.value)}
                   placeholder="선택"
                   rows={2}
+                  className="min-h-0"
                 />
               </Field>
             ))}
@@ -151,10 +149,7 @@ export function ProgramForm({
 
         <FieldGroup>
           <Field orientation="horizontal">
-            <FieldLabel htmlFor={`${id}-visibility`}>
-              <Icon name="lock" className="size-5 text-primary" />
-              공개 범위
-            </FieldLabel>
+            <FieldLabel htmlFor={`${id}-visibility`}>공개 범위</FieldLabel>
             <NativeSelect
               id={`${id}-visibility`}
               value={values.visibility}
@@ -173,7 +168,6 @@ export function ProgramForm({
             <FieldLabel htmlFor={`${id}-website`}>링크</FieldLabel>
             <Input
               id={`${id}-website`}
-              type="url"
               inputMode="url"
               value={values.websiteUrl}
               onChange={(event) => set('websiteUrl', event.target.value)}
