@@ -103,6 +103,9 @@ export async function signInWithLink(email: string, href: string) {
   return sessionOf(user, auth, sdk);
 }
 
+/** 문자를 보내는 요청(이미지 확인 포함)을 기다리는 가장 긴 시간 */
+const SEND_TIMEOUT_MS = 2 * 60_000;
+
 /** 문자로 보낸 코드를 기다리는 중 */
 export type PhoneChallenge = {
   confirm: (code: string) => Promise<FirebaseSession>;
@@ -120,7 +123,19 @@ export async function startPhone(phone: string): Promise<PhoneChallenge> {
     size: 'invisible',
   });
   try {
-    const confirmation = await sdk.signInWithPhoneNumber(auth, phone, verifier);
+    // 이미지 확인을 풀지 않고 두면 끝나지 않을 수 있다: 시간이 지나면 실패로 끝낸다(진행 중 표시가 영영 남지 않게)
+    const confirmation = await Promise.race([
+      sdk.signInWithPhoneNumber(auth, phone, verifier),
+      new Promise<never>((_, reject) =>
+        setTimeout(
+          () =>
+            reject(
+              Object.assign(new Error('timeout'), { code: 'auth/timeout' }),
+            ),
+          SEND_TIMEOUT_MS,
+        ),
+      ),
+    ]);
     return {
       confirm: async (code) => {
         const { user } = await confirmation.confirm(code);

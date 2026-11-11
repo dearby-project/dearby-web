@@ -78,6 +78,7 @@ const FIREBASE_MESSAGES: Record<string, string> = {
   'auth/unauthorized-continue-uri': '이 주소에서는 인증 메일을 보낼 수 없어요',
   'auth/invalid-continue-uri': '이 주소에서는 인증 메일을 보낼 수 없어요',
   'auth/missing-continue-uri': '이 주소에서는 인증 메일을 보낼 수 없어요',
+  'auth/timeout': '시간이 지났어요. 다시 시도해 주세요',
   'auth/user-disabled': '이 계정으로는 인증할 수 없어요',
 };
 

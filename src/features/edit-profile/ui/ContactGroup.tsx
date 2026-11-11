@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import {
   Button,
   FieldLegend,
@@ -44,16 +44,17 @@ export function ContactGroup({
 }) {
   const [open, setOpen] = useState(false);
   // 닫히는 동안에도 같은 시트를 그리도록 연 대상을 따로 두고, 열 때마다 새로 그린다(앞 입력이 남지 않게)
-  const [target, setTarget] = useState<{ kind: ContactKind | null; n: number }>(
-    { kind: null, n: 0 },
-  );
-  const openSheet = (kind: ContactKind | null) => {
-    setTarget((current) => ({ kind, n: current.n + 1 }));
+  const [target, setTarget] = useState<{
+    kind: ContactKind | null;
+    n: number;
+    showSent: boolean;
+  }>({ kind: null, n: 0, showSent: false });
+  const openSheet = (kind: ContactKind | null, showSent = false) => {
+    setTarget((current) => ({ kind, n: current.n + 1, showSent }));
     setOpen(true);
   };
 
-  const closeSheet = useCallback(() => setOpen(false), []);
-  const verification = useContactVerification({ onEmailVerified: closeSheet });
+  const verification = useContactVerification();
 
   const items = CONTACT_KINDS.flatMap((kind) => {
     const contact = profile.contacts.find((item) => item.type === kind);
@@ -101,7 +102,7 @@ export function ContactGroup({
                       disabled={verification.rowBusy}
                       onClick={() =>
                         void verification.startFromRow(type, value, () =>
-                          openSheet(type),
+                          openSheet(type, true),
                         )
                       }
                     >
@@ -152,6 +153,7 @@ export function ContactGroup({
         choices={choices}
         unsaved={unsaved}
         verification={verification}
+        showSent={target.showSent}
       />
     </FieldSet>
   );

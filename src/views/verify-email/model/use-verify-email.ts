@@ -42,7 +42,7 @@ export type Phase =
   /** 프로필이 없다(링크는 쓰지 않았다) */
   | { kind: 'noprofile' }
   /** 링크를 보낸 주소를 알 수 없다(다른 브라우저 · 다른 계정): 주소를 받는다 */
-  | { kind: 'ask'; message: string | null }
+  | { kind: 'ask'; message: string | null; error: boolean }
   | { kind: 'working' }
   | { kind: 'done'; email: string }
   /** 끝내지 못했다. retry가 있으면 같은 인증으로 다시 해 볼 수 있다 */
@@ -139,6 +139,7 @@ export function useVerifyEmail(): Phase & {
         return setStage({
           kind: 'ask',
           message: '메일을 받은 주소와 달라요. 다시 입력해 주세요',
+          error: true,
         });
       if (isLinkGone(error)) {
         clearLink();
@@ -185,7 +186,8 @@ export function useVerifyEmail(): Phase & {
     phase = { kind: 'failed', message: '지금은 이메일을 인증할 수 없어요' };
   else if (loginNeeded) phase = { kind: 'login' };
   else if (stage !== null) phase = stage;
-  else if (profile.isPending) phase = { kind: 'checking' };
+  else if (profile.isPending || (profile.isError && profile.isFetching))
+    phase = { kind: 'checking' };
   else if (isProfileMissing(profile.error)) phase = { kind: 'noprofile' };
   else if (profile.isError)
     phase = {
@@ -198,6 +200,7 @@ export function useVerifyEmail(): Phase & {
     phase = {
       kind: 'ask',
       message: pending ? '다른 계정으로 보낸 링크일 수 있어요' : null,
+      error: false,
     };
   return { ...phase, submitAddress };
 }

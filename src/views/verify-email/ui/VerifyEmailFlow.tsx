@@ -15,24 +15,17 @@ import {
   Text,
 } from '@dearby/design-system';
 import { LoginModal, openLogin } from '@/features/auth';
+import { StatusText } from '@/shared/ui';
 import { useVerifyEmail } from '../model/use-verify-email';
 
 /** 한 단계의 제목 · 설명 · 단추 한 묶음. 결과가 나오면 제목으로 초점을 옮겨 화면 읽기에 알린다 */
-function Step({
-  title,
-  children,
-  alert,
-}: {
-  title: string;
-  children?: ReactNode;
-  alert?: boolean;
-}) {
+function Step({ title, children }: { title: string; children?: ReactNode }) {
   const heading = useRef<HTMLDivElement>(null);
   useEffect(() => heading.current?.focus(), []);
   return (
     <>
       <div ref={heading} tabIndex={-1} className="outline-none">
-        <Text as="h1" variant="title" role={alert ? 'alert' : undefined}>
+        <Text as="h1" variant="title">
           {title}
         </Text>
       </div>
@@ -47,6 +40,16 @@ function Step({
  */
 export function VerifyEmailFlow() {
   const flow = useVerifyEmail();
+  return (
+    <>
+      <FlowStep flow={flow} />
+      {/* 로그인 시트는 늘 그려 둔다: 로그인하면 단계가 바뀌어도 시트가 스스로 닫히며 초점을 돌려주게 */}
+      <LoginModal />
+    </>
+  );
+}
+
+function FlowStep({ flow }: { flow: ReturnType<typeof useVerifyEmail> }) {
   const [address, setAddress] = useState('');
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -57,9 +60,9 @@ export function VerifyEmailFlow() {
     case 'checking':
     case 'working':
       return (
-        <Text variant="body" tone="muted" role="status">
+        <StatusText>
           {flow.kind === 'working' ? '인증하는 중이에요' : '확인하는 중이에요'}
-        </Text>
+        </StatusText>
       );
     case 'invalid':
       return (
@@ -74,17 +77,14 @@ export function VerifyEmailFlow() {
       );
     case 'login':
       return (
-        <>
-          <Step title="로그인이 필요해요">
-            <Text variant="body" tone="muted">
-              Dearby에 로그인하면 이어서 인증해요
-            </Text>
-            <Button size="lg" block onClick={() => openLogin('/verify-email')}>
-              로그인
-            </Button>
-          </Step>
-          <LoginModal />
-        </>
+        <Step title="로그인이 필요해요">
+          <Text variant="body" tone="muted">
+            Dearby에 로그인하면 이어서 인증해요
+          </Text>
+          <Button size="lg" block onClick={() => openLogin('/verify-email')}>
+            로그인
+          </Button>
+        </Step>
       );
     case 'noprofile':
       return (
@@ -113,18 +113,18 @@ export function VerifyEmailFlow() {
                 autoComplete="email"
                 value={address}
                 onChange={({ target }) => setAddress(target.value)}
-                aria-invalid={flow.message !== null}
+                aria-invalid={flow.error}
                 aria-describedby={
-                  flow.message ? 'verify-email-error' : undefined
+                  flow.message ? 'verify-email-note' : undefined
                 }
               />
             </FieldGroup>
             {flow.message && (
               <Text
-                id="verify-email-error"
+                id="verify-email-note"
                 variant="caption"
-                tone="destructive"
-                role="alert"
+                tone={flow.error ? 'destructive' : 'muted'}
+                role={flow.error ? 'alert' : undefined}
               >
                 {flow.message}
               </Text>
@@ -150,7 +150,7 @@ export function VerifyEmailFlow() {
       );
     case 'failed':
       return (
-        <Step title="인증하지 못했어요" alert>
+        <Step title="인증하지 못했어요">
           <Text variant="body" tone="muted">
             {flow.message}
           </Text>

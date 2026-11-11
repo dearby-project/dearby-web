@@ -31,15 +31,15 @@ const phoneAlive = (sent: PhoneSent) =>
 /**
  * 연락처 묶음의 이메일 · 전화 인증 진행 상태와 동작. 진행 상태는 시트가 아니라 묶음이 들고 있어 시트를 닫았다 열어도 이어진다:
  * 이메일은 이 브라우저에 남긴 보낸 주소(다른 탭의 링크 인증도 알아챈다), 전화는 메모리의 문자 인증(새로 고치면 처음부터).
- * 링크로 인증이 끝나면(다른 탭이 보낸 주소를 지우거나 이 탭에 돌아왔을 때 프로필에 인증됨으로 보이면) onEmailVerified로 시트를 닫는다
+ * 링크로 인증이 끝나면(다른 탭이 보낸 주소를 지우거나 이 탭에 돌아왔을 때 프로필에 인증됨으로 보이면) 토스트를 띄우고 emailDone을 올린다
  */
-export function useContactVerification({
-  onEmailVerified,
-}: {
-  onEmailVerified: () => void;
-}) {
+export function useContactVerification() {
   const userId = useSession((state) => state.user?.id ?? '');
-  const emailSent = usePendingEmail();
+  // 다른 계정이 보낸 주소는 쓰지 않는다(공용 기기에서 로그아웃 뒤 다른 계정이 보낸 주소를 보거나 그 주소로 다시 보내지 않게)
+  const pending = usePendingEmail();
+  const emailSent = pending && pending.userId === userId ? pending : null;
+  /** 링크로 이메일 인증이 끝날 때마다 하나씩 늘어난다(이메일을 고치는 시트가 보고 닫는다) */
+  const [emailDone, setEmailDone] = useState(0);
   const [phoneSent, setPhoneSent] = useState<PhoneSent | null>(null);
   const [rowBusy, setRowBusy] = useState(false);
   const { refetch } = useMyProfile({ enabled: false });
@@ -86,9 +86,9 @@ export function useContactVerification({
     void emailVerified(email).then((done) => {
       if (!done) return;
       toast('이메일을 인증했어요');
-      onEmailVerified();
+      setEmailDone((n) => n + 1);
     });
-  }, [emailSent, emailVerified, onEmailVerified]);
+  }, [emailSent, emailVerified]);
 
   // 링크를 연 탭에서 돌아오면 바로 확인한다(저장소 이벤트를 못 받는 환경 대비)
   useEffect(() => {
@@ -134,8 +134,8 @@ export function useContactVerification({
 
   return {
     emailSent,
-    /** 코드를 입력할 수 있는 문자(끝난 것은 null) */
-    phoneSent: phoneSent && phoneAlive(phoneSent) ? phoneSent : null,
+    phoneSent,
+    emailDone,
     rowBusy,
     sendEmail,
     sendPhone,

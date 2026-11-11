@@ -78,7 +78,6 @@ export function EntryForm({
                 autoFocus
                 aria-describedby={form.note ? noteId : undefined}
                 {...input}
-                disabled={form.blocked}
               />
             </div>
           </Row>

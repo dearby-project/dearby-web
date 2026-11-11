@@ -3,6 +3,7 @@ import { firebaseErrorCode, useNow, type FirebaseSession } from '@/shared/lib';
 import {
   isAlreadyVerified,
   isRetriableSubmit,
+  retryAfterSeconds,
   useFinishVerification,
   verifyErrorMessage,
 } from '@/entities/profile';
@@ -38,7 +39,12 @@ export function usePhoneCode({
   const [session, setSession] = useState<FirebaseSession | null>(null);
   const { finish } = useFinishVerification('phone');
 
-  const wait = Math.max(0, Math.ceil((sent.cooldownUntil - now) / 1000));
+  // 서버가 하루 한도(429)를 알려 주면 그동안은 다시 받아도 또 429라 문자 비용만 든다: 그 시간까지 막는다
+  const [blockedUntil, setBlockedUntil] = useState(0);
+  const wait = Math.max(
+    0,
+    Math.ceil((Math.max(sent.cooldownUntil, blockedUntil) - now) / 1000),
+  );
 
   const submitToServer = async (credential: FirebaseSession) => {
     try {
@@ -47,6 +53,8 @@ export function usePhoneCode({
     } catch (e) {
       if (isAlreadyVerified(e, 'phone')) return onVerified();
       setError(verifyErrorMessage('phone', e));
+      const limit = retryAfterSeconds(e);
+      if (limit !== undefined) setBlockedUntil(Date.now() + limit * 1000);
       if (isRetriableSubmit(e)) setSession(credential);
       else {
         setSession(null);

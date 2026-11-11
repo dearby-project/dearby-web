@@ -15,7 +15,7 @@ import { firebaseConfigured } from '@/shared/lib';
 import type { VerifyRule } from '../lib/verify-rules';
 import type { Entry } from './patch';
 
-/** 인증 정보를 보낸 동안의 안내 문장 등 화면이 그릴 것 */
+/** 다른 곳에서 인증해 이메일 · 전화가 바뀐 뒤 옛 값을 보냈을 때의 안내 */
 const CONFLICT =
   '다른 곳에서 연락처가 바뀌었어요. 최신 내용을 불러왔으니 다시 시도해 주세요';
 
