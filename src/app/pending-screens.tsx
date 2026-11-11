@@ -4,7 +4,9 @@ import { Wordmark } from '@dearby/design-system';
 import { ActivityDetailSkeleton } from '@/entities/activity';
 import { ProjectDetailSkeleton } from '@/entities/project';
 import { EditProfileFormSkeleton } from '@/features/edit-profile';
+import { OrganizationPageSkeleton } from '@/views/organization';
 import { ProfileContentSkeleton } from '@/views/profile';
+import { ProgramPageSkeleton } from '@/views/program';
 import { AccountSettingsSkeleton, ProfileCardSkeleton } from '@/views/settings';
 import type { PendingScreen } from '@/widgets/app-shell';
 
@@ -54,10 +56,26 @@ const ACTIVITY: PendingScreen = {
   skeleton: <ActivityDetailSkeleton />,
 };
 
+const PROGRAM: PendingScreen = {
+  title: '프로그램',
+  active: 'home',
+  skeleton: <ProgramPageSkeleton />,
+};
+
+const ORGANIZATION: PendingScreen = {
+  title: '조직',
+  active: 'home',
+  skeleton: <OrganizationPageSkeleton />,
+};
+
 export const pendingScreenOf = (href: string): PendingScreen | null =>
   SCREENS[href] ??
   (href.startsWith('/projects/')
     ? PROJECT
     : href.startsWith('/activities/')
       ? ACTIVITY
-      : null);
+      : href.startsWith('/programs/')
+        ? PROGRAM
+        : href.startsWith('/organizations/')
+          ? ORGANIZATION
+          : null);

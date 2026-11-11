@@ -1,0 +1,217 @@
+'use client';
+
+import { useEffect, type ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
+import {
+  ActivityRowSkeleton,
+  Card,
+  CardTitle,
+  RowList,
+  TextSkeleton,
+} from '@dearby/design-system';
+import { dayKeyAt, nowMinute, selectActivity } from '@/entities/activity';
+import {
+  OrganizationPath,
+  OrganizationRow,
+  useOrganizationChildren,
+  useOrganizationPrograms,
+  type Organization,
+} from '@/entities/organization';
+import { ProgramListRow, type Program } from '@/entities/program';
+import {
+  brandLogoUrl,
+  cameFromApp,
+  startNavigation,
+  useNow,
+} from '@/shared/lib';
+import {
+  CountsLine,
+  EntityHead,
+  LoadError,
+  LoadingRegion,
+  MoreButton,
+  ShareButton,
+} from '@/shared/ui';
+import { AppShell } from '@/widgets/app-shell';
+
+const dedupe = <T extends { id: string }>(pages: { items: T[] }[] = []) => {
+  const seen = new Set<string>();
+  return pages
+    .flatMap((page) => page.items)
+    .filter((item) => !seen.has(item.id) && seen.add(item.id));
+};
+
+/** 목록 카드 하나(시안 ⑦의 "프로그램" · "하위 조직"). 빈 목록은 카드를 그리지 않는다(호출하는 쪽이 정한다) */
+function ListCard({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <Card>
+      <CardTitle>{title}</CardTitle>
+      {children}
+    </Card>
+  );
+}
+
+function RowsSkeleton() {
+  return (
+    <LoadingRegion loading>
+      <RowList>
+        <ActivityRowSkeleton />
+        <ActivityRowSkeleton />
+      </RowList>
+    </LoadingRegion>
+  );
+}
+
+function Programs({
+  list,
+  today,
+}: {
+  list: ReturnType<typeof useOrganizationPrograms>;
+  today: string;
+}) {
+  const programs: Program[] = dedupe(list.data?.pages);
+  if (list.isPending)
+    return (
+      <ListCard title="프로그램">
+        <RowsSkeleton />
+      </ListCard>
+    );
+  if (list.isError && !list.data)
+    return (
+      <ListCard title="프로그램">
+        <LoadError
+          message="프로그램을 불러오지 못했어요"
+          onRetry={() => void list.refetch()}
+        />
+      </ListCard>
+    );
+  if (programs.length === 0) return null;
+  return (
+    <ListCard title="프로그램">
+      <RowList>
+        {programs.map((program) => (
+          <ProgramListRow key={program.id} program={program} today={today} />
+        ))}
+      </RowList>
+      {list.hasNextPage && (
+        <MoreButton
+          label="프로그램 더 보기"
+          failedMessage="프로그램을 더 불러오지 못했어요"
+          fetching={list.isFetchingNextPage}
+          failed={list.isFetchNextPageError}
+          onMore={() => void list.fetchNextPage()}
+        />
+      )}
+    </ListCard>
+  );
+}
+
+function Children({ id }: { id: string }) {
+  const list = useOrganizationChildren(id);
+  const children = dedupe(list.data?.pages);
+  if (list.isPending)
+    return (
+      <ListCard title="하위 조직">
+        <RowsSkeleton />
+      </ListCard>
+    );
+  if (list.isError && !list.data)
+    return (
+      <ListCard title="하위 조직">
+        <LoadError
+          message="하위 조직을 불러오지 못했어요"
+          onRetry={() => void list.refetch()}
+        />
+      </ListCard>
+    );
+  if (children.length === 0) return null;
+  return (
+    <ListCard title="하위 조직">
+      <RowList>
+        {children.map((child) => (
+          <OrganizationRow key={child.id} organization={child} />
+        ))}
+      </RowList>
+      {list.hasNextPage && (
+        <MoreButton
+          label="하위 조직 더 보기"
+          failedMessage="하위 조직을 더 불러오지 못했어요"
+          fetching={list.isFetchingNextPage}
+          failed={list.isFetchNextPageError}
+          onMore={() => void list.fetchNextPage()}
+        />
+      )}
+    </ListCard>
+  );
+}
+
+/**
+ * 조직 화면(시안 ⑦, 흐름은 docs/flows/program.md): 머리(배너 · 로고 · 이름 · 조직 경로 · 개수 줄), 프로그램, 하위 조직.
+ * 개수 줄 "n 프로그램 · n 모집 중 · n 지난 활동"은 조직 응답이 아니라 프로그램 목록 응답의 totalCount와 activityCounts다
+ * (받는 동안은 스켈레톤, 목록이 실패하면 개수 줄을 그리지 않고 목록 카드가 다시 시도를 준다).
+ * follow는 로고 줄 오른쪽 자리다. 팔로우 서버가 생기면(#107) 버튼을 넘긴다
+ */
+export function OrganizationPage({
+  organization,
+  follow,
+}: {
+  organization: Organization;
+  follow?: ReactNode;
+}) {
+  const router = useRouter();
+  const programs = useOrganizationPrograms(organization.id);
+  const today = dayKeyAt(nowMinute(useNow(60_000)));
+  const first = programs.data?.pages[0];
+  // 홈에서 고른 활동은 홈을 떠나면 비운다
+  useEffect(() => selectActivity(null), []);
+  return (
+    <AppShell
+      active="home"
+      title="조직"
+      back={{
+        onClick: () => {
+          if (cameFromApp()) return router.back();
+          startNavigation('/');
+          router.push('/');
+        },
+      }}
+      actions={<ShareButton title={organization.name} />}
+    >
+      <article>
+        <EntityHead
+          color={organization.brandColor ?? undefined}
+          logo={
+            organization.logoUrl ?? brandLogoUrl(organization.homepageDomain)
+          }
+          initial={organization.initial}
+          title={organization.name}
+          action={follow}
+        >
+          <OrganizationPath
+            ancestors={organization.ancestors}
+            name={organization.name}
+          />
+          {first ? (
+            <CountsLine
+              items={[
+                { count: first.totalCount, label: '프로그램' },
+                { count: first.activityCounts.open, label: '모집 중' },
+                { count: first.activityCounts.closed, label: '지난 활동' },
+              ]}
+            />
+          ) : (
+            programs.isPending && (
+              <div aria-hidden>
+                <TextSkeleton variant="caption" className="mt-3 w-1/2" />
+              </div>
+            )
+          )}
+        </EntityHead>
+        <div className="mt-7 flex flex-col gap-7">
+          <Programs list={programs} today={today} />
+          <Children id={organization.id} />
+        </div>
+      </article>
+    </AppShell>
+  );
+}

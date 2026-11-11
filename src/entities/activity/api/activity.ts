@@ -7,6 +7,7 @@ import {
   type QueryKey,
 } from '@tanstack/react-query';
 import { ApiError, apiFetch } from '@/shared/api';
+import { isUuid } from '@/shared/lib';
 import type {
   ActivityListPage,
   ActivityRecord,
@@ -17,7 +18,6 @@ import type {
 
 /** 목록 한 쪽의 크기. 서버 기본값과 같다 */
 const PAGE_SIZE = 20;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const listKey = (status: RecruitmentStatus) => ['activities', status];
 const activityKey = (id: string) => ['activity', id];
@@ -54,6 +54,26 @@ export function flattenActivities(
     .filter((item) => !seen.has(item.id) && seen.add(item.id));
 }
 
+/** 프로그램 화면의 활동 한 쪽 크기. 서버가 받는 최대(1~100)다 */
+const PROGRAM_PAGE_SIZE = 100;
+
+/**
+ * 한 프로그램의 활동(GET /v1/activities?programId=, 모집 상태를 빼면 서버가 모집 중, 모집 예정, 지난 활동을 차례로 이어 준다).
+ * 100개를 넘으면 다음 쪽이 이어 붙는다. 활동 키라 로그인한 사용자가 바뀌어도 지우지 않는다
+ */
+export function useProgramActivities(programId: string) {
+  return useInfiniteQuery({
+    queryKey: ['activities', 'program', programId],
+    queryFn: ({ pageParam }) =>
+      apiFetch<ActivityListPage>(
+        `/v1/activities?programId=${encodeURIComponent(programId)}&page=${pageParam}&size=${PROGRAM_PAGE_SIZE}`,
+      ),
+    initialPageParam: 0,
+    getNextPageParam: (last, _pages, page) =>
+      last.items.length < PROGRAM_PAGE_SIZE ? undefined : page + 1,
+  });
+}
+
 const fetchActivity = (id: string) =>
   apiFetch<ActivityRecord>(`/v1/activities/${encodeURIComponent(id)}`);
 
@@ -65,7 +85,7 @@ export function useActivity(id: string) {
   return useQuery({
     queryKey: activityKey(id),
     queryFn: () =>
-      UUID.test(id)
+      isUuid(id)
         ? fetchActivity(id)
         : Promise.reject(new ApiError(404, '활동을 찾을 수 없어요')),
   });
@@ -73,7 +93,7 @@ export function useActivity(id: string) {
 
 /** 행을 누르는 순간 상세를 미리 받는다(화면이 바뀌는 사이에 요청이 먼저 간다) */
 export function prefetchActivity(client: QueryClient, id: string) {
-  if (!UUID.test(id)) return;
+  if (!isUuid(id)) return;
   void client.prefetchQuery({
     queryKey: activityKey(id),
     queryFn: () => fetchActivity(id),

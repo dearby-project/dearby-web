@@ -12,7 +12,7 @@ import {
   Text,
   Timeline,
 } from '@dearby/design-system';
-import { hostOf, KindText } from '@/entities/program';
+import { hostOf, KindText, ProgramLink } from '@/entities/program';
 import { useNow } from '@/shared/lib';
 import { chooseText, groupsChanging } from '../lib/choices';
 import { detailOf, scheduleGroupsOf } from '../lib/detail';
@@ -75,7 +75,7 @@ export function ActivityDetailView({ activity }: { activity: ActivityRecord }) {
       <DetailHeader d={d}>
         <DetailHeader.Body>
           <KindText kind={activity.program.kind} className="mb-1" />
-          <HostLine {...hostOf(activity.program)} />
+          <ProgramLink program={activity.program} />
           <DetailHeader.Title />
         </DetailHeader.Body>
         <DetailHeader.Badges />

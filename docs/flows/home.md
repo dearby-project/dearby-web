@@ -282,7 +282,7 @@
 | 서울 날짜와 시각 · D-day | `src/entities/activity/lib/moment.ts` |
 | 구분 "표시 규칙"(고르기 전 안내) | `src/entities/activity/lib/choices.ts` |
 | 상세 값 만들기와 본문 | `src/entities/activity/lib/detail.ts`, `ui/ActivityDetailView.tsx`, 스켈레톤은 `ui/skeletons.tsx` |
-| 목록 행(디자인 시스템 모양, 구분 줄, 날짜 묶기) | `src/views/home/lib/rows.ts`, `src/entities/activity/ui/FeedRow.tsx` |
+| 목록 행(디자인 시스템 모양, 구분 줄, 날짜 묶기) | `src/entities/activity/lib/rows.ts`, `src/entities/activity/ui/FeedRow.tsx` |
 | 썸네일 · 조직 줄 · 종류 라벨 | `src/entities/program/lib/look.ts`, `ui/KindText.tsx` |
 | 맞춤 대기열 예시 데이터(대기열 프로그램, 모집 중 예시 활동, 예시의 지금) | `src/entities/activity/api/sample.ts`, 모양은 `model/queue.ts` |
 | 고른 활동(홈과 상세 화면이 함께 본다) | `src/entities/activity/model/selection.ts` |

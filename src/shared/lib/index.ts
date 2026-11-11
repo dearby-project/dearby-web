@@ -16,12 +16,16 @@ export { useNow } from './use-now';
 export { useIsDark } from './use-is-dark';
 export { useMediaQuery, WIDE_QUERY } from './use-media-query';
 export {
+  cameFromApp,
   clearNavigation,
   startNavigation,
   usePendingNavigation,
 } from './pending-navigation';
 export { useDelayed } from './use-delayed';
 export { watchScrollbars } from './scrollbar-activity';
+export { shareLink } from './share';
+export { isUuid } from './uuid';
+export { brandLogoUrl } from './brand-logo';
 export {
   firebaseConfigured,
   firebaseErrorCode,
