@@ -14,7 +14,11 @@ import {
 } from '@dearby/design-system';
 import { useActivity, type ActivityRecord } from '@/entities/activity';
 import { thumbOf, useManagedProgram, type Program } from '@/entities/program';
-import { ActivityForm, useActivityForm } from '@/features/open-activity';
+import {
+  ActivityForm,
+  useActivityForm,
+  type CopyItems,
+} from '@/features/open-activity';
 import { cameFromApp, startNavigation } from '@/shared/lib';
 import { ConfirmDialog, LoadError, LoadingRegion } from '@/shared/ui';
 import { AppShell } from '@/widgets/app-shell';
@@ -45,18 +49,19 @@ function OwnerLine({ program }: { program: Program }) {
 function FormScreen({
   program,
   source,
-  withCapacity,
+  include,
 }: {
   program: Program;
   source?: ActivityRecord;
-  withCapacity: boolean;
+  include: CopyItems;
 }) {
   const router = useRouter();
   const [leaving, setLeaving] = useState(false);
   const form = useActivityForm({
     programId: program.id,
     source,
-    withCapacity,
+    withCapacity: include.capacity,
+    withSchedules: include.schedules,
     // 연 회차의 상세로 바꿔 간다(뒤로 가면 이 폼이 아니라 그 앞 화면)
     onSaved: ({ id }) => {
       const href = `/activities/${id}`;
@@ -112,16 +117,16 @@ function FormScreen({
 
 /**
  * 활동(회차) 만들기(시안 ㉙-c, /open/programs/{id}/activity). from이 있으면 새 회차 열기의 복제(그 회차를 받아 이름 · 장소와,
- * withCapacity면 참여 방식 · 정원 · 최소 인원을 옮긴다). 프로그램은 운영하는 사람의 토큰으로 받는다(숨긴 프로그램도 열린다)
+ * include에 따라 일정, 참여 방식 · 정원 · 최소 인원을 옮긴다). 프로그램은 운영하는 사람의 토큰으로 받는다(숨긴 프로그램도 열린다)
  */
 export function ActivityFormPage({
   programId,
   from,
-  withCapacity,
+  include,
 }: {
   programId: string;
   from?: string;
-  withCapacity: boolean;
+  include: CopyItems;
 }) {
   const program = useManagedProgram(programId);
   const source = useActivity(from ?? '', { enabled: Boolean(from) });
@@ -131,7 +136,7 @@ export function ActivityFormPage({
       <FormScreen
         program={program.data}
         source={from ? source.data : undefined}
-        withCapacity={withCapacity}
+        include={include}
       />
     );
   const failed = program.error ?? (from ? source.error : null);

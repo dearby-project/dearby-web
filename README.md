@@ -64,7 +64,7 @@ src/
               create-profile: 프로필 만들기, inquiry: 지원팀 문의 시트, edit-profile: 프로필 수정과 사진 · 핸들 바꾸기 · GitHub 연결,
               edit-project: 프로젝트 만들기 · 고치기 · 지우기 시트와 프로필 수정의 프로젝트 묶음,
               match-queue: 맞춤 대기열 모달과 신호 이름,
-              open-program: 프로그램 만들기 · 수정 폼과 개설자 보기, open-activity: 활동(회차) 만들기 폼과 새 회차 열기 시트 · 회차 개설자 ⋯,
+              open-program: 프로그램 만들기 · 수정 폼과 개설자 보기, open-activity: 활동(회차) 만들기 폼 · 일정 시트와 새 회차 열기 시트 · 회차 개설자 ⋯,
               join-activity: 앱 참여 막대와 확인 시트, manage-participants: 개설자 참여자 목록과 결정 시트)
   entities/   업무 개체(session: 로그인 상태와 refresh·로그인·로그아웃·토큰 붙인 API 호출,
               profile: 프로필 API·핸들 규칙·링크 주소·프로필 머리, project: 프로젝트 API·행·상세,

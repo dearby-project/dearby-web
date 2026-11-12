@@ -1,6 +1,6 @@
 import { ActivityFormPage } from '@/views/activity-form';
 
-// 활동(회차) 만들기(/open/programs/{id}/activity). 새 회차 열기의 복제는 ?from={활동 id}, 정원도 옮기면 &with=capacity
+// 활동(회차) 만들기(/open/programs/{id}/activity). 새 회차 열기의 복제는 ?from={활동 id}, 옮길 항목은 &with=schedules,capacity
 export default async function Page({
   params,
   searchParams,
@@ -9,11 +9,15 @@ export default async function Page({
     params,
     searchParams,
   ]);
+  const copied = typeof copy === 'string' ? copy.split(',') : [];
   return (
     <ActivityFormPage
       programId={id}
       from={typeof from === 'string' ? from : undefined}
-      withCapacity={copy === 'capacity'}
+      include={{
+        schedules: copied.includes('schedules'),
+        capacity: copied.includes('capacity'),
+      }}
     />
   );
 }

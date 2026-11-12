@@ -6,6 +6,11 @@ import {
   type Moment,
 } from '@/entities/activity';
 import { withScheme } from '@/shared/lib';
+import {
+  scheduleValuesOf,
+  schedulesBody,
+  type ScheduleValue,
+} from './schedule';
 
 // 활동 폼 값 ↔ 서버 본문(docs/api/activity.md "POST /v1/activities", "참여 방식"). 길이 · 범위는 서버가 보고 400의 안내 문장을 그대로 보인다
 
@@ -23,17 +28,18 @@ export type ActivityValues = {
   capacity: string;
   minParticipants: string;
   applyUrl: string;
+  schedules: ScheduleValue[];
 };
 
 const EMPTY_MOMENT: MomentValue = { date: '', time: '' };
 
 /**
  * 처음 값. 새 회차(source)면 이름은 다음 회차로 제안하고 장소 · 신청 링크를 옮기며,
- * withCapacity면 참여 방식 · 정원 · 최소 인원도 옮긴다. 날짜는 새로 넣는다
+ * withCapacity면 참여 방식 · 정원 · 최소 인원도, withSchedules면 일정도(날짜 그대로, 폼에서 고친다) 옮긴다. 모집 · 활동 기간은 새로 넣는다
  */
 export function initialValues(
   source?: ActivityRecord,
-  withCapacity = false,
+  { withCapacity = false, withSchedules = false } = {},
 ): ActivityValues {
   const copied = source && withCapacity;
   return {
@@ -47,6 +53,8 @@ export function initialValues(
     capacity: copied ? String(source.capacity ?? '') : '',
     minParticipants: copied ? String(source.minParticipants ?? '') : '',
     applyUrl: source?.applyUrl ?? '',
+    schedules:
+      source && withSchedules ? scheduleValuesOf(source.schedules) : [],
   };
 }
 
@@ -82,7 +90,7 @@ export function bodyOf(
     period: { from: dayOf(values.periodFrom), to: dayOf(values.periodTo) },
     place: place ? { name: place, short: place } : null,
     applyUrl: inApp ? null : withScheme(values.applyUrl.trim()) || null,
-    schedules: [],
+    schedules: schedulesBody(values.schedules),
     joinMode: values.joinMode,
     capacity: inApp ? countOf(values.capacity) : null,
     minParticipants: inApp ? countOf(values.minParticipants) : null,

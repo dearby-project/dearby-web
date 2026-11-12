@@ -337,11 +337,14 @@ export function ProgramPage({
           onOpenChange={setRounding}
           round={round}
           today={today}
-          onOpenRound={(sourceId, withCapacity) =>
+          onOpenRound={(sourceId, include) => {
+            const copy = (['schedules', 'capacity'] as const).filter(
+              (key) => include[key],
+            );
             go(
-              `${roundHref}?from=${sourceId}${withCapacity ? '&with=capacity' : ''}`,
-            )
-          }
+              `${roundHref}?from=${sourceId}${copy.length ? `&with=${copy.join(',')}` : ''}`,
+            );
+          }}
         />
       )}
     </AppShell>
