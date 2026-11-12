@@ -88,31 +88,23 @@ const emptyText = (text: string) => (
 /**
  * 내 활동(시안 틀 ①): 상태 순서(참여 중 → 대기 중 → 선발 중, 다섯 개까지), 같은 상태 안에서는 다음 일정이 가까운 순으로 이미 정렬한 행을 받는다.
  * 홈의 왼쪽 칸 대기열 카드 아래(entities/participation의 useMyActivities · myRow). 묶음은 늘 있다(#192):
- * 로그인하지 않았으면 그 자리에 로그인 버튼 한 줄, 받는 동안(로그인 상태를 되찾는 동안 포함)은 스켈레톤, 비면 한 줄
+ * 받는 동안(로그인 상태를 되찾는 동안 포함)은 스켈레톤, 비면(로그인하지 않았을 때도) 아이콘과 한 줄.
+ * 로그아웃 홈의 로그인 안내는 맞춤 대기열 카드가 맡아 여기에 버튼을 두지 않는다(시안 ②, 2026-11-12 조율 결정)
  */
 export function MyActivities({
   rows,
   loading,
-  onLogin,
   selectedId,
   onSelect,
 }: {
   rows: Activity[];
   loading?: boolean;
-  /** 로그인하지 않았을 때 */
-  onLogin?: () => void;
   selectedId?: string;
   onSelect: (row: Activity) => void;
 }) {
   return (
     <Section id="home-mine" title="내 활동">
-      {onLogin ? (
-        <EmptyState icon={CARDS_ICON}>
-          <Button type="button" variant="mint" size="sm" onClick={onLogin}>
-            로그인하고 내 활동 보기
-          </Button>
-        </EmptyState>
-      ) : loading ? (
+      {loading ? (
         <RowList>
           <ActivityRowSkeleton />
           <ActivityRowSkeleton />

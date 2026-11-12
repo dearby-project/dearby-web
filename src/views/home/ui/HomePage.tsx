@@ -199,7 +199,6 @@ export function HomePage() {
             loading={
               status === 'loading' || (status === 'signedIn' && mine.isPending)
             }
-            onLogin={status === 'signedOut' ? () => openLogin() : undefined}
             selectedId={selection?.from === 'mine' ? selection.id : undefined}
             onSelect={(row) => select('mine', row)}
           />
