@@ -263,7 +263,7 @@ export function MatchQueueModal() {
                         {index + 1 < QUEUE_TOTAL && (
                           <div
                             aria-hidden
-                            className="absolute inset-x-3 -bottom-3.5 top-3.5 rounded-xl bg-[#F3F6F6] shadow-control dark:bg-card"
+                            className="absolute inset-x-3 -bottom-3.5 top-3.5 rounded-xl border border-border bg-background shadow-control"
                           />
                         )}
                         <ProgramCard

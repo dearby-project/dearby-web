@@ -79,7 +79,7 @@ function LicenseRow({
             as="pre"
             variant="caption"
             tone="muted"
-            className="overflow-x-auto font-mono whitespace-pre-wrap break-words"
+            className="overflow-x-auto whitespace-pre-wrap break-words"
           >
             {text}
           </Text>
