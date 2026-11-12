@@ -7,7 +7,7 @@ import {
   FieldLabel,
   TimePicker,
 } from '@dearby/design-system';
-import { dateOf, textOf } from '../lib/date-text';
+import { calendarDateOf as dateOf, textOf } from '@/entities/activity';
 
 /** 날짜(와 시각) 한 줄: 이름 · 날짜 · 시각(time이 undefined면 없음) · 비우기(clearable이고 값이 있을 때) */
 export function DateRow({

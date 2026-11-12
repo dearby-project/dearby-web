@@ -23,7 +23,31 @@ export type StatusOption = {
   label: string;
 };
 
-/** 일정. `from`과 `dateLabel`은 하나만 있다. 화면은 `phase`로 묶고 서버가 준 순서대로 그린다 */
+/** 반복 규칙(docs/api/activity.md "반복", #118). 비운 요일 · 날 · 달은 시작 날짜를 따른다 */
+export type ScheduleRepeat = {
+  frequency: 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY';
+  interval: number;
+  weekdays: ServerWeekday[] | null;
+  monthly: { day: number } | { nth: number; weekday: ServerWeekday } | null;
+  month: number | null;
+  until: string | null;
+  count: number | null;
+  skipDates: string[];
+};
+
+export type ServerWeekday =
+  | 'SUNDAY'
+  | 'MONDAY'
+  | 'TUESDAY'
+  | 'WEDNESDAY'
+  | 'THURSDAY'
+  | 'FRIDAY'
+  | 'SATURDAY';
+
+/**
+ * 일정. `from`과 `dateLabel`은 하나만 있다. 화면은 `phase`로 묶고 서버가 준 순서대로 그린다.
+ * 장소 · 온라인 링크 · 반복과 펼친 회차(응답만)는 #118
+ */
 export type Schedule = {
   id: string;
   phase: 'SELECTION' | 'ACTIVITY';
@@ -32,6 +56,11 @@ export type Schedule = {
   to: Moment | null;
   dateLabel: string | null;
   statusOptions: StatusOption[];
+  place: Place | null;
+  onlineUrl: string | null;
+  repeat: ScheduleRepeat | null;
+  /** 반복 일정의 가까운 회차(오늘부터 92일, 건너뛸 날 빠짐). 반복이 아니면 null */
+  occurrences: MomentRange[] | null;
 };
 
 /** 항목 일정: 기본 일정과 같은 칸에 대신하는 기본 일정이 더해진다 */
@@ -121,7 +150,8 @@ export type ActivityBody = {
   programId: string;
   name: string;
   recruitment: MomentRange;
-  period: MomentRange;
+  /** 사용자가 연 프로그램의 활동은 서버가 활동 일정으로 정해 보내지 않는다(#118) */
+  period?: MomentRange;
   place: Partial<Place> | null;
   applyUrl: string | null;
   /** 빼면 서버가 없음 · 빈 목록으로 본다 */
@@ -130,8 +160,12 @@ export type ActivityBody = {
   preferredEligibility?: string[];
   fee?: string | null;
   benefits?: string[];
-  schedules: (Omit<Schedule, 'id' | 'statusOptions'> & {
+  schedules: (Omit<
+    Schedule,
+    'id' | 'statusOptions' | 'place' | 'occurrences'
+  > & {
     statusOptions: Omit<StatusOption, 'id'>[];
+    place: Partial<Place> | null;
   })[];
   joinMode: JoinMode;
   capacity: number | null;

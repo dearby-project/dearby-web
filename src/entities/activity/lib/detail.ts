@@ -1,4 +1,4 @@
-import type { ActivityDetailData } from '@dearby/design-system';
+import { formatRepeat, type ActivityDetailData } from '@dearby/design-system';
 import { hostOf } from '@/entities/program';
 import type {
   ActivityRecord,
@@ -12,7 +12,9 @@ import {
   groupsChanging,
   groupsReplacing,
 } from './choices';
+import { dateOf as calendarDate } from './date-text';
 import { dateOf, ddayAt, minuteAt, timeOf } from './moment';
+import { repeatRuleOf } from './repeat';
 
 /** 일정 카드의 한 줄. id는 목록의 key다(같은 제목이 겹칠 수 있다) */
 export type ScheduleRow = {
@@ -57,14 +59,37 @@ function recruitDday(
 }
 
 /** 일정 한 줄의 날짜 글: 글자 날짜는 그대로, 하루 안의 시간 범위는 "14:00 ~ 16:00" */
-function whenOf(schedule: Schedule, nowMin: number) {
-  const { from, to, dateLabel } = schedule;
+function dateText({ from, to, dateLabel }: Schedule, nowMin: number) {
   if (dateLabel) return dateLabel;
   if (!from) return '';
   const start = `${dateOf(from, nowMin)}${from.time ? ` ${from.time}` : ''}`;
   if (!to) return start;
   if (to.date === from.date) return to.time ? `${start} ~ ${to.time}` : start;
   return `${start} ~ ${dateOf(to, nowMin)}${to.time ? ` ${to.time}` : ''}`;
+}
+
+/**
+ * 일정 한 줄(#118): 반복이면 "매주 월·목 20:00 ~ 22:00 · 다음 11월 16일 (월)"(다음 회차는 서버가 펼친 가까운 회차의 첫째,
+ * 없으면 요약만), 아니면 날짜 글. 뒤에 일정의 장소와 온라인을 붙인다(일정에 없으면 줄마다 활동 장소를 되풀이하지 않는다)
+ */
+function whenOf(schedule: Schedule, nowMin: number) {
+  const { from, to, repeat, occurrences, place, onlineUrl } = schedule;
+  const time = from?.time
+    ? to?.time
+      ? `${from.time} ~ ${to.time}`
+      : from.time
+    : '';
+  const next = occurrences?.[0]?.from;
+  const when =
+    repeat && from
+      ? [
+          `${formatRepeat(repeatRuleOf(repeat), calendarDate(from.date) as Date)}${time ? ` ${time}` : ''}`,
+          next && `다음 ${dateOf(next, nowMin)}`,
+        ]
+      : [dateText(schedule, nowMin)];
+  return [...when, placeLine(place), onlineUrl && '온라인']
+    .filter(Boolean)
+    .join(' · ');
 }
 
 /**

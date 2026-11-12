@@ -1,6 +1,10 @@
+import { formatRepeat, type RepeatRule } from '@dearby/design-system';
 import type { ActivityBody, Schedule } from '@/entities/activity';
+import { withScheme } from '@/shared/lib';
+import { calendarDateOf as dateOf } from '@/entities/activity';
+import { repeatBody, repeatRuleOf, startsOnRule } from '@/entities/activity';
 
-// 활동 폼의 일정(시안 ㉙-c · ㉙-c3 · ㉙-c4, 서버 docs/api/activity.md "일정"). 반복 · 건너뛸 날 · 장소는 서버에 아직 없다(서버 #118)
+// 활동 폼의 일정(시안 ㉙-c · ㉙-c3 ~ c8, 서버 docs/api/activity.md "일정" · "반복", #118)
 
 export type Phase = Schedule['phase'];
 
@@ -21,6 +25,12 @@ export type ScheduleValue = {
   /** 끝(없으면 date ''). 하루 종일이면 시각 '' */
   endDate: string;
   endTime: string;
+  /** 오프라인 장소 한 칸(활동 장소 칸과 같은 규칙: 이름 · 짧은 꼴로 보낸다). 없으면 '' */
+  place: string;
+  /** 온라인 링크(https만). 없으면 '' */
+  onlineUrl: string;
+  /** 반복(활동 일정에만). 안 함이면 null */
+  repeat: RepeatRule | null;
 };
 
 let next = 0;
@@ -30,16 +40,20 @@ export const blankSchedule = (phase: Phase): ScheduleValue => ({
   key: newKey(),
   phase,
   title: '',
-  allDay: true,
+  // 시안 ㉙-c3은 하루 종일이 꺼진 채 시각이 보인다
+  allDay: false,
   date: '',
   time: '',
   endDate: '',
   endTime: '',
+  place: '',
+  onlineUrl: '',
+  repeat: null,
 });
 
 /**
  * 서버 일정 → 폼 값(새 회차 복제). 글자 날짜만 있는 일정("12월 중")은 폼에서 고칠 수 없어 옮기지 않는다.
- * 상태 선택지(선발 결과 묻기)는 폼에 보이지 않아 옮기지 않는다
+ * 상태 선택지(선발 결과 묻기)는 폼에 보이지 않아 옮기지 않는다. 장소 · 링크 · 반복은 옮기고 펼친 회차는 버린다(응답 전용)
  */
 export function scheduleValuesOf(schedules: Schedule[]): ScheduleValue[] {
   return schedules.flatMap((schedule) =>
@@ -54,6 +68,9 @@ export function scheduleValuesOf(schedules: Schedule[]): ScheduleValue[] {
             time: schedule.from.time ?? '',
             endDate: schedule.to?.date ?? '',
             endTime: schedule.to?.time ?? '',
+            place: schedule.place?.short ?? schedule.place?.name ?? '',
+            onlineUrl: schedule.onlineUrl ?? '',
+            repeat: schedule.repeat && repeatRuleOf(schedule.repeat),
           },
         ]
       : [],
@@ -71,7 +88,14 @@ export const sortedSchedules = (values: ScheduleValue[]) =>
       sortKey(a).localeCompare(sortKey(b)),
   );
 
-/** 일정 시트에서 막을 것(서버 규칙: 끝은 시작보다 앞설 수 없고, 끝이 있으면 두 시각은 둘 다 있거나 둘 다 없다). 없으면 null */
+/** 온라인 링크를 보낼 꼴(스킴이 없으면 https://를 붙인다). 비면 '' */
+const onlineUrlOf = (value: ScheduleValue) =>
+  withScheme(value.onlineUrl.trim());
+
+/**
+ * 일정 시트에서 막을 것(서버 규칙: 끝은 시작보다 앞설 수 없고, 끝이 있으면 두 시각은 둘 다 있거나 둘 다 없다,
+ * 온라인 링크는 https만, 반복은 시작 날짜가 첫 회차여야 한다). 없으면 null
+ */
 export function scheduleProblem(value: ScheduleValue): string | null {
   if (!value.title.trim()) return '이름을 넣어 주세요';
   if (!value.date) return '시작 날짜를 골라 주세요';
@@ -84,6 +108,11 @@ export function scheduleProblem(value: ScheduleValue): string | null {
     )
       return '끝은 시작보다 앞설 수 없어요';
   }
+  const url = onlineUrlOf(value);
+  if (url && !url.startsWith('https://'))
+    return '온라인 링크는 https:// 주소만 넣을 수 있어요';
+  if (value.repeat && !startsOnRule(value.repeat, dateOf(value.date) as Date))
+    return '시작 날짜가 반복하는 날이 아니에요. 시작 날짜나 반복을 바꿔 주세요';
   return null;
 }
 
@@ -100,6 +129,15 @@ export const schedulesBody = (
       : null,
     dateLabel: null,
     statusOptions: [],
+    place: value.place.trim()
+      ? { name: value.place.trim(), short: value.place.trim() }
+      : null,
+    onlineUrl: onlineUrlOf(value) || null,
+    // 반복은 활동 일정에만(선발 과정에 보내면 서버 400)
+    repeat:
+      value.phase === 'ACTIVITY' && value.repeat
+        ? repeatBody(value.repeat)
+        : null,
   }));
 
 const WEEKDAYS = '일월화수목금토';
@@ -112,13 +150,25 @@ const dayText = (date: string) => {
   return `${month}월 ${day}일 (${weekday})`;
 };
 
-/** 행의 날짜 줄: "11월 16일 (월) 20:00 ~ 22:00", 날이 다르면 끝 날짜도, 하루 종일이면 시각 없이 */
+/**
+ * 행의 날짜 줄: "11월 16일 (월) 20:00 ~ 22:00", 날이 다르면 끝 날짜도, 하루 종일이면 시각 없이.
+ * 반복이면 앞에 반복 요약("매주 월·목 · "), 뒤에 장소 · 온라인
+ */
 export function whenText(value: ScheduleValue) {
   const start = `${dayText(value.date)}${value.time ? ` ${value.time}` : ''}`;
-  if (!value.endDate) return start;
-  const endDay = value.endDate === value.date ? '' : dayText(value.endDate);
-  const end = [endDay, value.endTime].filter(Boolean).join(' ');
-  return end ? `${start} ~ ${end}` : start;
+  const endDay =
+    value.endDate && value.endDate !== value.date ? dayText(value.endDate) : '';
+  const end = value.endDate
+    ? [endDay, value.endTime].filter(Boolean).join(' ')
+    : '';
+  const when = end ? `${start} ~ ${end}` : start;
+  const repeat =
+    value.phase === 'ACTIVITY' && value.repeat
+      ? formatRepeat(value.repeat, dateOf(value.date) as Date)
+      : '';
+  return [repeat, when, value.place.trim(), value.onlineUrl.trim() && '온라인']
+    .filter(Boolean)
+    .join(' · ');
 }
 
 /** 날짜와 시각 한 칸: "11월 28일 (토) 23:59", 시각이 없으면 날짜만 */
@@ -148,4 +198,33 @@ export function recruitProblem(
   )
     return '마감은 시작보다 앞설 수 없어요';
   return null;
+}
+
+/** 견줄 열쇠: 시각을 모르는 시작은 그날 00:00, 끝은 23:59(서버의 활동 기간 계산과 같다) */
+const at = (date: string, time: string, fill: string) =>
+  `${date} ${time || fill}`;
+
+/**
+ * 활동 기간 읽기 전용 줄(#196): 날짜 있는 활동 일정만 보고, 시작은 가장 이른 시작(반복은 첫 회차),
+ * 끝은 반복이 하나도 없을 때만 가장 늦은 끝(끝 없는 일정은 그 시작). 반복이 있으면 "… 시작"만 보이고
+ * 저장한 뒤 상세는 서버가 정한 기간을 보인다(서버가 회차를 펼쳐 정한다). 활동 일정이 없으면 ''
+ */
+export function periodText(values: ScheduleValue[]) {
+  const doing = values.filter((v) => v.phase === 'ACTIVITY' && v.date);
+  if (doing.length === 0) return '';
+  const first = doing.reduce((a, b) =>
+    at(b.date, b.time, '00:00') < at(a.date, a.time, '00:00') ? b : a,
+  );
+  const start = momentText({ date: first.date, time: first.time });
+  if (doing.some((v) => v.repeat)) return `${start} 시작`;
+  const endOf = (v: ScheduleValue) =>
+    v.endDate
+      ? { date: v.endDate, time: v.endTime }
+      : { date: v.date, time: v.time };
+  const last = doing
+    .map(endOf)
+    .reduce((a, b) =>
+      at(b.date, b.time, '23:59') > at(a.date, a.time, '23:59') ? b : a,
+    );
+  return `${start} ~ ${momentText(last)}`;
 }
