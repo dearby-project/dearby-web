@@ -51,6 +51,7 @@ export function VerifyEmailFlow() {
   );
 }
 
+/* oxlint-disable nextjs/no-html-link-for-pages -- 위 주석대로 이동 링크는 일부러 <a href>로 문서를 새로 연다 */
 function FlowStep({ flow }: { flow: ReturnType<typeof useVerifyEmail> }) {
   const [address, setAddress] = useState('');
   const submit = (event: FormEvent) => {

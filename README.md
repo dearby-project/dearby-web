@@ -16,7 +16,7 @@ npm run dev                   # http://localhost:3000
 | --- | --- |
 | `npm run dev` | 개발 서버 |
 | `npm run build` · `npm start` | 운영 빌드와 실행 |
-| `npm run lint` | ESLint(eslint-config-next, FSD 계층 방향) |
+| `npm run lint` | Oxlint(옛 eslint-config-next 규칙, FSD 계층 방향) |
 | `npm run format` | Prettier로 모양을 고쳐 쓴다 |
 | `npm run format:check` | 모양만 확인한다(CI · 커밋 훅) |
 | `npm run typecheck` | Next 경로 타입을 만든 뒤 tsc 검사 |
@@ -26,8 +26,9 @@ npm run dev                   # http://localhost:3000
 ## 린트 · 포맷
 
 - 모양은 Prettier가 맡습니다(`.prettierrc`): 한 줄 80자, 들여쓰기 2칸, 세미콜론, 작은따옴표(JSX 속성은 큰따옴표), 끝 쉼표 모두. 디자인 시스템과 같은 설정입니다. 코드 파일(js · jsx · mjs · cjs · ts · tsx · css)에만 쓰고, 문서(md · mdx) · 설정 파일(json · yaml) · html · 빌드 결과물 · 받아 온 파일(`public/`)은 건드리지 않습니다(`.prettierignore`). 판마다 모양이 달라질 수 있어 Prettier 버전은 고정합니다.
-- ESLint는 코드 문제만 봅니다(`eslint.config.mjs`): eslint-config-next(core-web-vitals · typescript)와 FSD 계층 방향. Prettier와 겹치는 규칙은 `eslint-config-prettier`로 끕니다. `npm run lint -- --fix`로 고칠 수 있는 것은 고칩니다.
-- 저장할 때: 편집기의 Prettier와 ESLint 연동을 켭니다. IntelliJ는 Settings › Languages & Frameworks › JavaScript › Prettier에서 `Automatic Prettier configuration`, `Run on 'Reformat Code' action`, `Run on save`를 켜고, Code Quality Tools › ESLint에서 자동 구성과 `Run eslint --fix on save`를 켭니다.
+- Oxlint는 코드 문제만 봅니다(`.oxlintrc.json`): 옛 ESLint 설정(eslint-config-next core-web-vitals · typescript)이 켜던 규칙(React 훅 · React 컴파일러 · Next · 접근성 · TypeScript)과 FSD 계층 방향. 모양 규칙은 켜지 않아 Prettier와 겹치지 않습니다. 끄는 주석은 `// oxlint-disable-next-line 규칙 -- 까닭`으로 씁니다. `npm run lint -- --fix`로 고칠 수 있는 것은 고칩니다.
+- 타입 검사는 TypeScript 7(`tsc`, Go로 다시 쓴 컴파일러)입니다. `next build`도 프로젝트의 같은 `tsc`를 불러 검사합니다(Next의 기본값, TypeScript 7에는 Next가 쓰던 JS API가 없다).
+- 저장할 때: 편집기의 Prettier와 Oxlint 연동을 켭니다. IntelliJ는 Settings › Languages & Frameworks › JavaScript › Prettier에서 `Automatic Prettier configuration`, `Run on 'Reformat Code' action`, `Run on save`를 켜고, Oxlint는 Marketplace의 Oxc 플러그인을 깔아 저장할 때 고치기를 켭니다.
 - 커밋할 때: `npm ci`(또는 `npm install`)를 하면 `prepare`가 커밋 전 검사 훅(`.githooks/pre-commit`)을 켭니다. 커밋할 때 전체 포맷 확인과 lint, typecheck를 돌리고, 하나라도 실패하면 커밋이 막힙니다. 포맷이 틀리면 `npm run format`으로 고칩니다.
 - 모양만 바꾼 커밋은 `.git-blame-ignore-revs`에 적습니다. GitHub의 blame은 이 파일을 스스로 읽고, 로컬에서는 `git config blame.ignoreRevsFile .git-blame-ignore-revs`를 한 번 잡습니다.
 
@@ -77,7 +78,7 @@ src/
               ui: 제공자 로고·반응형 시트·확인 대화상자·불러오기 오류)
 ```
 
-- 계층은 아래로만 참조합니다: shared < entities < features < widgets < views < app. 위 계층을 `@/`로 부르면 ESLint가 막습니다. 같은 계층은 막지 않으며, 지금은 `entities/profile` · `entities/project`가 토큰 붙인 호출을 위해 `entities/session`을 부릅니다.
+- 계층은 아래로만 참조합니다: shared < entities < features < widgets < views < app. 위 계층을 `@/`로 부르면 Oxlint가 막습니다. 같은 계층은 막지 않으며, 지금은 `entities/profile` · `entities/project`가 토큰 붙인 호출을 위해 `entities/session`을 부릅니다.
 - 조각마다 `index.ts`로 바깥에 쓸 것만 내보냅니다. `package.json`의 `sideEffects`(CSS만)로 index가 다시 내보내는 모듈 가운데 쓰는 것만 실립니다(#50). 실리는 단위는 파일이라, 다른 화면이 그리는 스켈레톤은 화면 · 폼과 다른 파일(`ui/skeletons.tsx` 등)에 둡니다.
 - 부품 · 토큰 · 글꼴 · 다크 모드는 디자인 시스템 것을 그대로 씁니다. 웹에는 shadcn 부품(components.json)을 따로 두지 않습니다.
 - 디자인 시스템 컴포넌트는 서버 컴포넌트에서도 그릴 수 있지만, `TopBar.Title`처럼 점으로 꺼내는 부품은 `'use client'` 파일에서 조립합니다.

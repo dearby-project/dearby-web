@@ -236,7 +236,7 @@ function CoverField({ form }: { form: Form }) {
     <div className="relative">
       {pick}
       {/* 고른 사진의 미리 보기(blob 주소)라 next/image를 쓰지 않는다 */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {/* oxlint-disable-next-line nextjs/no-img-element */}
       <img
         src={url}
         alt="커버"
