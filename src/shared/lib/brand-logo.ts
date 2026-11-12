@@ -7,11 +7,12 @@ const CLIENT_ID = process.env.NEXT_PUBLIC_BRANDFETCH_CLIENT_ID;
  * 내려받거나 저장하지 않고 img로만 쓴다(Brandfetch 약관). Referer를 지우면(no-referrer) 안내 문서로 넘어가니 img의 기본 정책을 둔다. 대체 글자가 없는 디자인 시스템 Thumbnail에는 쓰지 않는다.
  * client id나 도메인이 없거나 회사가 아니면 undefined
  */
-export function brandLogoUrl(
-  organization: { kind: string | null; homepageDomain: string | null } | null,
-) {
-  const domain = organization?.homepageDomain;
-  if (!CLIENT_ID || organization?.kind !== 'COMPANY' || !domain) {
+export function brandLogoUrl(organization: {
+  kind: string | null;
+  homepageDomain: string | null;
+}) {
+  const domain = organization.homepageDomain;
+  if (!CLIENT_ID || organization.kind !== 'COMPANY' || !domain) {
     return undefined;
   }
   return `https://cdn.brandfetch.io/${encodeURIComponent(domain)}/fallback/404/icon?c=${encodeURIComponent(CLIENT_ID)}`;
