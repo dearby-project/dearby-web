@@ -12,8 +12,9 @@ export {
 } from './api/activity';
 export { NOW, QUEUE_PROGRAMS, QUEUE_SEEN } from './api/sample';
 export { dayOf, ddayOf } from './lib/date';
+// 'yyyy-MM-dd' ↔ 달력 Date. moment.ts의 dateOf(날짜 글)와 이름이 겹쳐 바깥에는 calendarDateOf로 낸다
 export { dateOf as calendarDateOf, textOf } from './lib/date-text';
-export { joinsInApp, placeLine } from './lib/detail';
+export { joinParts, joinsInApp, placeLine } from './lib/detail';
 export { repeatBody, repeatRuleOf, startsOnRule } from './lib/repeat';
 export { bundlesOf, feedRow, groupByDay, type FeedStatus } from './lib/rows';
 export {

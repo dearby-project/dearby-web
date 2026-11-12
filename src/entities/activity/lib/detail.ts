@@ -25,6 +25,10 @@ export type ScheduleRow = {
 };
 export type ScheduleGroup = { title: string; items: ScheduleRow[] };
 
+/** 일정 줄의 조각을 가운뎃점으로 잇는다. 빈 조각은 빼고 같은 낱말은 한 번만(장소 이름이 "온라인"이고 링크도 있을 때) */
+export const joinParts = (parts: (string | false | null | undefined)[]) =>
+  [...new Set(parts)].filter(Boolean).join(' · ');
+
 /** 목록 행과 상세 머리의 장소 한 줄: 짧은 꼴, 없으면 이름, 없으면 주소 */
 export const placeLine = (place: Place | null) =>
   place?.short ?? place?.name ?? place?.address ?? undefined;
@@ -87,10 +91,7 @@ function whenOf(schedule: Schedule, nowMin: number) {
           next && `다음 ${dateOf(next, nowMin)}`,
         ]
       : [dateText(schedule, nowMin)];
-  // 장소 이름이 "온라인"이고 링크도 있으면 한 번만
-  return [...new Set([...when, placeLine(place), onlineUrl && '온라인'])]
-    .filter(Boolean)
-    .join(' · ');
+  return joinParts([...when, placeLine(place), onlineUrl && '온라인']);
 }
 
 /**
