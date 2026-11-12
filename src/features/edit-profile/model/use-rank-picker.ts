@@ -37,7 +37,7 @@ export function useRankPicker(organizationId: string | null) {
           : `${scoped.data.sourceOrganization?.name ?? ''}에서 쓰는 직급`
         : null,
     showAll: () => setShowAll(true),
-    loading: narrowed ? false : waiting || all.isPending,
+    loading: !narrowed && all.isPending,
     failed: !narrowed && all.isError,
     retry: () => void all.refetch(),
   };
