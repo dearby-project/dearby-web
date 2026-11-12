@@ -27,6 +27,7 @@ npm run dev                   # http://localhost:3000
 
 - 모양은 Prettier가 맡습니다(`.prettierrc`): 한 줄 80자, 들여쓰기 2칸, 세미콜론, 작은따옴표(JSX 속성은 큰따옴표), 끝 쉼표 모두. 디자인 시스템과 같은 설정입니다. 코드 파일(js · jsx · mjs · cjs · ts · tsx · css)에만 쓰고, 문서(md · mdx) · 설정 파일(json · yaml) · html · 빌드 결과물 · 받아 온 파일(`public/`)은 건드리지 않습니다(`.prettierignore`). 판마다 모양이 달라질 수 있어 Prettier 버전은 고정합니다.
 - Oxlint는 코드 문제만 봅니다(`.oxlintrc.json`): 옛 ESLint 설정(eslint-config-next core-web-vitals · typescript)이 켜던 규칙(React 훅 · React 컴파일러 · Next · 접근성 · TypeScript)과 FSD 계층 방향. 모양 규칙은 켜지 않아 Prettier와 겹치지 않습니다. 끄는 주석은 `// oxlint-disable-next-line 규칙 -- 까닭`으로 씁니다. `npm run lint -- --fix`로 고칠 수 있는 것은 고칩니다.
+- 타입 검사는 TypeScript 7(`tsc`, Go로 다시 쓴 컴파일러)입니다. `next build`도 프로젝트의 같은 `tsc`를 불러 검사합니다(Next의 기본값, TypeScript 7에는 Next가 쓰던 JS API가 없다).
 - 저장할 때: 편집기의 Prettier와 Oxlint 연동을 켭니다. IntelliJ는 Settings › Languages & Frameworks › JavaScript › Prettier에서 `Automatic Prettier configuration`, `Run on 'Reformat Code' action`, `Run on save`를 켜고, Oxlint는 Marketplace의 Oxc 플러그인을 깔아 저장할 때 고치기를 켭니다.
 - 커밋할 때: `npm ci`(또는 `npm install`)를 하면 `prepare`가 커밋 전 검사 훅(`.githooks/pre-commit`)을 켭니다. 커밋할 때 전체 포맷 확인과 lint, typecheck를 돌리고, 하나라도 실패하면 커밋이 막힙니다. 포맷이 틀리면 `npm run format`으로 고칩니다.
 - 모양만 바꾼 커밋은 `.git-blame-ignore-revs`에 적습니다. GitHub의 blame은 이 파일을 스스로 읽고, 로컬에서는 `git config blame.ignoreRevsFile .git-blame-ignore-revs`를 한 번 잡습니다.
