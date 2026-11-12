@@ -73,7 +73,7 @@ function EmptyLine({ children }: { children: ReactNode }) {
 }
 
 /**
- * 내 활동(시안 틀 ①): 상태 순서(참여 중 → 대기 중 → 선발 중 → 찜), 같은 상태 안에서는 다음 일정이 가까운 순으로 이미 정렬한 행을 받는다.
+ * 내 활동(시안 틀 ①): 상태 순서(참여 중 → 대기 중 → 선발 중, 다섯 개까지), 같은 상태 안에서는 다음 일정이 가까운 순으로 이미 정렬한 행을 받는다.
  * 홈의 왼쪽 칸 대기열 카드 아래(entities/participation의 useMyActivities · myRow). 묶음은 늘 있다(#192):
  * 로그인하지 않았으면 그 자리에 로그인 버튼 한 줄, 받는 동안(로그인 상태를 되찾는 동안 포함)은 스켈레톤, 비면 한 줄
  */
@@ -96,7 +96,7 @@ export function MyActivities({
       {onLogin ? (
         <div className="py-2">
           <Button type="button" variant="mint" size="sm" onClick={onLogin}>
-            로그인
+            로그인하고 내 활동 보기
           </Button>
         </div>
       ) : loading ? (
