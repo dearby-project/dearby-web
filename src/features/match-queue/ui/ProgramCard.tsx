@@ -81,7 +81,7 @@ export function ProgramCard({
       ) : (
         program.logo && (
           <div className="absolute inset-x-0 top-[18%] grid place-items-center">
-            {/* eslint-disable-next-line @next/next/no-img-element -- 예시 로고(public/img), 크기가 정해진 작은 그림 */}
+            {/* oxlint-disable-next-line nextjs/no-img-element -- 예시 로고(public/img), 크기가 정해진 작은 그림 */}
             <img
               src={program.logo}
               alt=""
@@ -99,7 +99,7 @@ export function ProgramCard({
           <Svg src={KINDS[program.kind].svg} />
           {KINDS[program.kind].label} ·
           {program.logo && (
-            // eslint-disable-next-line @next/next/no-img-element -- 예시 로고(public/img), 16 고정
+            // oxlint-disable-next-line nextjs/no-img-element -- 예시 로고(public/img), 16 고정
             <img
               src={program.logo}
               alt=""

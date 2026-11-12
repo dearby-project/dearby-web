@@ -47,7 +47,7 @@ export function QueueIntro({
             style={cardStyle(program, n, programs.length)}
           >
             {!program.cover && program.logo && (
-              // eslint-disable-next-line @next/next/no-img-element -- 예시 로고(public/img), 64 고정
+              // oxlint-disable-next-line nextjs/no-img-element -- 예시 로고(public/img), 64 고정
               <img
                 src={program.logo}
                 alt=""

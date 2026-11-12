@@ -23,5 +23,5 @@ export type QueueSignal = (typeof QUEUE_SIGNAL)[keyof typeof QUEUE_SIGNAL];
 export const SKIP_EARLY_WITHIN = 3000;
 
 /** 신호를 보낸다. 지금은 보낼 곳이 없어 아무것도 하지 않는다 */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+// oxlint-disable-next-line no-unused-vars
 export function sendQueueSignal(signal: QueueSignal, programId: string) {}
