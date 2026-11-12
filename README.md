@@ -4,7 +4,7 @@ Dearby 웹입니다. Next.js(App Router) 위에서 [디자인 시스템](https:/
 
 ## 실행
 
-Node 22 이상이 필요합니다(CI는 22).
+Node 26 이상이 필요합니다(`package.json`의 `engines.node`가 `>=26`). 운영(Vercel)은 이 범위 안에서 Vercel이 내는 가장 높은 major(지금 26.x)의 최신 판을 쓰고, 새 major를 내면 다음 배포부터 저절로 올라갑니다. CI는 최신 LTS(`lts/*`)의 최신 판을 받아 운영과 같은 major를 따릅니다.
 
 ```sh
 npm ci                        # 디자인 시스템도 이때 받아 빌드한다

@@ -22,7 +22,10 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          # 운영(Vercel)과 같은 판을 쓴다. Vercel은 engines.node(>=26) 안에서 자기가 내는 가장 높은 major의 최신 판을 고른다(Vercel이 내는 판은 지금 26 · 24 · 22로 모두 LTS)
+          # 범위를 그대로 주면 새 major가 나온 날 올라가 Vercel보다 몇 달 앞서므로 최신 LTS를 받고, check-latest로 그 major의 최신 판까지 맞춘다
+          node-version: lts/*
+          check-latest: true
       - run: npm ci
       - run: npm run format:check
       - run: npm run lint
