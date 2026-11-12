@@ -27,6 +27,7 @@ export type StatusOption = {
 export type ScheduleRepeat = {
   frequency: 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY';
   interval: number;
+  /** 비면 시작 날짜의 요일 */
   weekdays: ServerWeekday[] | null;
   monthly: { day: number } | { nth: number; weekday: ServerWeekday } | null;
   month: number | null;

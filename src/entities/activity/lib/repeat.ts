@@ -33,7 +33,8 @@ export function repeatBody(rule: RepeatRule): ScheduleRepeat {
   return {
     frequency: rule.frequency.toUpperCase() as ScheduleRepeat['frequency'],
     interval: rule.interval,
-    weekdays: rule.weekdays?.map((w) => SERVER_WEEKDAY[w]) ?? null,
+    // 서버는 요일을 null 없는 목록으로 받는다(비우면 시작 날짜의 요일, null이면 읽을 수 없는 본문 400)
+    weekdays: rule.weekdays?.map((w) => SERVER_WEEKDAY[w]) ?? [],
     monthly: !monthly
       ? null
       : monthly.by === 'day'
@@ -55,7 +56,9 @@ export function repeatRuleOf(repeat: ScheduleRepeat): RepeatRule {
   return {
     frequency: repeat.frequency.toLowerCase() as RepeatRule['frequency'],
     interval: repeat.interval,
-    ...(repeat.weekdays && { weekdays: repeat.weekdays.map(weekdayOfServer) }),
+    ...(repeat.weekdays?.length && {
+      weekdays: repeat.weekdays.map(weekdayOfServer),
+    }),
     ...(monthly && {
       monthly: ('day' in monthly
         ? { by: 'day', day: monthly.day }
