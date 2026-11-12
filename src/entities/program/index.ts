@@ -8,7 +8,13 @@ export {
 } from './api/manage';
 export { getProgram } from './api/program';
 export { KIND_NAMES, MODE_KINDS, type ProgramMode } from './lib/kinds';
-export { DEFAULT_COLOR, hostOf, thumbOf } from './lib/look';
+export {
+  DEFAULT_COLOR,
+  hostLogoOf,
+  hostOf,
+  organizationLogoOf,
+  thumbOf,
+} from './lib/look';
 export type {
   OrganizationSummary,
   Permissions,

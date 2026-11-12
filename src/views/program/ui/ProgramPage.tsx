@@ -34,15 +34,15 @@ import {
   type FeedStatus,
 } from '@/entities/activity';
 import { OrganizationLine } from '@/entities/organization';
-import { KindText, OpenerLine, type Program } from '@/entities/program';
+import {
+  hostLogoOf,
+  KindText,
+  OpenerLine,
+  type Program,
+} from '@/entities/program';
 import { NewRoundSheet, useNewRound } from '@/features/open-activity';
 import { HostMenu, useHostView } from '@/features/open-program';
-import {
-  brandLogoUrl,
-  cameFromApp,
-  startNavigation,
-  useNow,
-} from '@/shared/lib';
+import { cameFromApp, startNavigation, useNow } from '@/shared/lib';
 import {
   CountsLine,
   EntityHead,
@@ -270,11 +270,7 @@ export function ProgramPage({
         <EntityHead
           cover={program.cover?.url}
           color={program.brandColor ?? host?.brandColor ?? undefined}
-          logo={
-            program.logo?.url ??
-            host?.logoUrl ??
-            brandLogoUrl(organization?.homepageDomain)
-          }
+          logo={program.logo?.url ?? hostLogoOf(program)}
           initial={host?.initial ?? program.name.slice(0, 1)}
           title={program.name}
           action={

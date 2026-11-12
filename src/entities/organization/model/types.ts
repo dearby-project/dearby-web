@@ -1,6 +1,6 @@
 import type { OrganizationSummary, Program } from '@/entities/program';
 
-// 서버 조직 응답(docs/api/organization.md). 요약은 프로그램 응답의 `organization`과 같은 다섯 칸이다
+// 서버 조직 응답(docs/api/organization.md). 요약은 프로그램 응답의 `organization`과 같은 칸이다
 
 /** 조직 한 건. ancestors는 상위 조직 사슬(최상위가 맨 앞, 마지막이 바로 위, 최상위 조직이면 빈 목록) */
 export type Organization = OrganizationSummary & {

@@ -11,7 +11,7 @@ import {
 import { DEFAULT_COLOR, type OrganizationSummary } from '@/entities/program';
 import { startNavigation } from '@/shared/lib';
 
-/** 하위 조직 행(시안 ⑦): 64 썸네일(로고, 없으면 브랜드 색 위 첫 글자)과 이름. 누르면 그 조직 화면 */
+/** 하위 조직 행(시안 ⑦): 64 썸네일(로고 · 자동 아이콘, 없으면 브랜드 색 위 첫 글자)과 이름. 누르면 그 조직 화면 */
 export function OrganizationRow({
   organization,
 }: {
@@ -28,7 +28,8 @@ export function OrganizationRow({
         <ItemMedia className="w-16">
           <Thumbnail
             thumb={{
-              logo: organization.logoUrl ?? undefined,
+              logo:
+                organization.logoUrl ?? organization.autoIconUrl ?? undefined,
               color: organization.brandColor ?? DEFAULT_COLOR,
               letter: organization.initial,
             }}

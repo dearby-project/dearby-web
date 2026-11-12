@@ -23,9 +23,11 @@ export type OrganizationSummary = {
   logoUrl: string | null;
   brandColor: string | null;
   initial: string;
-  /** 썸네일 칸(docs/api/organization.md "썸네일"). 웹은 아직 그리지 않는다 */
+  /** 썸네일 칸(docs/api/organization.md "썸네일"). 종류 아이콘은 디자인 시스템에 생기면 그린다(design-system#98) */
   kind: string | null;
   homepageDomain: string | null;
+  /** 서버가 홈페이지에서 받은 정사각 아이콘(없으면 가까운 상위 조직의 것) */
+  autoIconUrl: string | null;
 };
 
 /**
