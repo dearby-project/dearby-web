@@ -39,7 +39,7 @@ export function useMyActivity(activityId: string, { enabled = true } = {}) {
 
 /**
  * 앱 참여 신청(POST /v1/activities/{id}/applications). 바로 참여는 정원 안이면 바로 승인, 개설자 승인은 대기다.
- * 응답이 내 활동이라 그대로 캐시에 넣고, 내 활동 목록은 다시 받는다
+ * 응답이 내 활동이라 그대로 캐시에 넣는다(내 활동 목록이 생기면 함께 무효로 한다)
  */
 export function useApply(activityId: string) {
   const userId = useUserId();
@@ -50,13 +50,8 @@ export function useApply(activityId: string) {
         `/v1/activities/${encodeURIComponent(activityId)}/applications`,
         { method: 'POST' },
       ),
-    onSuccess: (mine) => {
-      queryClient.setQueryData(myActivityKey(activityId, userId), mine);
-      return queryClient.invalidateQueries({
-        queryKey: ['my-activities'],
-        predicate: (query) => query.queryKey[1] !== activityId,
-      });
-    },
+    onSuccess: (mine) =>
+      queryClient.setQueryData(myActivityKey(activityId, userId), mine),
   });
 }
 
@@ -67,12 +62,7 @@ export function useCancelMyActivity(activityId: string) {
   return useMutation({
     mutationFn: () =>
       authorizedFetch<void>(myActivityPath(activityId), { method: 'DELETE' }),
-    onSuccess: () => {
-      queryClient.setQueryData(myActivityKey(activityId, userId), null);
-      return queryClient.invalidateQueries({
-        queryKey: ['my-activities'],
-        predicate: (query) => query.queryKey[1] !== activityId,
-      });
-    },
+    onSuccess: () =>
+      queryClient.setQueryData(myActivityKey(activityId, userId), null),
   });
 }
