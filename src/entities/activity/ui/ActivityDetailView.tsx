@@ -101,9 +101,16 @@ function Pending({ names }: { names: string[] }) {
  * 서버가 준 것만 그린다: 소개 글은 서버에 아직 없다. 구분은 이름만 나열하고 고르지 않으며(#108),
  * 항목이 덮어쓰는 칸은 값 대신 "〈묶음〉을 선택하면 볼 수 있어요" 안내다(고르기 전의 표시 규칙).
  */
-export function ActivityDetailView({ activity }: { activity: ActivityRecord }) {
+export function ActivityDetailView({
+  activity,
+  approved,
+}: {
+  activity: ActivityRecord;
+  /** 승인된 참여자 수(개설자 보기에서만 안다) */
+  approved?: number;
+}) {
   const nowMin = nowMinute(useNow(60_000));
-  const d = detailOf(activity, nowMin);
+  const d = detailOf(activity, nowMin, approved);
   const { groups, note } = scheduleGroupsOf(activity, nowMin);
   const eligibilityPending = groupsChanging(activity, 'eligibility');
   const feePending = groupsChanging(activity, 'fee');

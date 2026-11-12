@@ -12,7 +12,6 @@ import {
   isActivityMissing,
   useActivity,
   useActivitySelection,
-  type ActivityRecord,
 } from '@/entities/activity';
 import { JoinBar, useJoinFlow } from '@/features/join-activity';
 import { ActivityHostMenu, useActivityHost } from '@/features/open-activity';
@@ -24,16 +23,6 @@ import {
 } from '@/shared/lib';
 import { LoadError, LoadingRegion, ShareButton } from '@/shared/ui';
 import { AppShell } from '@/widgets/app-shell';
-
-/** 화면 머리 액션: 개설자(activity.edit)는 ⋯(공유 · 모집 닫기), 그 밖에는 공유 */
-function HeaderActions({ activity }: { activity: ActivityRecord }) {
-  const host = useActivityHost(activity);
-  return host.canEdit ? (
-    <ActivityHostMenu title={activity.name} host={host} />
-  ) : (
-    <ShareButton title={activity.name} />
-  );
-}
 
 /**
  * 활동 상세(/activities/{id}, #83 · #103): 좁은 화면의 홈에서 행을 누르면 오는 화면이다. 서버의 활동(GET /v1/activities/{id})을
@@ -47,6 +36,7 @@ export function ActivityPage({ id }: { id: string }) {
   const fromHome = useActivitySelection((state) => state.selection?.id === id);
   const { data: activity, error, refetch } = useActivity(id);
   const join = useJoinFlow(activity);
+  const host = useActivityHost(activity);
 
   // 되돌아가기는 한 번만 부른다(효과가 다시 돌아도 이력을 두 칸 넘지 않게)
   const returned = useRef(false);
@@ -69,7 +59,23 @@ export function ActivityPage({ id }: { id: string }) {
           router.push('/');
         },
       }}
-      actions={activity && <HeaderActions activity={activity} />}
+      // 머리 오른쪽: 개설자(activity.edit · participant.view)는 ⋯(공유 · 참여자 · 모집 닫기), 그 밖에는 공유
+      actions={
+        activity &&
+        (host.canEdit || host.canViewParticipants ? (
+          <ActivityHostMenu
+            title={activity.name}
+            host={host}
+            onParticipants={() => {
+              const href = `/open/activities/${activity.id}/participants`;
+              startNavigation(href);
+              router.push(href);
+            }}
+          />
+        ) : (
+          <ShareButton title={activity.name} />
+        ))
+      }
       floating={
         activity &&
         (!joinsInApp(activity) ? (
@@ -81,7 +87,7 @@ export function ActivityPage({ id }: { id: string }) {
     >
       <LoadingRegion loading={!activity && !error}>
         {activity ? (
-          <ActivityDetailView activity={activity} />
+          <ActivityDetailView activity={activity} approved={host.approved} />
         ) : isActivityMissing(error) ? (
           <Empty>
             <EmptyHeader>

@@ -133,12 +133,19 @@ export function joinsInApp({ joinMode }: Pick<ActivityRecord, 'joinMode'>) {
 
 /**
  * 정원 줄(둘째 시안 L②-a): "8명 · 최소 4명", 최소 인원만 있으면 "최소 4명". 앱 참여에만 있다.
- * 시안의 "n자리 남음"은 승인된 수가 공개 응답에 없어 그리지 않는다
+ * 시안의 "n자리 남음"은 승인된 수가 공개 응답에 없어 그리지 않는다. 개설자(참여자를 보는 사람)는 승인된 수를 알아 "3 / 8명 · 최소 4명"(#127)
  */
-function capacityText({ capacity, minParticipants }: ActivityRecord) {
+function capacityText(
+  { capacity, minParticipants }: ActivityRecord,
+  approved?: number,
+) {
   return (
     [
-      capacity !== null && `${capacity}명`,
+      capacity !== null &&
+        (approved === undefined
+          ? `${capacity}명`
+          : `${approved} / ${capacity}명`),
+      capacity === null && approved !== undefined && `${approved}명 참여`,
       minParticipants !== null && `최소 ${minParticipants}명`,
     ]
       .filter(Boolean)
@@ -150,6 +157,7 @@ function capacityText({ capacity, minParticipants }: ActivityRecord) {
 export function detailOf(
   activity: ActivityRecord,
   nowMin: number,
+  approved?: number,
 ): ActivityDetailData {
   const { program, recruitment, period, place } = activity;
   const placePending = groupsChanging(activity, 'place');
@@ -182,12 +190,12 @@ export function detailOf(
       ...(placeValue
         ? [{ icon: 'place' as const, label: '장소', value: placeValue }]
         : []),
-      ...(capacityText(activity)
+      ...(capacityText(activity, approved)
         ? [
             {
               icon: 'group' as const,
               label: '정원',
-              value: capacityText(activity),
+              value: capacityText(activity, approved),
             },
           ]
         : []),
