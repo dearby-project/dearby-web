@@ -9,7 +9,7 @@ export function ProgramArt() {
         width="84"
         height="62"
         rx="9"
-        className="fill-mint stroke-primary/40"
+        className="fill-card stroke-primary/40"
         strokeWidth="1.5"
       />
       <rect
@@ -48,7 +48,7 @@ export function ProgramArt() {
       ))}
       <path
         d="M104 78c10-6 22-6 30 0v-30c-8-6-20-6-30 0v30Zm30 0c8-6 16-6 22 0v-30c-6-6-14-6-22 0"
-        className="fill-amber/30 stroke-amber"
+        className="fill-primary/20 stroke-primary"
         strokeWidth="2"
         strokeLinejoin="round"
       />
@@ -61,7 +61,7 @@ export function EventArt() {
     <svg viewBox="0 0 160 96" aria-hidden="true" className="h-full w-auto">
       <path
         d="M20 18l4 6M40 10v8M132 12l-3 7M146 30l-7 3"
-        className="stroke-amber"
+        className="stroke-primary/50"
         strokeWidth="2.4"
         strokeLinecap="round"
       />
@@ -92,7 +92,7 @@ export function EventArt() {
         width="22"
         height="36"
         rx="11"
-        className="fill-mint stroke-primary"
+        className="fill-card stroke-primary"
         strokeWidth="2"
       />
       <path

@@ -20,14 +20,14 @@ export function OpenStartCard({
     <Link
       href={href}
       onNavigate={() => startNavigation(href)}
-      className="flex flex-col overflow-hidden rounded-xl bg-card text-card-foreground shadow-control outline-none transition-transform duration-200 ease-out-soft focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.99]"
+      className="flex flex-col overflow-hidden rounded-lg bg-card text-card-foreground shadow-control pressable outline-none transition-transform motion-reduce:transition-none duration-200 ease-out-soft focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.99]"
     >
       <span className="flex h-36 items-center justify-center bg-accent py-5">
         {art}
       </span>
       <span className="flex flex-col gap-1 px-5 py-4">
-        <span className="text-xl font-bold">{title}</span>
-        <span className="text-[15px]">{description}</span>
+        <span className="text-section font-bold">{title}</span>
+        <span className="text-body">{description}</span>
         <span className="text-sm text-muted-foreground">{examples}</span>
       </span>
     </Link>
