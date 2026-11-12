@@ -9,7 +9,7 @@ export function ProgramArt() {
         width="84"
         height="62"
         rx="9"
-        className="fill-card stroke-primary/40"
+        className="fill-background stroke-primary/40"
         strokeWidth="1.5"
       />
       <rect
@@ -18,7 +18,7 @@ export function ProgramArt() {
         width="84"
         height="62"
         rx="9"
-        className="fill-card stroke-primary/60"
+        className="fill-background stroke-primary/60"
         strokeWidth="1.5"
       />
       <rect
@@ -27,7 +27,7 @@ export function ProgramArt() {
         width="84"
         height="58"
         rx="9"
-        className="fill-card stroke-primary"
+        className="fill-background stroke-primary"
         strokeWidth="2"
       />
       <path d="M14 46h84" className="stroke-primary" strokeWidth="2" />
@@ -71,7 +71,7 @@ export function EventArt() {
         width="70"
         height="62"
         rx="9"
-        className="fill-card stroke-primary"
+        className="fill-background stroke-primary"
         strokeWidth="2"
       />
       <path d="M26 44h70" className="stroke-primary" strokeWidth="2" />
@@ -92,7 +92,7 @@ export function EventArt() {
         width="22"
         height="36"
         rx="11"
-        className="fill-card stroke-primary"
+        className="fill-background stroke-primary"
         strokeWidth="2"
       />
       <path
