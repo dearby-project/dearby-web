@@ -1,0 +1,62 @@
+import type { Activity } from '@dearby/design-system';
+import { ddayAt, minuteAt, placeLine } from '@/entities/activity';
+import { hostOf, thumbOf } from '@/entities/program';
+import type { MyActivity } from '../model/types';
+
+const STATUS = {
+  PARTICIPATING: 'participating',
+  WAITING: 'waiting',
+  SELECTING: 'selecting',
+  BOOKMARKED: 'applying',
+  ENDED: 'ended',
+} as const;
+
+const NEXT_LABEL = {
+  RECRUITMENT_START: '모집 시작',
+  RECRUITMENT_END: '모집 마감',
+  PERIOD_START: '활동 시작',
+  PERIOD_END: '활동 종료',
+} as const;
+
+/**
+ * 홈 내 활동 행(시안 ①): 상태 글리프, 종류 · 썸네일 · 조직 줄은 프로그램, 다음 일정 줄(이름과 D-day), 장소 줄은 해석된 장소.
+ * 승인 대기(앱 참여 신청)는 서버가 선발 중으로 주어 같은 글리프다
+ */
+export function myRow(mine: MyActivity, nowMin: number): Activity {
+  const { activity, next } = mine;
+  const nextLabel =
+    next &&
+    (next.type === 'SCHEDULE'
+      ? mine.resolved.schedules.find((s) => s.id === next.scheduleId)?.title
+      : NEXT_LABEL[next.type]);
+  const place = placeLine(mine.resolved.place);
+  return {
+    id: activity.id,
+    kind: activity.program.kind as Activity['kind'],
+    status: mine.status ? STATUS[mine.status] : undefined,
+    thumb: thumbOf(activity.program),
+    host: hostOf(activity.program),
+    title: activity.name,
+    metas: [
+      ...(next && nextLabel
+        ? [
+            {
+              label: nextLabel,
+              dday: ddayAt(
+                minuteAt(
+                  next.at,
+                  next.type === 'RECRUITMENT_END' || next.type === 'PERIOD_END'
+                    ? 'end'
+                    : 'start',
+                ),
+                nowMin,
+              ),
+            },
+          ]
+        : []),
+      ...(place
+        ? [{ icon: 'place' as const, label: '장소', value: place }]
+        : []),
+    ],
+  };
+}

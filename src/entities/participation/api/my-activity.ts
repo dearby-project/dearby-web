@@ -17,6 +17,24 @@ const myActivityPath = (activityId: string) =>
   `/v1/my-activities/${encodeURIComponent(activityId)}` as const;
 
 /**
+ * 홈의 내 활동(GET /v1/my-activities?sort=STATUS): 참여 중 → 대기 중 → 선발 중 → 찜, 같은 상태 안에서는 다음 일정이 가까운 순.
+ * 끝난 활동은 홈에 두지 않는다(참여 이력 #111). 한 쪽 100개까지
+ */
+export function useMyActivities() {
+  const userId = useUserId();
+  return useQuery({
+    queryKey: ['my-activities', 'list', userId],
+    queryFn: async () =>
+      (
+        await authorizedFetch<{ items: MyActivity[] }>(
+          '/v1/my-activities?sort=STATUS&status=PARTICIPATING,WAITING,SELECTING,BOOKMARKED&size=100',
+        )
+      ).items,
+    enabled: userId !== null,
+  });
+}
+
+/**
  * 그 활동에 대한 내 기록(GET /v1/my-activities/{id}). 담지 않았으면(404 MY_ACTIVITY_NOT_FOUND) 오류가 아니라 null이다.
  * 로그인했을 때만(그리고 enabled일 때만) 부른다
  */
@@ -39,7 +57,7 @@ export function useMyActivity(activityId: string, { enabled = true } = {}) {
 
 /**
  * 앱 참여 신청(POST /v1/activities/{id}/applications). 바로 참여는 정원 안이면 바로 승인, 개설자 승인은 대기다.
- * 응답이 내 활동이라 그대로 캐시에 넣는다(내 활동 목록이 생기면 함께 무효로 한다)
+ * 응답이 내 활동이라 그대로 캐시에 넣고 홈의 내 활동 목록은 다시 받는다
  */
 export function useApply(activityId: string) {
   const userId = useUserId();
@@ -50,8 +68,12 @@ export function useApply(activityId: string) {
         `/v1/activities/${encodeURIComponent(activityId)}/applications`,
         { method: 'POST' },
       ),
-    onSuccess: (mine) =>
-      queryClient.setQueryData(myActivityKey(activityId, userId), mine),
+    onSuccess: (mine) => {
+      queryClient.setQueryData(myActivityKey(activityId, userId), mine);
+      return queryClient.invalidateQueries({
+        queryKey: ['my-activities', 'list'],
+      });
+    },
   });
 }
 
@@ -62,7 +84,11 @@ export function useCancelMyActivity(activityId: string) {
   return useMutation({
     mutationFn: () =>
       authorizedFetch<void>(myActivityPath(activityId), { method: 'DELETE' }),
-    onSuccess: () =>
-      queryClient.setQueryData(myActivityKey(activityId, userId), null),
+    onSuccess: () => {
+      queryClient.setQueryData(myActivityKey(activityId, userId), null);
+      return queryClient.invalidateQueries({
+        queryKey: ['my-activities', 'list'],
+      });
+    },
   });
 }

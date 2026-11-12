@@ -1,4 +1,4 @@
-import type { ActivitySummary } from '@/entities/activity';
+import type { ActivitySummary, Moment, Place } from '@/entities/activity';
 
 // 서버 내 활동(docs/api/participation.md "내 활동"). 화면이 쓰는 칸만 적는다
 
@@ -11,6 +11,22 @@ export type MyActivity = {
   status:
     'PARTICIPATING' | 'WAITING' | 'SELECTING' | 'BOOKMARKED' | 'ENDED' | null;
   approvalStatus: ApprovalStatus | null;
+  /** 지나지 않은 가장 이른 일정(끝났거나 없으면 null) */
+  next: {
+    type:
+      | 'RECRUITMENT_START'
+      | 'RECRUITMENT_END'
+      | 'SCHEDULE'
+      | 'PERIOD_START'
+      | 'PERIOD_END';
+    scheduleId: string | null;
+    at: Moment;
+  } | null;
+  /** 고른 구분으로 해석한 값. 행에는 장소와 일정 제목만 쓴다 */
+  resolved: {
+    place: Place | null;
+    schedules: { id: string; title: string }[];
+  };
   activity: ActivitySummary;
 };
 
