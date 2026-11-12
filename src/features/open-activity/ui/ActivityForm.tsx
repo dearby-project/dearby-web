@@ -1,8 +1,6 @@
 'use client';
 
 import {
-  Button,
-  DatePicker,
   Field,
   FieldGroup,
   FieldLabel,
@@ -13,12 +11,9 @@ import {
   ItemGroup,
   ListRow,
   Text,
-  TimePicker,
 } from '@dearby/design-system';
 import { joinsInApp, type JoinMode } from '@/entities/activity';
 import { NativeSelect } from '@/shared/ui';
-import type { MomentValue } from '../lib/activity-body';
-import { dateOf, textOf } from '../lib/date-text';
 import {
   PHASE_NAMES,
   sortedSchedules,
@@ -26,6 +21,7 @@ import {
   type Phase,
 } from '../lib/schedule';
 import type { ActivityForm as Form } from '../model/activity-form';
+import { DateRow } from './DateRow';
 import { ScheduleSheet } from './ScheduleSheet';
 
 const JOIN_MODES: Record<JoinMode, string> = {
@@ -33,60 +29,6 @@ const JOIN_MODES: Record<JoinMode, string> = {
   INSTANT: '바로 참여',
   EXTERNAL: '바깥 링크로 신청',
 };
-
-/** 날짜 한 줄: 이름 · 날짜(와 시각) · 비우기. 비우기는 값이 있을 때만 */
-function DateRow({
-  label,
-  date,
-  time,
-  onChange,
-}: {
-  label: string;
-  date: string;
-  time?: string;
-  onChange: (value: MomentValue) => void;
-}) {
-  return (
-    <Field orientation="horizontal">
-      <FieldLabel>{label}</FieldLabel>
-      {/* 시각 칸은 Enter로 확정한다. 폼 안이라 그 Enter가 폼을 제출하지 않게 입력 칸의 Enter만 막는다(버튼의 Enter는 누르기로 둔다) */}
-      <div
-        className="flex items-center gap-2"
-        onKeyDown={(event) => {
-          if (event.key === 'Enter' && event.target instanceof HTMLInputElement)
-            event.preventDefault();
-        }}
-      >
-        <DatePicker
-          label={label}
-          placeholder="선택"
-          value={dateOf(date)}
-          onChange={(picked) =>
-            onChange({ date: textOf(picked), time: time ?? '' })
-          }
-        />
-        {time !== undefined && date && (
-          <TimePicker
-            label={`${label} 시각`}
-            placeholder="시각"
-            value={time || undefined}
-            onChange={(picked) => onChange({ date, time: picked })}
-          />
-        )}
-        {date && (
-          <Button
-            type="button"
-            variant="plain"
-            size="icon-sm"
-            icon="close"
-            aria-label={`${label} 비우기`}
-            onClick={() => onChange({ date: '', time: '' })}
-          />
-        )}
-      </div>
-    </Field>
-  );
-}
 
 /**
  * 활동(회차) 만들기 폼(시안 ㉙-c · L②-e): 소속 줄 → 활동 이름 → 모집 · 활동 기간 → 장소 → 참여(참여 방식 · 정원 · 최소 인원, 바깥 링크면 신청 링크).
@@ -104,6 +46,7 @@ export function ActivityForm({
 }) {
   const { values, set } = form;
   const inApp = joinsInApp(values);
+  const schedules = sortedSchedules(values.schedules);
   return (
     <>
       <form id={id} onSubmit={form.submit} className="flex flex-col gap-6 pt-2">
@@ -128,15 +71,17 @@ export function ActivityForm({
           <FieldGroup>
             <DateRow
               label="시작"
+              clearable
               date={values.recruitFrom.date}
               time={values.recruitFrom.time}
-              onChange={(value) => set('recruitFrom', value)}
+              onChange={(date, time) => set('recruitFrom', { date, time })}
             />
             <DateRow
               label="마감"
+              clearable
               date={values.recruitTo.date}
               time={values.recruitTo.time}
-              onChange={(value) => set('recruitTo', value)}
+              onChange={(date, time) => set('recruitTo', { date, time })}
             />
           </FieldGroup>
         </FieldSet>
@@ -146,13 +91,15 @@ export function ActivityForm({
           <FieldGroup>
             <DateRow
               label="시작"
+              clearable
               date={values.periodFrom}
-              onChange={({ date }) => set('periodFrom', date)}
+              onChange={(date) => set('periodFrom', date)}
             />
             <DateRow
               label="끝"
+              clearable
               date={values.periodTo}
-              onChange={({ date }) => set('periodTo', date)}
+              onChange={(date) => set('periodTo', date)}
             />
           </FieldGroup>
         </FieldSet>
@@ -162,7 +109,7 @@ export function ActivityForm({
           <div className="flex flex-col gap-3">
             {(Object.keys(PHASE_NAMES) as Phase[]).map((phase) => (
               <ItemGroup key={phase} aria-label={PHASE_NAMES[phase]}>
-                {sortedSchedules(values.schedules)
+                {schedules
                   .filter((schedule) => schedule.phase === phase)
                   .map((schedule) => (
                     <ListRow

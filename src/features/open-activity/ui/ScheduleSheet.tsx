@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import {
   Button,
-  DatePicker,
   Field,
   FieldGroup,
   FieldLabel,
@@ -11,7 +10,6 @@ import {
   Sheet,
   Switch,
   Text,
-  TimePicker,
 } from '@dearby/design-system';
 import { AdaptiveSheetContent, NativeSelect } from '@/shared/ui';
 import {
@@ -20,7 +18,7 @@ import {
   type Phase,
   type ScheduleValue,
 } from '../lib/schedule';
-import { dateOf, textOf } from '../lib/date-text';
+import { DateRow } from './DateRow';
 
 /**
  * 일정 입력 · 고치기 시트(시안 ㉙-c3 · ㉙-c5): 이름 · 종류(선발 과정 · 활동 일정) · 하루 종일 · 시작 · 끝(선택) → 저장, 고칠 때는 아래 일정 삭제.
@@ -117,13 +115,13 @@ function ScheduleForm({
             }
           />
         </Field>
-        <MomentRow
+        <DateRow
           label="시작"
           date={value.date}
           time={value.allDay ? undefined : value.time}
           onChange={(date, time) => set({ date, time })}
         />
-        <MomentRow
+        <DateRow
           label="끝"
           date={value.endDate}
           time={value.allDay ? undefined : value.endTime}
@@ -151,60 +149,5 @@ function ScheduleForm({
         </Button>
       )}
     </form>
-  );
-}
-
-/** 날짜(와 시각) 한 줄. 끝은 비울 수 있다 */
-function MomentRow({
-  label,
-  date,
-  time,
-  clearable,
-  onChange,
-}: {
-  label: string;
-  date: string;
-  /** undefined면 하루 종일이라 시각 칸이 없다 */
-  time?: string;
-  clearable?: boolean;
-  onChange: (date: string, time: string) => void;
-}) {
-  return (
-    <Field orientation="horizontal">
-      <FieldLabel>{label}</FieldLabel>
-      {/* 시각 칸은 Enter로 확정한다. 그 Enter가 시트를 저장하지 않게 입력 칸의 Enter만 막는다 */}
-      <div
-        className="flex items-center gap-2"
-        onKeyDown={(event) => {
-          if (event.key === 'Enter' && event.target instanceof HTMLInputElement)
-            event.preventDefault();
-        }}
-      >
-        <DatePicker
-          label={label}
-          placeholder="선택"
-          value={dateOf(date)}
-          onChange={(picked) => onChange(textOf(picked), time ?? '')}
-        />
-        {time !== undefined && date && (
-          <TimePicker
-            label={`${label} 시각`}
-            placeholder="시각"
-            value={time || undefined}
-            onChange={(picked) => onChange(date, picked)}
-          />
-        )}
-        {clearable && date && (
-          <Button
-            type="button"
-            variant="plain"
-            size="icon-sm"
-            icon="close"
-            aria-label={`${label} 비우기`}
-            onClick={() => onChange('', '')}
-          />
-        )}
-      </div>
-    </Field>
   );
 }
