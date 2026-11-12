@@ -166,7 +166,15 @@ export function whenText(value: ScheduleValue) {
     value.phase === 'ACTIVITY' && value.repeat
       ? formatRepeat(value.repeat, dateOf(value.date) as Date)
       : '';
-  return [repeat, when, value.place.trim(), value.onlineUrl.trim() && '온라인']
+  // 장소 이름이 "온라인"이고 링크도 있으면 한 번만
+  return [
+    ...new Set([
+      repeat,
+      when,
+      value.place.trim(),
+      value.onlineUrl.trim() && '온라인',
+    ]),
+  ]
     .filter(Boolean)
     .join(' · ');
 }
