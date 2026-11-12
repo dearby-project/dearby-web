@@ -10,14 +10,14 @@ export const EMPLOYMENT_STATUSES: { value: EmploymentStatus; label: string }[] =
     { value: 'UNEMPLOYED', label: '무직' },
   ];
 
-export const employmentLabel = (status: EmploymentStatus) =>
+const employmentLabel = (status: EmploymentStatus) =>
   EMPLOYMENT_STATUSES.find((item) => item.value === status)?.label ?? '';
 
 /**
  * 조직 사슬 글자: 상위 조직 › … › 조직. 글자 폭을 재지 않는 규칙이라 세 플랫폼이 같은 글자가 나온다:
  * 상위 조직이 3곳 이상이면 맨 위와 바로 위만 남기고 가운데를 …로 줄이고, 2곳 이하면 모두 보인다
  */
-export function organizationPath({ organization }: CurrentJob) {
+function organizationPath({ organization }: CurrentJob) {
   const above = organization.ancestors.map((ancestor) => ancestor.name);
   const shown =
     above.length >= 3 ? [above[0]!, '…', above[above.length - 1]!] : above;

@@ -1,5 +1,4 @@
 import {
-  employmentLabel,
   type CurrentJob,
   type CurrentJobInput,
   type EmploymentStatus,
@@ -15,12 +14,12 @@ import {
 export const jobKey = (job: CurrentJob) =>
   `${job.organization.id}|${job.job?.id ?? ''}`;
 
-/** 현직업 시트에서 고른 값. 조직은 목록에서 고른 것(id)이거나 목록에 없어 이름으로 새로 더하는 것(id 없음)이고, 추가에서 아직 안 골랐으면 null이다 */
+/**
+ * 현직업 시트에서 고른 값. 조직은 목록에서 고른 것(id)이거나 목록에 없어 이름으로 새로 더하는 것(id null, path 빈 목록)이고,
+ * 추가에서 아직 안 골랐으면 null이다. path는 위쪽 조직 이름들(목록에서 막 고른 조직은 ancestorNames, 저장된 조직은 ancestors의 이름)이다
+ */
 export type JobDraft = {
-  organization:
-    | { id: string; name: string; path: string[] }
-    | { id: null; name: string }
-    | null;
+  organization: { id: string | null; name: string; path: string[] } | null;
   job: { id: string; name: string } | null;
   rank: { id: string; name: string } | null;
 };
@@ -100,10 +99,6 @@ export const withEmployment = (
     ? { currentJobs: [] }
     : {}),
 });
-
-/** 무직으로 바꾸며 지워질 현직업 수를 알리는 확인 문장 */
-export const unemployedMessage = (count: number) =>
-  `${employmentLabel('UNEMPLOYED')}으로 바꾸면 현직업 ${count}개가 함께 지워져요`;
 
 /** 직업이 하나라도 있는지. 모두 비면 서버가 공개 여부를 늘 false로 둔다 */
 export const hasJob = (profile: MyProfile) =>

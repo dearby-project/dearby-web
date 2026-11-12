@@ -16,7 +16,7 @@ import {
   type MyProfile,
 } from '@/entities/profile';
 import { ConfirmDialog, NativeSelect } from '@/shared/ui';
-import { jobKey, MAX_CURRENT_JOBS, unemployedMessage } from '../model/jobs';
+import { jobKey, MAX_CURRENT_JOBS } from '../model/jobs';
 import { useJobGroup } from '../model/use-job-group';
 import { CurrentJobSheet } from './CurrentJobSheet';
 import { DesiredJobsSheet } from './DesiredJobsSheet';
@@ -134,9 +134,9 @@ export function JobGroup({ profile }: { profile: MyProfile }) {
           />
         )}
       </ItemGroup>
-      {(group.statusError || group.publicError) && (
+      {((!group.confirming && group.statusError) || group.publicError) && (
         <Text variant="caption" tone="destructive" role="alert">
-          {group.statusError ?? group.publicError}
+          {(!group.confirming && group.statusError) || group.publicError}
         </Text>
       )}
       {sheet.kind === 'current' ? (
@@ -158,11 +158,11 @@ export function JobGroup({ profile }: { profile: MyProfile }) {
         open={group.confirming}
         onOpenChange={group.setConfirming}
         title="무직으로 바꾸기"
-        message={unemployedMessage(currentJobs.length)}
+        message={`무직으로 바꾸면 현직업 ${currentJobs.length}개가 함께 지워져요`}
         action="바꾸기"
         variant="destructive-fill"
         pending={group.statusPending}
-        error={group.confirmError}
+        error={group.statusError}
         onConfirm={group.confirmUnemployed}
       />
     </FieldSet>

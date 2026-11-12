@@ -41,7 +41,7 @@ function Back({ onClick }: { onClick: () => void }) {
 /** 조직 고르기 보기. 검색 상태는 이 보기가 열려 있는 동안만 둔다 */
 function OrganizationView({
   onBack,
-  ...pick
+  onPick,
 }: {
   onBack: () => void;
   onPick: (organization: {
@@ -67,13 +67,9 @@ function OrganizationView({
         loadingMore={picker.loadingMore}
         onLoadMore={picker.loadMore}
         onPick={(item) =>
-          pick.onPick({
-            id: item.id,
-            name: item.name,
-            path: item.ancestorNames,
-          })
+          onPick({ id: item.id, name: item.name, path: item.ancestorNames })
         }
-        onAdd={(name) => pick.onPick({ id: null, name, path: [] })}
+        onAdd={(name) => onPick({ id: null, name, path: [] })}
       />
     </div>
   );
@@ -147,13 +143,7 @@ export function CurrentJobSheet({
         {view === 'organization' ? (
           <OrganizationView
             onBack={() => sheet.setView('form')}
-            onPick={(next) =>
-              sheet.pickOrganization(
-                next.id === null
-                  ? { id: null, name: next.name }
-                  : { id: next.id, name: next.name, path: next.path },
-              )
-            }
+            onPick={sheet.pickOrganization}
           />
         ) : view === 'job' ? (
           <JobView
@@ -174,13 +164,7 @@ export function CurrentJobSheet({
               <ItemGroup>
                 <ListRow
                   title="조직"
-                  subtitle={
-                    organization &&
-                    'path' in organization &&
-                    organization.path.length > 0
-                      ? organization.path.join(' › ')
-                      : undefined
-                  }
+                  subtitle={organization?.path.join(' › ') || undefined}
                   trailing={
                     <>
                       <Text

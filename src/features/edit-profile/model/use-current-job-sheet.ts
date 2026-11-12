@@ -21,10 +21,9 @@ const EMPTY: JobDraft = { organization: null, job: null, rank: null };
 /** 같은 조직인지: 목록에서 고른 조직은 id, 이름으로 더한 조직은 이름 */
 const sameOrganization = (
   a: JobDraft['organization'],
-  b: JobDraft['organization'],
+  b: NonNullable<JobDraft['organization']>,
 ) =>
   a !== null &&
-  b !== null &&
   (a.id !== null || b.id !== null ? a.id === b.id : a.name === b.name);
 
 /**

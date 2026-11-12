@@ -37,13 +37,7 @@ export {
   subscribePendingEmail,
   type PendingEmail,
 } from './lib/email-pending';
-export {
-  currentJobLine,
-  employmentLabel,
-  EMPLOYMENT_STATUSES,
-  jobLines,
-  organizationPath,
-} from './lib/job-line';
+export { currentJobLine, EMPLOYMENT_STATUSES, jobLines } from './lib/job-line';
 export { phoneDisplay, samePhone, toE164 } from './lib/phone';
 export { GITHUB_OAUTH } from './lib/github';
 export { isHandleFormat } from './lib/handle';
@@ -61,13 +55,11 @@ export {
   type SocialKindIn,
 } from './lib/link';
 export type {
-  CategoryRef,
   Contact,
   ContactType,
   CurrentJob,
   CurrentJobInput,
   EmploymentStatus,
-  JobOrganization,
   MyProfile,
   ProfileLink,
   ProfilePatch,

@@ -61,17 +61,13 @@ export function useJobGroup(profile: MyProfile) {
     },
     statusValue: choice ?? profile.employmentStatus ?? '',
     statusPending: status.isPending,
-    statusError:
-      status.error && !confirming
-        ? errorMessage(status.error, '저장하지 못했어요. 다시 시도해 주세요')
-        : undefined,
+    statusError: status.error
+      ? errorMessage(status.error, '저장하지 못했어요. 다시 시도해 주세요')
+      : undefined,
     chooseStatus,
     confirming,
     setConfirming,
     confirmUnemployed: () => apply('UNEMPLOYED'),
-    confirmError: status.error
-      ? errorMessage(status.error, '바꾸지 못했어요. 다시 시도해 주세요')
-      : undefined,
     showPublic: hasJob(profile),
     publicChecked: visibility.isPending
       ? (visibility.variables as { jobPublic: boolean }).jobPublic
