@@ -24,6 +24,7 @@ export type {
   MomentRange,
   Place,
   RecruitmentStatus,
+  Schedule,
   TrackGroupSummary,
 } from './model/activity';
 export type { QueueProgram } from './model/queue';
