@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
-import { Wordmark, type Activity } from '@dearby/design-system';
+import { Button, Wordmark, type Activity } from '@dearby/design-system';
 import {
   nowMinute,
   prefetchActivity,
@@ -43,7 +43,7 @@ const OPEN_HREF = '/open';
 
 /**
  * 홈(#83, 흐름은 docs/flows/home.md). 좁은 화면은 시안 틀 ①의 한 열:
- * 맞춤 대기열 카드 → 내 활동(로그인했고 담은 활동이 있을 때, GET /v1/my-activities) → 지원할 수 있는 활동 → 모집 예정인 활동(없으면 숨김) → 발견에서 모두 보기.
+ * 맞춤 대기열 카드 → 내 활동(GET /v1/my-activities) → 지원할 수 있는 활동 → 모집 예정인 활동 → 발견에서 모두 보기. 세 묶음은 늘 있고 비면 묶음마다 한 줄(#192).
  * 넓은 화면(md, 768 이상. 시안 ⑮ · ⑱과 같은 규칙)은 두 칸이다: 왼쪽 = 대기열 카드(+ 내 활동), 오른쪽 = 모집 목록 둘과 모두 보기.
  * 칸은 이등분 · 열 사이 48 · 구분선 없이 따로 스크롤한다. 같은 DOM을 CSS로만 나눠, 서버가 그린 것과 브라우저가 그린 것이 폭에 따라 달라지지 않는다.
  * 행을 누르면 넓은 화면은 반대쪽 칸에 상세(DetailPane), 좁은 화면은 상세 화면(/activities/{id})으로 간다.
@@ -60,11 +60,10 @@ export function HomePage() {
   const seen = useMatchQueue((state) => state.seen);
   const [closing, setClosing] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
-  // 내 활동(GET /v1/my-activities, 서버가 상태 순으로 준다). 로그인했고 담은 활동이 있을 때만 묶음을 그린다
+  // 내 활동(GET /v1/my-activities, 서버가 상태 순으로 준다). 묶음은 늘 있다(#192)
   const mine = useMyActivities();
   const nowMin = nowMinute(useNow(60_000));
-  const myRows =
-    status === 'signedIn' ? (mine.data ?? []).map((m) => myRow(m, nowMin)) : [];
+  const myRows = (mine.data ?? []).map((m) => myRow(m, nowMin));
 
   // 좁은 화면에 고른 활동이 남아 있으면(상세 화면에서 뒤로 온 것) 지운다. 넓은 화면은 그 행이 보이게만 한다
   useEffect(() => {
@@ -123,7 +122,7 @@ export function HomePage() {
     startNavigation(href);
     router.push(href);
   };
-  // 빈 목록의 "활동 열기": 개설 시작(#122)으로. 로그인하지 않았으면 로그인한 뒤 그리로 간다(로그인 상태를 되찾는 중이면 기다린다)
+  // 떠 있는 "활동 만들기"(2026-11-12 사용자 결정, extended FAB): 개설 시작(#122)으로. 로그인하지 않았으면 로그인한 뒤 그리로 간다(로그인 상태를 되찾는 중이면 기다린다)
   const openActivity = () => {
     if (status === 'loading') return;
     if (status === 'signedOut') return openLogin(OPEN_HREF);
@@ -164,6 +163,13 @@ export function HomePage() {
         )
       }
       split
+      // 개설 입구(#192): 떠 있는 "+ 활동 만들기". 좁은 화면은 셸의 떠 있는 자리(탭 막대 위 오른쪽)에 두어 셸이 내용 아래 여백을 늘린다.
+      // 넓은 화면은 아래 본문의 고정 버튼(오른쪽 칸 오른쪽 아래)이다: 떠 있는 자리는 탭 막대를 따라 옮겨 가는 이동(translate) 안이라 fixed로 빠져나오지 못한다
+      floating={
+        <div className="flex justify-end md:hidden">
+          <CreateButton onClick={openActivity} />
+        </div>
+      }
       // 상세 칸 바닥의 CTA를 가리지 않게 탭 막대는 상세의 반대편(누른 행이 있는 칸)으로 옮겨 간다. 닫기 시작하면 가운데로 돌아온다
       dock={
         detailSide && !closing
@@ -188,13 +194,15 @@ export function HomePage() {
               onLogin={() => openLogin()}
             />
           </div>
-          {myRows.length > 0 && (
-            <MyActivities
-              rows={myRows}
-              selectedId={selection?.from === 'mine' ? selection.id : undefined}
-              onSelect={(row) => select('mine', row)}
-            />
-          )}
+          <MyActivities
+            rows={myRows}
+            loading={
+              status === 'loading' || (status === 'signedIn' && mine.isPending)
+            }
+            onLogin={status === 'signedOut' ? () => openLogin() : undefined}
+            selectedId={selection?.from === 'mine' ? selection.id : undefined}
+            onSelect={(row) => select('mine', row)}
+          />
         </Pane>
         <Pane detail={detail('right')}>
           <div className="mt-4 md:mt-0">
@@ -203,15 +211,16 @@ export function HomePage() {
               title="지원할 수 있는 활동"
               sub="마감이 가까운 순"
               status="OPEN"
+              empty="아직 모집 중인 활동이 없어요"
               selectedId={selection?.from === 'feed' ? selection.id : undefined}
               onSelect={(row) => select('feed', row)}
-              onOpen={openActivity}
             />
             <FeedSection
               id="home-upcoming"
               title="모집 예정인 활동"
               sub="시작이 가까운 순"
               status="UPCOMING"
+              empty="아직 모집 예정인 활동이 없어요"
               selectedId={selection?.from === 'feed' ? selection.id : undefined}
               onSelect={(row) => select('feed', row)}
             />
@@ -219,8 +228,36 @@ export function HomePage() {
           </div>
         </Pane>
       </div>
+      {/* 넓은 화면의 활동 만들기. 상세 칸이 떠 있으면 그 바닥 CTA와 겹치지 않게 뺀다 */}
+      {!detailSide && (
+        <CreateButton
+          className="fixed bottom-[calc(var(--bar-bottom)+4px)] right-[calc((100vw-min(100vw,1456px))/2+24px)] z-30 max-md:hidden"
+          onClick={openActivity}
+        />
+      )}
       <MatchQueueModal />
     </AppShell>
+  );
+}
+
+/** 개설 입구 "+ 활동 만들기"(2026-11-12 사용자 결정, extended FAB: 아이콘 + 글자) */
+function CreateButton({
+  className,
+  onClick,
+}: {
+  className?: string;
+  onClick: () => void;
+}) {
+  return (
+    <Button
+      type="button"
+      size="lg"
+      icon="add"
+      className={`h-14 rounded-full px-5 shadow-lg ${className ?? ''}`}
+      onClick={onClick}
+    >
+      활동 만들기
+    </Button>
   );
 }
 

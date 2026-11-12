@@ -70,13 +70,13 @@ function MyPrograms() {
 
 /**
  * 개설 시작(시안 ㉙-b, /open, 로그인해야 열린다): 무엇을 열지(프로그램 · 이벤트) 고르면 그 만들기 폼으로 간다.
- * 시안은 발견의 + 시트지만 발견 화면이 아직 없어 홈의 "활동 열기"가 여는 화면으로 둔다. 아래는 내가 운영하는 프로그램
+ * 시안은 발견의 + 시트지만 발견 화면이 아직 없어 홈의 떠 있는 "활동 만들기"가 여는 화면으로 둔다. 아래는 내가 운영하는 프로그램
  */
 export function OpenStartPage() {
   const router = useRouter();
   return (
     <AppShell
-      title="활동 열기"
+      title="활동 만들기"
       back={{
         onClick: () => {
           if (cameFromApp()) return router.back();
