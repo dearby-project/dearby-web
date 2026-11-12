@@ -4,17 +4,18 @@ import { Button, ButtonGroup, Sheet, Text } from '@dearby/design-system';
 import { AdaptiveSheetContent, ConfirmDialog } from '@/shared/ui';
 import type { JoinFlow } from '../model/join-flow';
 
-/** 내 상태 글과 취소 이름(신청 대기는 신청 취소, 확정은 참여 취소) */
+/** 내 상태 글 */
 const STATE = {
-  pending: { text: '승인 대기 중', cancel: '신청 취소' },
-  approved: { text: '참여 확정', cancel: '참여 취소' },
-  rejected: { text: '참여하지 못했어요', cancel: '' },
+  pending: '승인 대기 중',
+  approved: '참여 확정',
+  rejected: '참여하지 못했어요',
 } as const;
 
 /**
  * 회차 상세의 참여 막대(시안 ㉙-d 하단 CTA, 탭 막대 위 · 넓은 화면 홈은 칸 바닥): 참여 전에는 참여하기 · 참여 신청(확인 시트 ㉙-e),
  * 모집 중이 아니면 누를 수 없는 모집 예정 · 마감, 신청한 뒤에는 상태 글과 취소(다시 신청할 수 있으면 다시 신청).
- * 누를 수 없는 버튼은 반투명이라 내용 위에 떠 있어도 뒤가 비치지 않게 바탕색 면을 깐다(ApplyButton과 같다)
+ * 누를 수 없는 버튼은 반투명이라 내용 위에 떠 있어도 뒤가 비치지 않게 바탕색 면을 깐다(ApplyButton과 같다).
+ * 그릴 것이 없으면(view none) 부르는 쪽이 막대 자리째 비운다(셸의 floating이 아래 여백을 잡는다)
  */
 export function JoinBar({ flow }: { flow: JoinFlow }) {
   const { view } = flow;
@@ -43,7 +44,7 @@ export function JoinBar({ flow }: { flow: JoinFlow }) {
             role="status"
             className="flex-1"
           >
-            {STATE[view.type].text}
+            {STATE[view.type]}
           </Text>
           {view.type === 'rejected' ? (
             view.retry && (
@@ -57,7 +58,7 @@ export function JoinBar({ flow }: { flow: JoinFlow }) {
               className="rounded-full text-destructive"
               onClick={flow.openCancel}
             >
-              {STATE[view.type].cancel}
+              {view.type === 'pending' ? '신청 취소' : '참여 취소'}
             </Button>
           )}
         </ButtonGroup>

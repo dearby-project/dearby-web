@@ -15,7 +15,6 @@ import {
   joinsInApp,
   isActivityMissing,
   useActivity,
-  type ActivityRecord,
 } from '@/entities/activity';
 import { JoinBar, useJoinFlow } from '@/features/join-activity';
 import { LoadError, LoadingRegion } from '@/shared/ui';
@@ -31,11 +30,6 @@ const MOTION = {
     out: 'motion-safe:animate-pane-fade-left-out motion-reduce:animate-pane-fade-out',
   },
 };
-
-/** 앱 참여 활동의 참여 막대(features/join-activity) */
-function Join({ activity }: { activity: ActivityRecord }) {
-  return <JoinBar flow={useJoinFlow(activity)} />;
-}
 
 /**
  * 넓은 화면 홈의 상세 칸(시안 ⑮-a · ⑮-b): 누른 행의 반대쪽 칸을 덮는다. 아래 목록은 그대로 남아 닫으면 보던 자리로 돌아온다.
@@ -60,6 +54,15 @@ export function DetailPane({
   onClosed: () => void;
 }) {
   const { data: activity, error, refetch } = useActivity(id);
+  const join = useJoinFlow(activity);
+  // 칸 바닥 CTA: 바깥 링크 활동은 신청 버튼, 앱 참여 활동은 참여 막대(그릴 것이 없으면 바닥째 비운다)
+  const footer =
+    activity &&
+    (!joinsInApp(activity) ? (
+      <ApplyButton activity={activity} />
+    ) : (
+      join.view.type !== 'none' && <JoinBar flow={join} />
+    ));
   return (
     <section
       aria-label={activity ? `${activity.name} 상세` : '활동 상세'}
@@ -97,15 +100,9 @@ export function DetailPane({
           )}
         </LoadingRegion>
       </div>
-      {activity && (
+      {footer && (
         <div className="absolute inset-x-3 bottom-0">
-          <PaneFooter>
-            {joinsInApp(activity) ? (
-              <Join activity={activity} />
-            ) : (
-              <ApplyButton activity={activity} />
-            )}
-          </PaneFooter>
+          <PaneFooter>{footer}</PaneFooter>
         </div>
       )}
     </section>

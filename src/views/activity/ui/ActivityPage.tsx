@@ -25,11 +25,6 @@ import {
 import { LoadError, LoadingRegion, ShareButton } from '@/shared/ui';
 import { AppShell } from '@/widgets/app-shell';
 
-/** 앱 참여 활동의 참여 막대(features/join-activity) */
-function Join({ activity }: { activity: ActivityRecord }) {
-  return <JoinBar flow={useJoinFlow(activity)} />;
-}
-
 /** 화면 머리 액션: 개설자(activity.edit)는 ⋯(공유 · 모집 닫기), 그 밖에는 공유 */
 function HeaderActions({ activity }: { activity: ActivityRecord }) {
   const host = useActivityHost(activity);
@@ -51,6 +46,7 @@ export function ActivityPage({ id }: { id: string }) {
   const wide = useMediaQuery(WIDE_QUERY);
   const fromHome = useActivitySelection((state) => state.selection?.id === id);
   const { data: activity, error, refetch } = useActivity(id);
+  const join = useJoinFlow(activity);
 
   // 되돌아가기는 한 번만 부른다(효과가 다시 돌아도 이력을 두 칸 넘지 않게)
   const returned = useRef(false);
@@ -76,10 +72,10 @@ export function ActivityPage({ id }: { id: string }) {
       actions={activity && <HeaderActions activity={activity} />}
       floating={
         activity &&
-        (joinsInApp(activity) ? (
-          <Join activity={activity} />
-        ) : (
+        (!joinsInApp(activity) ? (
           <ApplyButton activity={activity} />
+        ) : (
+          join.view.type !== 'none' && <JoinBar flow={join} />
         ))
       }
     >

@@ -18,9 +18,9 @@ const myActivityPath = (activityId: string) =>
 
 /**
  * 그 활동에 대한 내 기록(GET /v1/my-activities/{id}). 담지 않았으면(404 MY_ACTIVITY_NOT_FOUND) 오류가 아니라 null이다.
- * 로그인했을 때만 부른다
+ * 로그인했을 때만(그리고 enabled일 때만) 부른다
  */
-export function useMyActivity(activityId: string) {
+export function useMyActivity(activityId: string, { enabled = true } = {}) {
   const userId = useUserId();
   return useQuery({
     queryKey: myActivityKey(activityId, userId),
@@ -33,7 +33,7 @@ export function useMyActivity(activityId: string) {
         throw error;
       }
     },
-    enabled: userId !== null,
+    enabled: enabled && userId !== null,
   });
 }
 

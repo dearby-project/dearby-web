@@ -2,8 +2,9 @@
 
 import { useState } from 'react';
 import { usePathname } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
 import {
-  useActivity,
+  joinsInApp,
   useActivityPermissions,
   type ActivityRecord,
 } from '@/entities/activity';
@@ -50,24 +51,28 @@ function applyMessage(error: unknown) {
  * 참여 · 신청은 확인 시트에서 한 번 더 누른다. 프로필이 없으면 시트 대신 프로필 만들기를 연다(개설자에게 이름 · 핸들 · 사진이 가서).
  * 취소는 기록을 지우는 것이라 확인 대화상자로 한 번 묻는다. 모집 상태가 그 사이 바뀌어 거절되면(409 RECRUITMENT_NOT_OPEN) 활동을 다시 받는다
  */
-export function useJoinFlow(activity: ActivityRecord) {
+export function useJoinFlow(activity: ActivityRecord | undefined) {
   const pathname = usePathname();
+  const queryClient = useQueryClient();
   const status = useSession((state) => state.status);
-  const mine = useMyActivity(activity.id);
-  const permissions = useActivityPermissions(activity.id);
-  const profile = useMyProfile({ enabled: status === 'signedIn' });
-  const { refetch } = useActivity(activity.id);
-  const apply = useApply(activity.id);
-  const cancel = useCancelMyActivity(activity.id);
+  const id = activity?.id ?? '';
+  // 받는 중이거나 바깥 링크 활동이면 내 기록을 묻지 않는다(막대도 없다)
+  const inApp = activity !== undefined && joinsInApp(activity);
+  const mine = useMyActivity(id, { enabled: inApp });
+  const permissions = useActivityPermissions(id);
+  const profile = useMyProfile({ enabled: inApp && status === 'signedIn' });
+  const apply = useApply(id);
+  const cancel = useCancelMyActivity(id);
   const [confirming, setConfirming] = useState(false);
   const [canceling, setCanceling] = useState(false);
 
-  const instant = activity.joinMode === 'INSTANT';
-  const open = activity.recruitmentStatus === 'OPEN';
+  const instant = activity?.joinMode === 'INSTANT';
+  const open = activity?.recruitmentStatus === 'OPEN';
   const host = permissions.data?.permissions.includes('activity.edit');
   const approval = mine.data?.approvalStatus ?? null;
 
   const view: JoinView =
+    !inApp ||
     status === 'loading' ||
     (status === 'signedIn' && (mine.isPending || permissions.isPending)) ||
     host
@@ -84,13 +89,15 @@ export function useJoinFlow(activity: ActivityRecord) {
               : {
                   type: 'closed',
                   label:
-                    activity.recruitmentStatus === 'UPCOMING'
+                    activity?.recruitmentStatus === 'UPCOMING'
                       ? '모집 예정'
                       : '모집 마감',
                 };
 
   const start = () => {
     if (status !== 'signedIn') return openLogin(pathname);
+    // 프로필이 있는지 모르는 동안은 기다린다(없이 신청하면 개설자에게 이름이 비어 간다)
+    if (profile.isPending) return;
     if (isProfileMissing(profile.error)) return openCreateProfile();
     apply.reset();
     setConfirming(true);
@@ -112,7 +119,7 @@ export function useJoinFlow(activity: ActivityRecord) {
             error instanceof ApiError &&
             error.code === 'RECRUITMENT_NOT_OPEN'
           )
-            void refetch();
+            void queryClient.invalidateQueries({ queryKey: ['activity', id] });
         },
       }),
     canceling,
