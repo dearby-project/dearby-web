@@ -13,8 +13,8 @@ import {
   type JobDraft,
 } from './jobs';
 
-/** 현직업 시트가 보이는 것: 폼, 조직 고르기, 직무 고르기 (직급 고르기는 직급 PR에서 더한다) */
-export type JobView = 'form' | 'organization' | 'job';
+/** 현직업 시트가 보이는 것: 폼, 조직 고르기, 직무 고르기, 직급 고르기 */
+export type JobView = 'form' | 'organization' | 'job' | 'rank';
 
 const EMPTY: JobDraft = { organization: null, job: null, rank: null };
 
@@ -68,6 +68,10 @@ export function useCurrentJobSheet({
     setDraft({ ...draft, job });
     setView('form');
   };
+  const pickRank = (rank: JobDraft['rank']) => {
+    setDraft({ ...draft, rank });
+    setView('form');
+  };
 
   return {
     editing: original !== undefined,
@@ -76,8 +80,10 @@ export function useCurrentJobSheet({
     setView,
     changed,
     clearJob: () => setDraft({ ...draft, job: null }),
+    clearRank: () => setDraft({ ...draft, rank: null }),
     pickOrganization,
     pickJob,
+    pickRank,
     revert: () => {
       save.reset();
       if (original) setDraft(original);

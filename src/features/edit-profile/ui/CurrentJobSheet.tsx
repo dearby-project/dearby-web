@@ -19,6 +19,7 @@ import {
 import { useCategoryPicker } from '../model/use-category-picker';
 import { useCurrentJobSheet } from '../model/use-current-job-sheet';
 import { useOrganizationPicker } from '../model/use-organization-picker';
+import { useRankPicker } from '../model/use-rank-picker';
 import { CategoryPicker } from './CategoryPicker';
 import { OrganizationPicker } from './OrganizationPicker';
 
@@ -108,7 +109,70 @@ function JobView({
 }
 
 /**
- * 현직업 시트(추가 · 고치기, 좁으면 바텀시트 넓으면 대화상자): 조직(필수) · 직무(선택) 줄. 줄을 누르면 같은 시트 안에서 고르기 보기로 바뀌고
+ * 직급 고르기 보기(하나만 고르면 바로 돌아간다): 고른 조직에서 쓸 직급을 출처 한 줄과 함께 먼저 보이고, "다른 직급 찾기"로 전체 나무로 간다
+ * (조직이 이름으로 더하는 중이거나 쓸 직급이 없으면 처음부터 전체 나무). 데이터와 보기 상태는 model/use-rank-picker.ts에 있다
+ */
+function RankView({
+  organizationId,
+  selectedId,
+  onBack,
+  onPick,
+}: {
+  organizationId: string | null;
+  selectedId: string | undefined;
+  onBack: () => void;
+  onPick: (rank: { id: string; name: string }) => void;
+}) {
+  const picker = useRankPicker(organizationId);
+  return (
+    <div className="flex flex-col gap-3 pt-2">
+      <Back onClick={onBack} />
+      <CategoryPicker
+        placeholder="직급 검색"
+        query={picker.query}
+        onQueryChange={picker.setQuery}
+        rows={picker.rows}
+        searching={picker.searching}
+        isPicked={(id) => id === selectedId}
+        onPick={(row) => onPick({ id: row.id, name: row.name })}
+        loading={picker.loading}
+        failed={picker.failed}
+        onRetry={picker.retry}
+        emptyText="맞는 직급이 없어요"
+        header={
+          picker.source && (
+            <Text
+              as="div"
+              role="presentation"
+              variant="caption"
+              tone="muted"
+              className="px-4 pb-1 pt-1"
+            >
+              {picker.source}
+            </Text>
+          )
+        }
+        extra={
+          picker.narrowed && (
+            <Button
+              type="button"
+              variant="plain"
+              size="sm"
+              icon="search"
+              className="self-start"
+              onClick={picker.showAll}
+            >
+              다른 직급 찾기
+            </Button>
+          )
+        }
+      />
+    </div>
+  );
+}
+
+/**
+ * 현직업 시트(추가 · 고치기, 좁으면 바텀시트 넓으면 대화상자): 조직(필수) · 직무(선택) · 직급(선택) 줄. 줄을 누르면 같은 시트 안에서 고르기 보기로 바뀌고
  * 고르면 폼으로 돌아온다. 고치기는 아래 줄 왼쪽 휴지통(확인 대화상자로 한 번 묻는다)과 바꾼 게 있을 때만 변경 되돌리기 · 적용하기, 추가는 조직이 있을 때 누를 수 있는 추가 하나.
  * 저장은 바로 된다(현직업 배열만 보낸다). 상태와 동작은 model/use-current-job-sheet.ts에 있고 이 화면은 그리기와 입력 전달만 한다
  */
@@ -135,9 +199,11 @@ export function CurrentJobSheet({
             ? '조직 고르기'
             : view === 'job'
               ? '직무 고르기'
-              : sheet.editing
-                ? '현직업 수정'
-                : '현직업 추가'
+              : view === 'rank'
+                ? '직급 고르기'
+                : sheet.editing
+                  ? '현직업 수정'
+                  : '현직업 추가'
         }
       >
         {view === 'organization' ? (
@@ -150,6 +216,13 @@ export function CurrentJobSheet({
             selectedId={draft.job?.id}
             onBack={() => sheet.setView('form')}
             onPick={sheet.pickJob}
+          />
+        ) : view === 'rank' ? (
+          <RankView
+            organizationId={organization?.id ?? null}
+            selectedId={draft.rank?.id}
+            onBack={() => sheet.setView('form')}
+            onPick={sheet.pickRank}
           />
         ) : (
           <form
@@ -200,6 +273,31 @@ export function CurrentJobSheet({
                         icon="close"
                         aria-label="직무 지우기"
                         onClick={sheet.clearJob}
+                      />
+                    )
+                  }
+                />
+                <ListRow
+                  title="직급"
+                  trailing={
+                    <Text
+                      variant="bodyLarge"
+                      tone={draft.rank ? 'default' : 'muted'}
+                      truncate
+                    >
+                      {draft.rank?.name ?? '선택'}
+                    </Text>
+                  }
+                  onClick={() => sheet.setView('rank')}
+                  action={
+                    draft.rank && (
+                      <Button
+                        type="button"
+                        variant="plain"
+                        size="icon-sm"
+                        icon="close"
+                        aria-label="직급 지우기"
+                        onClick={sheet.clearRank}
                       />
                     )
                   }

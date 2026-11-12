@@ -16,40 +16,67 @@ export type CategoryRow = {
   name: string;
   depth: number;
   path: string[];
+  /** 아래 분류가 있다(직군 · 갈래처럼 묶음 이름) */
+  parent: boolean;
+  /** 고를 수 있는 줄인지. 아니면 소제목으로만 그린다 */
+  selectable: boolean;
 };
 
 type Entry = { row: CategoryRow; node: CategoryNode };
 
-/** 나무 전체를 위에서 아래로 펼친다. 접기 · 펼치기는 없다(노드 약 80개). 어느 깊이든 고른다 */
+/**
+ * 나무 전체를 위에서 아래로 펼친다. 접기 · 펼치기는 없다(노드 약 80개). 어느 깊이든 고른다.
+ * topHeading이면 맨 위 노드 중 아래 분류가 있는 것(직급의 갈래)은 소제목으로만 쓰고, 아래가 없는 잎이면 고른다
+ */
 function entries(
   nodes: CategoryNode[],
+  topHeading: boolean,
   depth = 0,
   path: string[] = [],
 ): Entry[] {
-  return nodes.flatMap((node) => [
-    { row: { id: node.id, name: node.name, depth, path }, node },
-    ...entries(node.children, depth + 1, [...path, node.name]),
-  ]);
+  return nodes.flatMap((node) => {
+    const parent = node.children.length > 0;
+    return [
+      {
+        row: {
+          id: node.id,
+          name: node.name,
+          depth,
+          path,
+          parent,
+          selectable: !(topHeading && depth === 0 && parent),
+        },
+        node,
+      },
+      ...entries(node.children, topHeading, depth + 1, [...path, node.name]),
+    ];
+  });
 }
 
 /** 나무 전체의 행 */
-export const treeRows = (nodes: CategoryNode[]) =>
-  entries(nodes).map((entry) => entry.row);
+export const treeRows = (nodes: CategoryNode[], topHeading = false) =>
+  entries(nodes, topHeading).map((entry) => entry.row);
 
 const normalize = (text: string) => text.trim().toLowerCase();
 
 /**
  * 이름(한국어 · 영어)과 별칭에 검색어가 들어 있는 노드를 평평한 목록으로(나무 차례). 부제로 쓸 조상 이름은 path에 담긴다.
- * 검색어가 비면 빈 목록이다
+ * 소제목으로만 쓰는 노드는 목록에 넣지 않는다. 검색어가 비면 빈 목록이다
  */
-export function searchRows(nodes: CategoryNode[], query: string) {
+export function searchRows(
+  nodes: CategoryNode[],
+  query: string,
+  topHeading = false,
+) {
   const needle = normalize(query);
   if (!needle) return [];
-  return entries(nodes)
-    .filter(({ node }) =>
-      [node.name, node.names.ko, node.names.en ?? '', ...node.aliases].some(
-        (text) => normalize(text).includes(needle),
-      ),
+  return entries(nodes, topHeading)
+    .filter(
+      ({ row, node }) =>
+        row.selectable &&
+        [node.name, node.names.ko, node.names.en ?? '', ...node.aliases].some(
+          (text) => normalize(text).includes(needle),
+        ),
     )
     .map((entry) => entry.row);
 }

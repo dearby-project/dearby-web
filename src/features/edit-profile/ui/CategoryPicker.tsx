@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import {
   Command,
   CommandInput,
@@ -17,7 +18,8 @@ const BASE = 16;
 
 /**
  * 분류 나무(직무 · 직급) 고르기 목록: 위 검색창, 아래 들여쓰기 목록(검색어가 있으면 평평한 목록에 조상 사슬 부제).
- * 맨 위 단계(직군)는 굵게, 고른 줄에는 체크가 붙는다. 키보드는 위 · 아래 · Enter(디자인 시스템 Command).
+ * 맨 위 단계(직군)는 굵게, 소제목으로만 쓰는 줄(selectable false, 직급의 갈래)은 누를 수 없는 작은 글자, 고른 줄에는 체크가 붙는다. 키보드는 위 · 아래 · Enter(디자인 시스템 Command).
+ * header는 목록 위 한 줄(직급의 출처 문구), extra는 목록(스크롤) 밖 아래에 늘 보이는 줄(직급의 "다른 직급 찾기")이다.
  * 목록은 서버에서 받은 나무를 이미 거른 행이라 Command가 다시 거르지 않는다(shouldFilter false).
  */
 export function CategoryPicker({
@@ -33,6 +35,8 @@ export function CategoryPicker({
   failed,
   onRetry,
   emptyText,
+  header,
+  extra,
 }: {
   placeholder: string;
   query: string;
@@ -47,6 +51,8 @@ export function CategoryPicker({
   failed: boolean;
   onRetry: () => void;
   emptyText: string;
+  header?: ReactNode;
+  extra?: ReactNode;
 }) {
   return (
     <Command
@@ -68,47 +74,64 @@ export function CategoryPicker({
         </Text>
       ) : (
         <CommandList>
+          {header}
           {rows.length === 0 && (
             <Text variant="body" tone="muted" className="px-1 py-4">
               {emptyText}
             </Text>
           )}
-          {rows.map((row) => (
-            <CommandItem
-              key={row.id}
-              value={row.id}
-              disabled={!isPicked(row.id) && !canPick(row)}
-              onSelect={() => onPick(row)}
-              style={{
-                paddingLeft: BASE + (searching ? 0 : row.depth * INDENT),
-              }}
-            >
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span
-                  className={
-                    row.depth === 0 ? 'truncate font-semibold' : 'truncate'
-                  }
-                >
-                  {row.name}
-                </span>
-                {searching && row.path.length > 0 && (
-                  <Text
-                    as="span"
-                    variant="caption"
-                    tone="muted"
-                    className="truncate"
+          {rows.map((row) =>
+            row.selectable ? (
+              <CommandItem
+                key={row.id}
+                value={row.id}
+                disabled={!isPicked(row.id) && !canPick(row)}
+                onSelect={() => onPick(row)}
+                style={{
+                  paddingLeft: BASE + (searching ? 0 : row.depth * INDENT),
+                }}
+              >
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span
+                    className={
+                      row.parent && row.depth === 0
+                        ? 'truncate font-semibold'
+                        : 'truncate'
+                    }
                   >
-                    {row.path.join(' › ')}
-                  </Text>
+                    {row.name}
+                  </span>
+                  {searching && row.path.length > 0 && (
+                    <Text
+                      as="span"
+                      variant="caption"
+                      tone="muted"
+                      className="truncate"
+                    >
+                      {row.path.join(' › ')}
+                    </Text>
+                  )}
+                </span>
+                {isPicked(row.id) && (
+                  <Icon name="check" label="선택됨" className="size-5" />
                 )}
-              </span>
-              {isPicked(row.id) && (
-                <Icon name="check" label="선택됨" className="size-5" />
-              )}
-            </CommandItem>
-          ))}
+              </CommandItem>
+            ) : (
+              <Text
+                key={row.id}
+                as="div"
+                role="presentation"
+                variant="caption"
+                tone="muted"
+                className="px-4 pb-1 pt-3"
+              >
+                {row.name}
+              </Text>
+            ),
+          )}
         </CommandList>
       )}
+      {extra}
     </Command>
   );
 }
