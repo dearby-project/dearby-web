@@ -110,9 +110,11 @@ function ScheduleForm({
           start={start}
           onChange={(rule) => set({ repeat: rule })}
         >
+          {/* 빈도에 맞는 칸만(부품의 기본 조립과 같다, 머리만 뺀다) */}
           <RepeatCustom.Basics />
-          <RepeatCustom.Weekdays />
-          <RepeatCustom.Monthly />
+          {repeat.frequency === 'weekly' && <RepeatCustom.Weekdays />}
+          {(repeat.frequency === 'monthly' ||
+            repeat.frequency === 'yearly') && <RepeatCustom.Monthly />}
         </RepeatCustom>
         <Button size="lg" block onClick={() => onPage('main')}>
           완료
