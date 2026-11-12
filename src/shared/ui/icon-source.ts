@@ -15,7 +15,7 @@ export const MORE_ICON = svgIcon(
 
 /** 겹친 카드(홈 내 활동이 빌 때, #194: 앱의 활동 목록 · 카드 묶음과 같은 뜻) */
 export const CARDS_ICON = svgIcon(
-  '<rect x="4" y="8" width="16" height="12" rx="2.5"/><path d="M6.5 5h11M9 2.5h6"/>',
+  '<rect x="3" y="9" width="15" height="11" rx="2"/><path d="M7 9V6.5A1.5 1.5 0 0 1 8.5 5h11A1.5 1.5 0 0 1 21 6.5v8a1.5 1.5 0 0 1-1.5 1.5H18"/><path d="M6.5 13.5h8M6.5 16.5h5"/>',
 );
 
 /** 받은 편지함(홈 지원할 수 있는 활동이 빌 때, #194) */
