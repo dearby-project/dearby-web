@@ -87,7 +87,8 @@ function whenOf(schedule: Schedule, nowMin: number) {
           next && `다음 ${dateOf(next, nowMin)}`,
         ]
       : [dateText(schedule, nowMin)];
-  return [...when, placeLine(place), onlineUrl && '온라인']
+  // 장소 이름이 "온라인"이고 링크도 있으면 한 번만
+  return [...new Set([...when, placeLine(place), onlineUrl && '온라인'])]
     .filter(Boolean)
     .join(' · ');
 }
