@@ -44,7 +44,7 @@ const SCREENS: Record<string, PendingScreen> = {
   '/settings/notifications': { title: '알림', active: 'profile' },
   '/settings/theme': { title: '화면 모드', active: 'profile' },
   '/notifications': { title: '알림' },
-  '/open': { title: '활동 열기' },
+  '/open': { title: '활동 만들기' },
   '/open/program': {
     title: '프로그램 만들기',
     skeleton: <ProgramFormSkeleton />,

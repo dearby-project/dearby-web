@@ -122,7 +122,7 @@ export function HomePage() {
     startNavigation(href);
     router.push(href);
   };
-  // "활동 열기"(지원할 수 있는 활동 제목 줄 오른쪽): 개설 시작(#122)으로. 로그인하지 않았으면 로그인한 뒤 그리로 간다(로그인 상태를 되찾는 중이면 기다린다)
+  // 떠 있는 "활동 만들기"(2026-11-12 사용자 결정, extended FAB): 개설 시작(#122)으로. 로그인하지 않았으면 로그인한 뒤 그리로 간다(로그인 상태를 되찾는 중이면 기다린다)
   const openActivity = () => {
     if (status === 'loading') return;
     if (status === 'signedOut') return openLogin(OPEN_HREF);
@@ -163,6 +163,21 @@ export function HomePage() {
         )
       }
       split
+      // 개설 입구(#192): 탭 막대 위 오른쪽에 떠 있는 "+ 활동 만들기". 넓은 화면도 탭 막대를 따라 홈 칸 아래에 온다.
+      // 떠 있는 동안 셸이 내용 아래 여백을 그만큼 늘려 목록 끝이 가리지 않는다
+      floating={
+        <div className="flex justify-end">
+          <Button
+            type="button"
+            size="lg"
+            icon="add"
+            className="h-14 rounded-full px-5 shadow-lg"
+            onClick={openActivity}
+          >
+            활동 만들기
+          </Button>
+        </div>
+      }
       // 상세 칸 바닥의 CTA를 가리지 않게 탭 막대는 상세의 반대편(누른 행이 있는 칸)으로 옮겨 간다. 닫기 시작하면 가운데로 돌아온다
       dock={
         detailSide && !closing
@@ -205,17 +220,6 @@ export function HomePage() {
               sub="마감이 가까운 순"
               status="OPEN"
               empty="아직 모집 중인 활동이 없어요"
-              action={
-                <Button
-                  type="button"
-                  variant="mint"
-                  size="sm"
-                  icon="addCircle"
-                  onClick={openActivity}
-                >
-                  활동 열기
-                </Button>
-              }
               selectedId={selection?.from === 'feed' ? selection.id : undefined}
               onSelect={(row) => select('feed', row)}
             />

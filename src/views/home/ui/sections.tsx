@@ -31,28 +31,22 @@ function Section({
   id,
   title,
   sub,
-  action,
   children,
 }: {
   id: string;
   title: string;
   sub?: string;
-  /** 제목 줄 오른쪽 버튼 */
-  action?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <section aria-labelledby={id} className="mt-4 first:mt-0">
-      <div className="mb-2.5 flex items-center justify-between gap-3">
-        <Text
-          id={id}
-          variant="section"
-          className="flex items-center gap-1 [&_svg]:size-[17px] [&_svg]:text-muted-foreground"
-        >
-          {title}
-        </Text>
-        {action}
-      </div>
+      <Text
+        id={id}
+        variant="section"
+        className="mb-2.5 flex items-center gap-1 [&_svg]:size-[17px] [&_svg]:text-muted-foreground"
+      >
+        {title}
+      </Text>
       {sub && (
         <Text as="p" variant="caption" tone="muted" className="-mt-1.5 mb-1">
           {sub}
@@ -125,7 +119,7 @@ export function MyActivities({
 
 /**
  * 모집 목록 한 섹션(시안 틀 ①의 "지원할 수 있는 활동" · "모집 예정인 활동"): 서버가 정렬한 목록을 날짜 소제목으로 묶는다.
- * 불러오는 동안은 행 스켈레톤, 실패하면 다시 시도. 묶음은 늘 있고 비면 한 줄(empty, #192). action은 제목 줄 오른쪽 버튼이다.
+ * 불러오는 동안은 행 스켈레톤, 실패하면 다시 시도. 묶음은 늘 있고 비면 한 줄(empty, #192).
  * 목록이 길면 "활동 더 보기"로 다음 쪽을 이어 받는다
  */
 export function FeedSection({
@@ -134,7 +128,6 @@ export function FeedSection({
   sub,
   status,
   empty,
-  action,
   selectedId,
   onSelect,
 }: {
@@ -144,7 +137,6 @@ export function FeedSection({
   status: Exclude<FeedStatus, 'CLOSED'>;
   /** 비었을 때의 한 줄 */
   empty: string;
-  action?: ReactNode;
   selectedId?: string;
   onSelect: (row: Activity) => void;
 }) {
@@ -153,7 +145,7 @@ export function FeedSection({
   const activities = flattenActivities(list.data);
   if (list.isPending)
     return (
-      <Section id={id} title={title} sub={sub} action={action}>
+      <Section id={id} title={title} sub={sub}>
         <LoadingRegion loading>
           <RowList>
             <ActivityRowSkeleton />
@@ -165,7 +157,7 @@ export function FeedSection({
     );
   if (list.isError && !list.data)
     return (
-      <Section id={id} title={title} sub={sub} action={action}>
+      <Section id={id} title={title} sub={sub}>
         <LoadError
           message={`${title}을 불러오지 못했어요`}
           onRetry={() => void list.refetch()}
@@ -174,13 +166,13 @@ export function FeedSection({
     );
   if (activities.length === 0)
     return (
-      <Section id={id} title={title} action={action}>
+      <Section id={id} title={title}>
         <EmptyLine>{empty}</EmptyLine>
       </Section>
     );
   const today = dayOf(dayKeyAt(nowMin));
   return (
-    <Section id={id} title={title} sub={sub} action={action}>
+    <Section id={id} title={title} sub={sub}>
       {groupByDay(activities, status).map((group, index) => (
         // 쪽 사이 이동으로 같은 날짜가 떨어져 두 번 나올 수 있어 순서를 key에 더한다
         <Fragment key={`${group.day}-${index}`}>
