@@ -16,12 +16,14 @@ import { joinsInApp, type JoinMode } from '@/entities/activity';
 import { NativeSelect } from '@/shared/ui';
 import {
   PHASE_NAMES,
+  recruitText,
   sortedSchedules,
   whenText,
   type Phase,
 } from '../lib/schedule';
 import type { ActivityForm as Form } from '../model/activity-form';
 import { DateRow } from './DateRow';
+import { RecruitmentSheet } from './RecruitmentSheet';
 import { ScheduleSheet } from './ScheduleSheet';
 
 const JOIN_MODES: Record<JoinMode, string> = {
@@ -31,7 +33,7 @@ const JOIN_MODES: Record<JoinMode, string> = {
 };
 
 /**
- * 활동(회차) 만들기 폼(시안 ㉙-c · L②-e): 소속 줄 → 활동 이름 → 모집 · 활동 기간 → 장소 → 참여(참여 방식 · 정원 · 최소 인원, 바깥 링크면 신청 링크).
+ * 활동(회차) 만들기 폼(시안 ㉙-c · L②-e): 소속 줄 → 활동 이름 → 활동 기간 → 일정(선발 과정 맨 위가 모집 줄, #196) → 장소 → 참여(참여 방식 · 정원 · 최소 인원, 바깥 링크면 신청 링크).
  * 일정은 묶음(선발 과정 · 활동 일정)마다 날짜순 행과 추가 줄, 누르면 일정 시트(#123). 참여 폼 · 참여 조건 · 대화방(디스코드)은 서버에 없어 그리지 않는다. 열기 버튼은 화면 머리에 있고 form 속성(id)으로 제출한다
  */
 export function ActivityForm({
@@ -67,26 +69,6 @@ export function ActivityForm({
         </FieldGroup>
 
         <FieldSet className="min-w-0">
-          <FieldLegend>모집</FieldLegend>
-          <FieldGroup>
-            <DateRow
-              label="시작"
-              clearable
-              date={values.recruitFrom.date}
-              time={values.recruitFrom.time}
-              onChange={(date, time) => set('recruitFrom', { date, time })}
-            />
-            <DateRow
-              label="마감"
-              clearable
-              date={values.recruitTo.date}
-              time={values.recruitTo.time}
-              onChange={(date, time) => set('recruitTo', { date, time })}
-            />
-          </FieldGroup>
-        </FieldSet>
-
-        <FieldSet className="min-w-0">
           <FieldLegend>활동 기간</FieldLegend>
           <FieldGroup>
             <DateRow
@@ -109,6 +91,18 @@ export function ActivityForm({
           <div className="flex flex-col gap-3">
             {(Object.keys(PHASE_NAMES) as Phase[]).map((phase) => (
               <ItemGroup key={phase} aria-label={PHASE_NAMES[phase]}>
+                {/* 선발 과정 맨 위는 모집 줄(일정이 아니라 활동의 모집 기간, #196) */}
+                {phase === 'SELECTION' && (
+                  <ListRow
+                    title="모집"
+                    subtitle={
+                      recruitText(values.recruitFrom, values.recruitTo) ||
+                      '선택'
+                    }
+                    trailing={<Icon name="chevronRight" className="size-4" />}
+                    onClick={() => form.setRecruiting(true)}
+                  />
+                )}
                 {schedules
                   .filter((schedule) => schedule.phase === phase)
                   .map((schedule) => (
@@ -203,6 +197,13 @@ export function ActivityForm({
         )}
       </form>
       {/* 시트의 폼 제출이 React 트리를 따라 이 폼까지 올라오지 않게 폼 밖에 둔다 */}
+      <RecruitmentSheet
+        open={form.recruiting}
+        from={values.recruitFrom}
+        to={values.recruitTo}
+        onOpenChange={form.setRecruiting}
+        onSave={form.saveRecruitment}
+      />
       <ScheduleSheet
         editing={form.editing}
         onOpenChange={(open) => !open && form.closeSchedule()}
