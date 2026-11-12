@@ -24,6 +24,7 @@ jobs:
         with:
           # 운영(Vercel)과 같은 판을 쓴다. Vercel은 engines.node(>=26) 안에서 자기가 내는 가장 높은 major의 최신 판을 고른다(Vercel이 내는 판은 지금 26 · 24 · 22로 모두 LTS)
           # 범위를 그대로 주면 새 major가 나온 날 올라가 Vercel보다 몇 달 앞서므로 최신 LTS를 받고, check-latest로 그 major의 최신 판까지 맞춘다
+          # 판을 정하는 곳이 engines.node와 이 줄 둘이다. engines 바닥을 아직 LTS가 아닌 major로 올리면 여기서는 바닥보다 낮은 판을 받고 npm ci는 EBADENGINE 경고만 낸 채 통과하니, 바닥을 올릴 때 이 줄도 함께 본다
           node-version: lts/*
           check-latest: true
       - run: npm ci
