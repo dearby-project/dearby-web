@@ -75,7 +75,7 @@ export function ProgramCard({
         <div
           role="img"
           aria-label={`${program.title} 커버`}
-          className="absolute inset-0 bg-[#ddd] bg-cover bg-center dark:bg-[#1A1D1F]"
+          className="absolute inset-0 bg-accent bg-cover bg-center"
           style={{ backgroundImage: `url(${program.cover})` }}
         />
       ) : (
@@ -103,7 +103,7 @@ export function ProgramCard({
             <img
               src={program.logo}
               alt=""
-              className="size-4 rounded-[4px] bg-white dark:bg-[#2A2E31]"
+              className="size-4 rounded-[4px] bg-white dark:bg-background"
             />
           )}
           {program.organization}

@@ -43,7 +43,7 @@ export function QueueIntro({
         {programs.map((program, n) => (
           <span
             key={program.id}
-            className="absolute inset-x-0 bottom-0 grid h-[260px] place-items-center overflow-hidden rounded-[22px] bg-[#ddd] bg-cover bg-center shadow-[0_10px_30px_rgba(20,32,31,.16),0_0_0_.5px_rgba(0,0,0,.04)] motion-safe:animate-queue-rise dark:bg-[#1A1D1F] dark:shadow-control"
+            className="absolute inset-x-0 bottom-0 grid h-[260px] place-items-center overflow-hidden rounded-[22px] bg-accent bg-cover bg-center shadow-[0_10px_30px_rgba(20,32,31,.16),0_0_0_.5px_rgba(0,0,0,.04)] motion-safe:animate-queue-rise dark:shadow-control"
             style={cardStyle(program, n, programs.length)}
           >
             {!program.cover && program.logo && (
@@ -51,7 +51,7 @@ export function QueueIntro({
               <img
                 src={program.logo}
                 alt=""
-                className="size-16 rounded-lg bg-white object-contain p-2.5 dark:bg-[#2A2E31]"
+                className="size-16 rounded-lg bg-white object-contain p-2.5 dark:bg-background"
               />
             )}
           </span>

@@ -283,10 +283,10 @@ function RepositoryListSkeleton() {
   return (
     <div
       aria-hidden
-      className="flex flex-col gap-px overflow-hidden rounded-md"
+      className="flex flex-col divide-y divide-border overflow-hidden rounded-md border border-border"
     >
       {[0, 1, 2].map((i) => (
-        <div key={i} className="flex h-11 items-center gap-3 bg-muted px-4">
+        <div key={i} className="flex h-11 items-center gap-3 px-4">
           <Skeleton className="size-[22px] shrink-0 rounded-sm" />
           <TextSkeleton variant="body" className="w-40" />
         </div>
