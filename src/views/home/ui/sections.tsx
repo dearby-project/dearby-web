@@ -57,10 +57,10 @@ function Section({
   );
 }
 
-/** 빈 묶음의 한 줄(#192 사용자 결정: 묶음마다 작은 한 줄, 설명 줄 없음) */
+/** 빈 묶음의 한 줄(#192 사용자 결정: 묶음마다 작은 한 줄, 설명 줄 없음). 홀로 놓이는 줄이라 가운데(#194) */
 function EmptyLine({ children }: { children: ReactNode }) {
   return (
-    <Text as="p" variant="body" tone="muted" className="py-3">
+    <Text as="p" variant="body" tone="muted" className="py-3 text-center">
       {children}
     </Text>
   );
@@ -88,7 +88,7 @@ export function MyActivities({
   return (
     <Section id="home-mine" title="내 활동">
       {onLogin ? (
-        <div className="py-2">
+        <div className="flex justify-center py-2">
           <Button type="button" variant="mint" size="sm" onClick={onLogin}>
             로그인하고 내 활동 보기
           </Button>
@@ -159,6 +159,7 @@ export function FeedSection({
     return (
       <Section id={id} title={title} sub={sub}>
         <LoadError
+          center
           message={`${title}을 불러오지 못했어요`}
           onRetry={() => void list.refetch()}
         />
@@ -191,7 +192,7 @@ export function FeedSection({
         </Fragment>
       ))}
       {list.hasNextPage && (
-        <>
+        <div className="flex flex-col items-center text-center">
           {list.isFetchNextPageError && (
             <Text as="p" variant="caption" tone="muted" role="alert">
               활동을 더 불러오지 못했어요
@@ -215,7 +216,7 @@ export function FeedSection({
                 ? '다시 불러오기'
                 : '활동 더 보기'}
           </Button>
-        </>
+        </div>
       )}
     </Section>
   );
