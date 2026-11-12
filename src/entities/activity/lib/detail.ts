@@ -145,7 +145,6 @@ function capacityText(
         (approved === undefined
           ? `${capacity}명`
           : `${approved} / ${capacity}명`),
-      capacity === null && approved !== undefined && `${approved}명 참여`,
       minParticipants !== null && `최소 ${minParticipants}명`,
     ]
       .filter(Boolean)
