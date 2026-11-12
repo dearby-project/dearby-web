@@ -8,6 +8,7 @@ import {
   initialValues,
   problemOf,
   type ActivityValues,
+  type MomentValue,
 } from '../lib/activity-body';
 import { blankSchedule, type Phase, type ScheduleValue } from '../lib/schedule';
 
@@ -39,6 +40,8 @@ export function useActivityForm({
   ) => setValues((current) => ({ ...current, [key]: value }));
   const problem = problemOf(values);
   // 일정 시트에서 고치는 일정. 새 일정은 아직 목록에 없다
+  // 모집 시트(선발 과정 맨 위 모집 줄, #196)
+  const [recruiting, setRecruiting] = useState(false);
   const [editing, setEditing] = useState<{
     value: ScheduleValue;
     isNew: boolean;
@@ -58,6 +61,16 @@ export function useActivityForm({
       ? errorMessage(create.error, '열지 못했어요. 다시 시도해 주세요')
       : null,
     submit,
+    recruiting,
+    setRecruiting,
+    saveRecruitment: (from: MomentValue, to: MomentValue) => {
+      setValues((current) => ({
+        ...current,
+        recruitFrom: from,
+        recruitTo: to,
+      }));
+      setRecruiting(false);
+    },
     editing,
     addSchedule: (phase: Phase) =>
       setEditing({ value: blankSchedule(phase), isNew: true }),

@@ -120,3 +120,32 @@ export function whenText(value: ScheduleValue) {
   const end = [endDay, value.endTime].filter(Boolean).join(' ');
   return end ? `${start} ~ ${end}` : start;
 }
+
+/** 날짜와 시각 한 칸: "11월 28일 (토) 23:59", 시각이 없으면 날짜만 */
+const momentText = ({ date, time }: { date: string; time: string }) =>
+  `${dayText(date)}${time ? ` ${time}` : ''}`;
+
+/** 선발 과정 맨 위 모집 줄(#196): "11월 14일 (토) ~ 11월 28일 (토) 23:59", 한쪽만 있으면 "… 시작" · "… 마감", 없으면 '' */
+export function recruitText(
+  from: { date: string; time: string },
+  to: { date: string; time: string },
+) {
+  if (from.date && to.date) return `${momentText(from)} ~ ${momentText(to)}`;
+  if (to.date) return `${momentText(to)} 마감`;
+  if (from.date) return `${momentText(from)} 시작`;
+  return '';
+}
+
+/** 모집 시트에서 막을 것(서버 규칙: 마감은 시작보다 앞설 수 없다. 시각이 없으면 시작은 00:00, 마감은 23:59로 본다). 없으면 null */
+export function recruitProblem(
+  from: { date: string; time: string },
+  to: { date: string; time: string },
+) {
+  if (
+    from.date &&
+    to.date &&
+    `${to.date} ${to.time || '23:59'}` < `${from.date} ${from.time || '00:00'}`
+  )
+    return '마감은 시작보다 앞설 수 없어요';
+  return null;
+}
