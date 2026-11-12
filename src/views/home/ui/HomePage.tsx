@@ -163,19 +163,11 @@ export function HomePage() {
         )
       }
       split
-      // 개설 입구(#192): 탭 막대 위 오른쪽에 떠 있는 "+ 활동 만들기". 넓은 화면도 탭 막대를 따라 홈 칸 아래에 온다.
-      // 떠 있는 동안 셸이 내용 아래 여백을 그만큼 늘려 목록 끝이 가리지 않는다
+      // 개설 입구(#192): 떠 있는 "+ 활동 만들기". 좁은 화면은 셸의 떠 있는 자리(탭 막대 위 오른쪽)에 두어 셸이 내용 아래 여백을 늘린다.
+      // 넓은 화면은 아래 본문의 고정 버튼(오른쪽 칸 오른쪽 아래)이다: 떠 있는 자리는 탭 막대를 따라 옮겨 가는 이동(translate) 안이라 fixed로 빠져나오지 못한다
       floating={
-        <div className="flex justify-end">
-          <Button
-            type="button"
-            size="lg"
-            icon="add"
-            className="h-14 rounded-full px-5 shadow-lg"
-            onClick={openActivity}
-          >
-            활동 만들기
-          </Button>
+        <div className="flex justify-end md:hidden">
+          <CreateButton onClick={openActivity} />
         </div>
       }
       // 상세 칸 바닥의 CTA를 가리지 않게 탭 막대는 상세의 반대편(누른 행이 있는 칸)으로 옮겨 간다. 닫기 시작하면 가운데로 돌아온다
@@ -236,8 +228,36 @@ export function HomePage() {
           </div>
         </Pane>
       </div>
+      {/* 넓은 화면의 활동 만들기. 상세 칸이 떠 있으면 그 바닥 CTA와 겹치지 않게 뺀다 */}
+      {!detailSide && (
+        <CreateButton
+          className="fixed bottom-[calc(var(--bar-bottom)+4px)] right-[calc((100vw-min(100vw,1456px))/2+24px)] z-30 max-md:hidden"
+          onClick={openActivity}
+        />
+      )}
       <MatchQueueModal />
     </AppShell>
+  );
+}
+
+/** 개설 입구 "+ 활동 만들기"(2026-11-12 사용자 결정, extended FAB: 아이콘 + 글자) */
+function CreateButton({
+  className,
+  onClick,
+}: {
+  className?: string;
+  onClick: () => void;
+}) {
+  return (
+    <Button
+      type="button"
+      size="lg"
+      icon="add"
+      className={`h-14 rounded-full px-5 shadow-lg ${className ?? ''}`}
+      onClick={onClick}
+    >
+      활동 만들기
+    </Button>
   );
 }
 
