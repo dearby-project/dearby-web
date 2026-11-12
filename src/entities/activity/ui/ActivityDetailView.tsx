@@ -112,6 +112,7 @@ export function ActivityDetailView({
   const nowMin = nowMinute(useNow(60_000));
   const d = detailOf(activity, nowMin, approved);
   const { groups, note } = scheduleGroupsOf(activity, nowMin);
+  const links = activity.schedules.filter((schedule) => schedule.onlineUrl);
   const eligibilityPending = groupsChanging(activity, 'eligibility');
   const feePending = groupsChanging(activity, 'fee');
   const benefitsPending = groupsChanging(activity, 'benefits');
@@ -145,7 +146,7 @@ export function ActivityDetailView({
         <DetailHeader.Badges />
       </DetailHeader>
       <ActivityDetail.Metas />
-      {(groups.length > 0 || note) && (
+      {(groups.length > 0 || note || links.length > 0) && (
         <div className="mt-7">
           <ScheduleCard groups={[]}>
             <ScheduleCard.Title />
@@ -159,6 +160,27 @@ export function ActivityDetailView({
               ))}
             </Timeline>
             <ScheduleCard.Note className="mt-1">{note}</ScheduleCard.Note>
+            {/* 온라인 링크(#118): 타임라인 줄은 글만 받아 카드 아래에 눌러 여는 줄로 둔다 */}
+            {links.length > 0 && (
+              <ul className="mt-2 flex flex-col gap-1.5">
+                {links.map((schedule) => (
+                  <li key={schedule.id}>
+                    <Text as="p" variant="caption">
+                      <a
+                        href={schedule.onlineUrl ?? undefined}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 font-semibold text-primary"
+                      >
+                        <Icon name="link" className="size-4" />
+                        {schedule.title} 온라인 링크
+                        <span className="sr-only">, 새 창</span>
+                      </a>
+                    </Text>
+                  </li>
+                ))}
+              </ul>
+            )}
           </ScheduleCard>
         </div>
       )}

@@ -21,8 +21,6 @@ export type ActivityValues = {
   name: string;
   recruitFrom: MomentValue;
   recruitTo: MomentValue;
-  periodFrom: string;
-  periodTo: string;
   place: string;
   joinMode: JoinMode;
   capacity: string;
@@ -46,8 +44,6 @@ export function initialValues(
     name: source ? nextName(source.name) : '',
     recruitFrom: EMPTY_MOMENT,
     recruitTo: EMPTY_MOMENT,
-    periodFrom: '',
-    periodTo: '',
     place: source?.place?.short ?? source?.place?.name ?? '',
     joinMode: copied ? source.joinMode : 'APPROVAL',
     capacity: copied ? String(source.capacity ?? '') : '',
@@ -68,9 +64,6 @@ export function nextName(name: string) {
 const momentOf = ({ date, time }: MomentValue): Moment | null =>
   date ? { date, time: time || null } : null;
 
-const dayOf = (date: string): Moment | null =>
-  date ? { date, time: null } : null;
-
 const countOf = (text: string) => (text.trim() ? Number(text) : null);
 
 /** 서버 본문. 정원 · 최소 인원은 앱 참여에만, 신청 링크는 바깥 링크로 신청할 때만 싣는다(EXTERNAL에 정원을 넣으면 400) */
@@ -87,7 +80,6 @@ export function bodyOf(
       from: momentOf(values.recruitFrom),
       to: momentOf(values.recruitTo),
     },
-    period: { from: dayOf(values.periodFrom), to: dayOf(values.periodTo) },
     place: place ? { name: place, short: place } : null,
     applyUrl: inApp ? null : withScheme(values.applyUrl.trim()) || null,
     schedules: schedulesBody(values.schedules),
