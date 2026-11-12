@@ -8,6 +8,7 @@ import {
   DateHeader,
   Icon,
   RowList,
+  Svg,
   Text,
   type Activity,
 } from '@dearby/design-system';
@@ -24,7 +25,13 @@ import {
   type FeedStatus,
 } from '@/entities/activity';
 import { useNow } from '@/shared/lib';
-import { LoadError, LoadingRegion } from '@/shared/ui';
+import {
+  CALENDAR_CLOCK_ICON,
+  CARDS_ICON,
+  INBOX_ICON,
+  LoadError,
+  LoadingRegion,
+} from '@/shared/ui';
 
 /** 홈 섹션(시안 .h2 · .sub2): 섹션 제목 22/700과 그 아래 보조 줄(정렬 기준). 시안의 제목 꺾쇠는 갈 곳(전체 화면)이 생길 때 둔다 */
 function Section({
@@ -57,14 +64,26 @@ function Section({
   );
 }
 
-/** 빈 묶음의 한 줄(#192 사용자 결정: 묶음마다 작은 한 줄, 설명 줄 없음). 홀로 놓이는 줄이라 가운데(#194) */
-function EmptyLine({ children }: { children: ReactNode }) {
+/**
+ * 빈 묶음(#192 · #194 사용자 결정): 작은 보조색 아이콘(위)과 그 아래 한 줄 또는 버튼, 가운데 정렬. 설명 줄은 없다.
+ * 아이콘 뜻은 앱과 같다: 내 활동 = 카드 묶음, 지원할 수 있는 활동 = 받은 편지함, 모집 예정인 활동 = 달력과 시계
+ */
+function EmptyState({ icon, children }: { icon: string; children: ReactNode }) {
   return (
-    <Text as="p" variant="body" tone="muted" className="py-3 text-center">
+    <div className="flex flex-col items-center gap-2 py-4 text-center">
+      <span className="text-muted-foreground [&_svg]:size-7">
+        <Svg src={icon} />
+      </span>
       {children}
-    </Text>
+    </div>
   );
 }
+
+const emptyText = (text: string) => (
+  <Text as="p" variant="body" tone="muted">
+    {text}
+  </Text>
+);
 
 /**
  * 내 활동(시안 틀 ①): 상태 순서(참여 중 → 대기 중 → 선발 중, 다섯 개까지), 같은 상태 안에서는 다음 일정이 가까운 순으로 이미 정렬한 행을 받는다.
@@ -88,11 +107,11 @@ export function MyActivities({
   return (
     <Section id="home-mine" title="내 활동">
       {onLogin ? (
-        <div className="flex justify-center py-2">
+        <EmptyState icon={CARDS_ICON}>
           <Button type="button" variant="mint" size="sm" onClick={onLogin}>
             로그인하고 내 활동 보기
           </Button>
-        </div>
+        </EmptyState>
       ) : loading ? (
         <RowList>
           <ActivityRowSkeleton />
@@ -100,7 +119,9 @@ export function MyActivities({
           <ActivityRowSkeleton />
         </RowList>
       ) : rows.length === 0 ? (
-        <EmptyLine>아직 참여 중인 활동이 없어요</EmptyLine>
+        <EmptyState icon={CARDS_ICON}>
+          {emptyText('아직 참여 중인 활동이 없어요')}
+        </EmptyState>
       ) : (
         <RowList>
           {rows.map((row) => (
@@ -168,7 +189,9 @@ export function FeedSection({
   if (activities.length === 0)
     return (
       <Section id={id} title={title}>
-        <EmptyLine>{empty}</EmptyLine>
+        <EmptyState icon={status === 'OPEN' ? INBOX_ICON : CALENDAR_CLOCK_ICON}>
+          {emptyText(empty)}
+        </EmptyState>
       </Section>
     );
   const today = dayOf(dayKeyAt(nowMin));
