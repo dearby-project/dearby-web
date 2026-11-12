@@ -89,8 +89,7 @@ function EmptyRows({
 
 /**
  * 내 활동(시안 틀 ①): 상태 순서(참여 중 → 대기 중 → 선발 중), 같은 상태 안에서는 다음 일정이 가까운 순으로 이미 정렬한 행을 받는다.
- * 내 활동은 서버가 아직 없어(#104) 홈이 그리지 않는다. 서버가 생기면 HomePage의 왼쪽 칸 대기열 카드 아래에 다시 붙인다
- * (이전 예시 판은 커밋 0219237의 sections.tsx와 entities/activity/lib/view.ts의 myRow, feed.ts의 sortMyActivities).
+ * 홈의 왼쪽 칸 대기열 카드 아래(entities/participation의 useMyActivities · myRow).
  * loading이면 로그인 상태를 되찾는 동안의 스켈레톤, 비어 있으면 틀 ②의 빈 상태
  */
 export function MyActivities({

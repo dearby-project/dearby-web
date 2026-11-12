@@ -5,12 +5,14 @@ import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { Wordmark, type Activity } from '@dearby/design-system';
 import {
+  nowMinute,
   prefetchActivity,
   QUEUE_PROGRAMS,
   selectActivity,
   useActivitySelection,
   type ActivitySelection,
 } from '@/entities/activity';
+import { myRow, useMyActivities } from '@/entities/participation';
 import { useSession } from '@/entities/session';
 import { openLogin } from '@/features/auth';
 import {
@@ -20,11 +22,16 @@ import {
   QUEUE_TOTAL,
   useMatchQueue,
 } from '@/features/match-queue';
-import { startNavigation, useMediaQuery, WIDE_QUERY } from '@/shared/lib';
+import {
+  startNavigation,
+  useMediaQuery,
+  useNow,
+  WIDE_QUERY,
+} from '@/shared/lib';
 import { AppShell } from '@/widgets/app-shell';
 import { DetailClose, DetailPane } from './DetailPane';
 import { QueueEntry } from './QueueEntry';
-import { FeedSection, SeeAll } from './sections';
+import { FeedSection, MyActivities, SeeAll } from './sections';
 
 // 대기열 카드의 커버 더미: 커버가 있는 프로그램 앞에서부터 세 장
 const QUEUE_COVERS = QUEUE_PROGRAMS.flatMap((p) =>
@@ -36,7 +43,7 @@ const OPEN_HREF = '/open';
 
 /**
  * 홈(#83, 흐름은 docs/flows/home.md). 좁은 화면은 시안 틀 ①의 한 열:
- * 맞춤 대기열 카드 → 내 활동(서버가 생기면, #104) → 지원할 수 있는 활동 → 모집 예정인 활동(없으면 숨김) → 발견에서 모두 보기.
+ * 맞춤 대기열 카드 → 내 활동(로그인했고 담은 활동이 있을 때, GET /v1/my-activities) → 지원할 수 있는 활동 → 모집 예정인 활동(없으면 숨김) → 발견에서 모두 보기.
  * 넓은 화면(md, 768 이상. 시안 ⑮ · ⑱과 같은 규칙)은 두 칸이다: 왼쪽 = 대기열 카드(+ 내 활동), 오른쪽 = 모집 목록 둘과 모두 보기.
  * 칸은 이등분 · 열 사이 48 · 구분선 없이 따로 스크롤한다. 같은 DOM을 CSS로만 나눠, 서버가 그린 것과 브라우저가 그린 것이 폭에 따라 달라지지 않는다.
  * 행을 누르면 넓은 화면은 반대쪽 칸에 상세(DetailPane), 좁은 화면은 상세 화면(/activities/{id})으로 간다.
@@ -53,6 +60,11 @@ export function HomePage() {
   const seen = useMatchQueue((state) => state.seen);
   const [closing, setClosing] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  // 내 활동(GET /v1/my-activities, 서버가 상태 순으로 준다). 로그인했고 담은 활동이 있을 때만 묶음을 그린다
+  const mine = useMyActivities();
+  const nowMin = nowMinute(useNow(60_000));
+  const myRows =
+    status === 'signedIn' ? (mine.data ?? []).map((m) => myRow(m, nowMin)) : [];
 
   // 좁은 화면에 고른 활동이 남아 있으면(상세 화면에서 뒤로 온 것) 지운다. 넓은 화면은 그 행이 보이게만 한다
   useEffect(() => {
@@ -176,7 +188,13 @@ export function HomePage() {
               onLogin={() => openLogin()}
             />
           </div>
-          {/* 내 활동(MyActivities)은 서버가 생기면 여기에 붙인다(#104) */}
+          {myRows.length > 0 && (
+            <MyActivities
+              rows={myRows}
+              selectedId={selection?.from === 'mine' ? selection.id : undefined}
+              onSelect={(row) => select('mine', row)}
+            />
+          )}
         </Pane>
         <Pane detail={detail('right')}>
           <div className="mt-4 md:mt-0">

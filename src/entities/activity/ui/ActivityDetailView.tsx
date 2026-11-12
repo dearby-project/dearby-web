@@ -1,19 +1,24 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import Link from 'next/link';
 import {
   ActivityDetail,
+  Avatar,
   Card,
   CardTitle,
   DetailHeader,
   HostLine,
+  Icon,
+  ItemGroup,
+  ListRow,
   ScheduleCard,
   Svg,
   Text,
   Timeline,
 } from '@dearby/design-system';
-import { hostOf, KindText, ProgramLink } from '@/entities/program';
-import { useNow } from '@/shared/lib';
+import { hostOf, KindText, OpenedBadge, ProgramLink } from '@/entities/program';
+import { startNavigation, useNow } from '@/shared/lib';
 import { chooseText, groupsChanging } from '../lib/choices';
 import { detailOf, scheduleGroupsOf } from '../lib/detail';
 import { nowMinute } from '../lib/moment';
@@ -42,6 +47,44 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+/** 개설자 행(시안 ㉙-d): 사진(없으면 첫 글자) · 이름 · @핸들. 핸들이 있으면 그 사람의 공개 프로필로 간다 */
+function OpenerRow({
+  name,
+  handle,
+  imageUrl,
+  initial,
+}: {
+  name: string;
+  handle: string | null;
+  imageUrl: string | null;
+  initial: string;
+}) {
+  const media = (
+    <Avatar size="sm" src={imageUrl ?? undefined} fallback={initial} />
+  );
+  const subtitle = handle ? `@${handle}` : undefined;
+  if (!handle)
+    return (
+      <ItemGroup>
+        <ListRow media={media} title={name} />
+      </ItemGroup>
+    );
+  const href = `/users/${handle}`;
+  return (
+    <ItemGroup>
+      <ListRow
+        asChild
+        media={media}
+        title={name}
+        subtitle={subtitle}
+        trailing={<Icon name="chevronRight" className="size-4" />}
+      >
+        <Link href={href} onNavigate={() => startNavigation(href)} />
+      </ListRow>
+    </ItemGroup>
+  );
+}
+
 /** 구분 묶음이 바꾸는 칸이면 값 대신 어떤 묶음을 골라야 보이는지 안내하고, 아니면 값을 그린다(표시 규칙) */
 function Pending({ names }: { names: string[] }) {
   return (
@@ -58,15 +101,33 @@ function Pending({ names }: { names: string[] }) {
  * 서버가 준 것만 그린다: 소개 글은 서버에 아직 없다. 구분은 이름만 나열하고 고르지 않으며(#108),
  * 항목이 덮어쓰는 칸은 값 대신 "〈묶음〉을 선택하면 볼 수 있어요" 안내다(고르기 전의 표시 규칙).
  */
-export function ActivityDetailView({ activity }: { activity: ActivityRecord }) {
+export function ActivityDetailView({
+  activity,
+  approved,
+}: {
+  activity: ActivityRecord;
+  /** 승인된 참여자 수(개설자 보기에서만 안다) */
+  approved?: number;
+}) {
   const nowMin = nowMinute(useNow(60_000));
-  const d = detailOf(activity, nowMin);
+  const d = detailOf(activity, nowMin, approved);
   const { groups, note } = scheduleGroupsOf(activity, nowMin);
   const eligibilityPending = groupsChanging(activity, 'eligibility');
   const feePending = groupsChanging(activity, 'fee');
   const benefitsPending = groupsChanging(activity, 'benefits');
   const placePending = groupsChanging(activity, 'place');
-  const { place, officialUrl, trackGroups } = activity;
+  const { place, officialUrl, trackGroups, program } = activity;
+  // 사용자가 연 프로그램의 회차(시안 ㉙-d): 직접 개설 캡슐과 개설자 행
+  const opener = program.host?.type === 'USER' ? program.host : null;
+  // 소개 더하기(둘째 시안 L②-b): 프로그램에 넣은 것만, 빈 묶음은 그리지 않는다
+  const more = [
+    { title: '이런 분께 추천해요', lines: program.recommendedFor },
+    { title: '미리 알면 좋아요', lines: program.goodToKnow },
+    { title: '얻어 가는 것', lines: program.takeaways },
+  ].filter((group) => group.lines.length > 0);
+  const hasFee = Boolean(activity.fee) || feePending.length > 0;
+  const hasBenefits =
+    activity.benefits.length > 0 || benefitsPending.length > 0;
   const placeDetail =
     place && (place.name ?? place.address) ? place : undefined;
   return (
@@ -74,7 +135,10 @@ export function ActivityDetailView({ activity }: { activity: ActivityRecord }) {
       <ActivityDetail.Cover />
       <DetailHeader d={d}>
         <DetailHeader.Body>
-          <KindText kind={activity.program.kind} className="mb-1" />
+          <div className="mb-1 flex items-center gap-2">
+            <KindText kind={activity.program.kind} />
+            {opener && <OpenedBadge />}
+          </div>
           <ProgramLink program={activity.program} />
           <DetailHeader.Title />
         </DetailHeader.Body>
@@ -135,12 +199,38 @@ export function ActivityDetailView({ activity }: { activity: ActivityRecord }) {
           )}
         </Section>
       )}
-      {(activity.fee ||
-        feePending.length > 0 ||
-        activity.benefits.length > 0 ||
-        benefitsPending.length > 0) && (
+      {opener && (
+        <Section title="개설자">
+          <OpenerRow
+            name={opener.name}
+            handle={opener.handle}
+            imageUrl={opener.logoUrl}
+            initial={opener.initial}
+          />
+        </Section>
+      )}
+      {(program.description || more.length > 0 || hasFee || hasBenefits) && (
         <Section title="소개">
-          {(activity.fee || feePending.length > 0) && (
+          {program.description && (
+            <Text as="p" variant="body" className="py-1.5">
+              {program.description}
+            </Text>
+          )}
+          {more.map((group) => (
+            <div key={group.title} className="py-1.5">
+              <Text as="p" variant="caption" tone="muted">
+                {group.title}
+              </Text>
+              <ul>
+                {group.lines.map((line) => (
+                  <Text as="li" variant="body" key={line} className="py-0.5">
+                    {line}
+                  </Text>
+                ))}
+              </ul>
+            </div>
+          ))}
+          {hasFee && (
             <Row label="참여비">
               {feePending.length > 0 ? (
                 <Pending names={feePending} />
@@ -149,7 +239,7 @@ export function ActivityDetailView({ activity }: { activity: ActivityRecord }) {
               )}
             </Row>
           )}
-          {(activity.benefits.length > 0 || benefitsPending.length > 0) && (
+          {hasBenefits && (
             <Row label="혜택">
               {benefitsPending.length > 0 ? (
                 <Pending names={benefitsPending} />

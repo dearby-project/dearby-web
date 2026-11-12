@@ -13,18 +13,20 @@ import {
   useActivity,
   useActivitySelection,
 } from '@/entities/activity';
+import { JoinBar, useJoinFlow } from '@/features/join-activity';
+import { ActivityHostMenu, useActivityHost } from '@/features/open-activity';
 import {
   cameFromApp,
   startNavigation,
   useMediaQuery,
   WIDE_QUERY,
 } from '@/shared/lib';
-import { LoadError, LoadingRegion } from '@/shared/ui';
+import { LoadError, LoadingRegion, ShareButton } from '@/shared/ui';
 import { AppShell } from '@/widgets/app-shell';
 
 /**
  * 활동 상세(/activities/{id}, #83 · #103): 좁은 화면의 홈에서 행을 누르면 오는 화면이다. 서버의 활동(GET /v1/activities/{id})을
- * ActivityDetailView로 그린다. 받는 동안은 스켈레톤, 없는 활동(404)이면 안내, 실패하면 다시 시도다. "신청하러 가기"는 탭 막대 위에 떠 있다(셸의 floating).
+ * ActivityDetailView로 그린다. 받는 동안은 스켈레톤, 없는 활동(404)이면 안내, 실패하면 다시 시도다. "신청하러 가기"(앱 참여 활동은 참여 막대, features/join-activity)는 탭 막대 위에 떠 있다(셸의 floating). 머리 오른쪽은 공유, 개설자는 ⋯(공유 · 모집 닫기).
  * 홈에서 골라 온 활동을 보다가 화면을 넓히면(펼치면) 그 행이 골라진 홈의 두 칸으로 돌아간다(시안 "접는 기기" 연속성).
  * 주소로 바로 연 상세는 넓은 화면에서도 이 한 열 그대로다
  */
@@ -33,6 +35,8 @@ export function ActivityPage({ id }: { id: string }) {
   const wide = useMediaQuery(WIDE_QUERY);
   const fromHome = useActivitySelection((state) => state.selection?.id === id);
   const { data: activity, error, refetch } = useActivity(id);
+  const join = useJoinFlow(activity);
+  const host = useActivityHost(activity);
 
   // 되돌아가기는 한 번만 부른다(효과가 다시 돌아도 이력을 두 칸 넘지 않게)
   const returned = useRef(false);
@@ -55,13 +59,35 @@ export function ActivityPage({ id }: { id: string }) {
           router.push('/');
         },
       }}
+      // 머리 오른쪽: 개설자(activity.edit · participant.view)는 ⋯(공유 · 참여자 · 모집 닫기), 그 밖에는 공유
+      actions={
+        activity &&
+        (host.canEdit || host.canViewParticipants ? (
+          <ActivityHostMenu
+            title={activity.name}
+            host={host}
+            onParticipants={() => {
+              const href = `/open/activities/${activity.id}/participants`;
+              startNavigation(href);
+              router.push(href);
+            }}
+          />
+        ) : (
+          <ShareButton title={activity.name} />
+        ))
+      }
       floating={
-        activity && !joinsInApp(activity) && <ApplyButton activity={activity} />
+        activity &&
+        (!joinsInApp(activity) ? (
+          <ApplyButton activity={activity} />
+        ) : (
+          join.view.type !== 'none' && <JoinBar flow={join} />
+        ))
       }
     >
       <LoadingRegion loading={!activity && !error}>
         {activity ? (
-          <ActivityDetailView activity={activity} />
+          <ActivityDetailView activity={activity} approved={host.approved} />
         ) : isActivityMissing(error) ? (
           <Empty>
             <EmptyHeader>
