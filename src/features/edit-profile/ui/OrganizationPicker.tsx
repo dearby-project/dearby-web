@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import {
   Avatar,
   Button,
@@ -15,10 +16,15 @@ import { organizationLogoOf } from '@/entities/program';
 import { LoadError } from '@/shared/ui';
 import { ORGANIZATION_NAME_MAX } from '../model/use-organization-picker';
 
+/** "새로 더하기" 줄의 Command 값(조직 id와 겹치지 않는다) */
+const ADD = 'add-organization';
+
 /**
  * 조직 고르기(현직업 시트): 위 검색창, 아래 결과 목록(로고 · 이름 · 부제 상위 조직 사슬). 같은 이름의 학과를 가르려고 부제를 늘 붙인다.
  * 결과는 서버가 이름 순으로 주고 Command가 다시 거르지 않는다. 검색어가 비면 목록 없이 검색창만 보인다.
- * "새로 더하기"(목록에 없는 조직을 이름으로 더함)는 결과 맨 위 한 줄이고 보일 때만 그린다(조건은 model/use-organization-picker)
+ * "새로 더하기"(목록에 없는 조직을 이름으로 더함)는 결과 맨 위 한 줄이고 보일 때만 그린다(조건은 model/use-organization-picker).
+ * Enter가 고르는 줄(강조)은 첫 결과다: 맨 위에 새로 더하기가 있어도 처음부터 그 줄을 강조하면 Enter 한 번에 이름만 같은 새 조직이 생긴다.
+ * 결과가 없을 때만 새로 더하기가 강조된다
  */
 export function OrganizationPicker({
   query,
@@ -50,10 +56,17 @@ export function OrganizationPicker({
   onPick: (organization: OrganizationSearchItem) => void;
   onAdd: (name: string) => void;
 }) {
+  const [active, setActive] = useState('');
+  // 사용자가 화살표로 옮긴 줄이 지금 목록에 있으면 그대로, 아니면 첫 결과(없으면 새로 더하기)
+  const valid =
+    (canAdd && active === ADD) || items.some((item) => item.id === active);
+  const highlighted = valid ? active : (items[0]?.id ?? (canAdd ? ADD : ''));
   return (
     <Command
       shouldFilter={false}
       label="조직 검색"
+      value={highlighted}
+      onValueChange={setActive}
       className="max-h-[min(60dvh,28rem)]"
     >
       <CommandInput
@@ -68,7 +81,7 @@ export function OrganizationPicker({
       ) : (
         <CommandList>
           {canAdd && (
-            <CommandItem value="add-organization" onSelect={() => onAdd(name)}>
+            <CommandItem value={ADD} onSelect={() => onAdd(name)}>
               <Icon name="addCircle" />
               <span className="min-w-0 flex-1 truncate">
                 “{name}” 새로 더하기

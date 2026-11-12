@@ -66,7 +66,12 @@ export function JobGroup({ profile }: { profile: MyProfile }) {
               <ListRow
                 key={jobKey(job)}
                 media={<Icon name="group" className="size-[22px]" />}
-                title={line}
+                // 좁은 화면에서 한 줄로 자르면 뒤의 직무가 사라지므로 두 줄까지 보인다(ItemTitle은 한 줄 말줄임이라 안쪽에서 푼다)
+                title={
+                  <span className="line-clamp-2 whitespace-normal break-words">
+                    {line}
+                  </span>
+                }
                 trailing={
                   <Button
                     type="button"

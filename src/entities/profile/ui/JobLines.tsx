@@ -21,7 +21,7 @@ export function JobLines({
   return (
     <div className="flex flex-col gap-0.5">
       {lines.map((line, index) => (
-        <Text key={index} variant="body" lines={1} title={line}>
+        <Text key={index} variant="body" lines={2} title={line}>
           {line}
         </Text>
       ))}
