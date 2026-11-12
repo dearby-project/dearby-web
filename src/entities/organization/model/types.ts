@@ -21,3 +21,13 @@ export type OrganizationChildrenPage = {
   items: OrganizationSummary[];
   totalCount: number;
 };
+
+/** 이름 검색 결과의 조직(GET /v1/organizations?q=). ancestorNames는 최상위부터 바로 위 상위 조직까지의 이름이라 같은 이름의 학과를 가른다 */
+export type OrganizationSearchItem = OrganizationSummary & {
+  ancestorNames: string[];
+};
+
+export type OrganizationSearchPage = {
+  items: OrganizationSearchItem[];
+  totalCount: number;
+};

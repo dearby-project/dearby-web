@@ -37,6 +37,13 @@ export {
   subscribePendingEmail,
   type PendingEmail,
 } from './lib/email-pending';
+export {
+  currentJobLine,
+  employmentLabel,
+  EMPLOYMENT_STATUSES,
+  jobLines,
+  organizationPath,
+} from './lib/job-line';
 export { phoneDisplay, samePhone, toE164 } from './lib/phone';
 export { GITHUB_OAUTH } from './lib/github';
 export { isHandleFormat } from './lib/handle';
@@ -54,8 +61,13 @@ export {
   type SocialKindIn,
 } from './lib/link';
 export type {
+  CategoryRef,
   Contact,
   ContactType,
+  CurrentJob,
+  CurrentJobInput,
+  EmploymentStatus,
+  JobOrganization,
   MyProfile,
   ProfileLink,
   ProfilePatch,
@@ -66,5 +78,6 @@ export type {
 export { useFinishVerification } from './model/use-finish-verification';
 export { usePendingEmail } from './model/use-pending-email';
 export { HandleField } from './ui/HandleField';
+export { JobLines } from './ui/JobLines';
 export { ProfileSummary } from './ui/ProfileSummary';
 export { ProfileSummarySkeleton } from './ui/skeletons';

@@ -5,6 +5,7 @@ import { apiFetch } from '@/shared/api';
 import type {
   OrganizationChildrenPage,
   OrganizationProgramsPage,
+  OrganizationSearchPage,
 } from '../model/types';
 
 const PAGE_SIZE = 20;
@@ -40,6 +41,25 @@ export function useOrganizationChildren(id: string) {
       ),
     initialPageParam: 0,
     getNextPageParam: nextPage,
+    meta: PUBLIC,
+  });
+}
+
+/**
+ * 이름으로 조직 찾기(GET /v1/organizations?q=). q는 앞뒤 공백을 지운 뒤 비면 부르지 않는다. 확인된 조직만 온다.
+ * 같은 검색어는 캐시를 쓴다(공개 데이터)
+ */
+export function useOrganizationSearch(query: string) {
+  const q = query.trim();
+  return useInfiniteQuery({
+    queryKey: ['organizations', 'search', q],
+    queryFn: ({ pageParam }) =>
+      apiFetch<OrganizationSearchPage>(
+        `/v1/organizations?q=${encodeURIComponent(q)}&page=${pageParam}&size=${PAGE_SIZE}`,
+      ),
+    initialPageParam: 0,
+    getNextPageParam: nextPage,
+    enabled: q !== '',
     meta: PUBLIC,
   });
 }
