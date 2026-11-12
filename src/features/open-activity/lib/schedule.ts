@@ -30,7 +30,7 @@ export const blankSchedule = (phase: Phase): ScheduleValue => ({
   key: newKey(),
   phase,
   title: '',
-  allDay: true,
+  allDay: false,
   date: '',
   time: '',
   endDate: '',
