@@ -12,7 +12,7 @@ import {
   Thumbnail,
 } from '@dearby/design-system';
 import { startNavigation } from '@/shared/lib';
-import { thumbOf } from '../lib/look';
+import { hostLogoOf, thumbOf } from '../lib/look';
 import type { Program } from '../model/types';
 import { KindText } from './KindText';
 
@@ -53,7 +53,7 @@ export function ProgramListRow({
           <div className="flex items-center gap-2">
             {program.host ? (
               <HostLine
-                logo={program.host.logoUrl ?? undefined}
+                logo={hostLogoOf(program)}
                 initial={program.host.initial}
                 text={program.host.name}
                 className="flex-1"
