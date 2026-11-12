@@ -1,6 +1,13 @@
 export { AdaptiveSheetContent } from './adaptive-sheet';
 export { ChangeActions } from './change-actions';
-export { MORE_ICON, SPARKLE_ICON, svgIcon } from './icon-source';
+export {
+  CALENDAR_CLOCK_ICON,
+  CARDS_ICON,
+  INBOX_ICON,
+  MORE_ICON,
+  SPARKLE_ICON,
+  svgIcon,
+} from './icon-source';
 export { ConfirmDialog, NoticeDialog } from './confirm-dialog';
 export { LoadError } from './load-error';
 export { LoadingRegion } from './loading-region';
