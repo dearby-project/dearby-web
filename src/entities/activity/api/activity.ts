@@ -8,7 +8,7 @@ import {
   type QueryClient,
   type QueryKey,
 } from '@tanstack/react-query';
-import { authorizedFetch } from '@/entities/session';
+import { authorizedFetch, useSession } from '@/entities/session';
 import { ApiError, apiFetch } from '@/shared/api';
 import { isUuid } from '@/shared/lib';
 import type {
@@ -123,6 +123,39 @@ export function useCreateActivity() {
       }),
     onSuccess: (activity) => {
       queryClient.setQueryData(activityKey(activity.id), activity);
+      return queryClient.invalidateQueries({
+        queryKey: ['activities', 'program', activity.programId],
+      });
+    },
+  });
+}
+
+const activityPath = (id: string) =>
+  `/v1/activities/${encodeURIComponent(id)}` as const;
+
+/** 이 활동에서 내 권한(GET /v1/activities/{id}/my-permissions, docs/api/role.md "내 권한"). 로그인했을 때만 부른다 */
+export function useActivityPermissions(id: string) {
+  const userId = useSession((state) => state.user?.id ?? null);
+  return useQuery({
+    queryKey: ['activity', id, 'permissions', userId],
+    queryFn: () =>
+      authorizedFetch<{ permissions: string[]; founder: boolean }>(
+        `${activityPath(id)}/my-permissions`,
+      ),
+    enabled: userId !== null && isUuid(id),
+  });
+}
+
+/** 모집 닫기(PUT) · 다시 열기(DELETE) /v1/activities/{id}/closed(activity.edit). 응답 활동을 그대로 캐시에 넣는다 */
+export function useCloseActivity(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (close: boolean) =>
+      authorizedFetch<ActivityRecord>(`${activityPath(id)}/closed`, {
+        method: close ? 'PUT' : 'DELETE',
+      }),
+    onSuccess: (activity) => {
+      queryClient.setQueryData(activityKey(id), activity);
       return queryClient.invalidateQueries({
         queryKey: ['activities', 'program', activity.programId],
       });

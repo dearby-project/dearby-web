@@ -53,6 +53,28 @@
 - 일정 카드는 #123, 참여 폼 · 참여 조건 · 대화방(디스코드)은 서버에 없어 그리지 않는다.
 - 열면 그 회차의 상세로 바꿔 간다.
 
+## 회차 상세와 참여(#126)
+
+- 서버: [참가 기록 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/participation.md) "앱 참여 신청" · `GET /v1/my-activities/{id}`, [활동 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/activity.md) "닫기". 시안 ㉙-d · ㉙-e, 둘째 시안 L②-a · L②-b
+- 상세 본문(모든 활동 공통, 서버에 있는 값만): 사용자가 연 프로그램이면 종류 옆 "직접 개설" 캡슐과 개설자 카드(사진 · 이름 · @핸들 → 공개 프로필), 메타에 정원 줄("8명 · 최소 4명", 앱 참여만), 소개 카드에 프로그램 소개와 소개 더하기 세 묶음(빈 묶음은 없음).
+- 앱 참여 활동(`INSTANT` · `APPROVAL`)은 바깥 신청 버튼 대신 참여 막대다(좁은 화면은 탭 막대 위, 넓은 화면 홈은 상세 칸 바닥). 내 기록과 내 권한으로 정한다.
+
+| 내 기록 | 모집 | 막대 |
+| --- | --- | --- |
+| 개설자(`activity.edit`) | 무관 | 없음(머리 ⋯가 개설자 도구) |
+| 로그인 안 함 · 없음 | 모집 중 | 참여하기(바로 참여) · 참여 신청(개설자 승인). 로그인 안 했으면 로그인 시트, 프로필이 없으면 프로필 만들기, 아니면 확인 시트("개설자에게 이름 · 핸들 · 사진이 보여요") |
+| 없음 | 모집 예정 · 마감 | 누를 수 없는 "모집 예정" · "모집 마감" |
+| 대기(`PENDING`) | 무관 | "승인 대기 중"과 신청 취소 |
+| 승인(`APPROVED`) | 무관 | "참여 확정"과 참여 취소 |
+| 거절(`REJECTED`) | 모집 중이고 개설자 승인 | "참여하지 못했어요"와 다시 신청(서버가 다시 대기로) |
+| 거절 | 그 밖 | "참여하지 못했어요"만(바로 참여는 서버가 거절 우회를 막는다) |
+
+- 내 기록이 없으면 서버는 404 `MY_ACTIVITY_NOT_FOUND`이고 화면은 "담지 않음"으로 읽는다. 신청 응답이 내 기록이라 그대로 막대를 바꾼다.
+- 취소는 기록을 지우는 것이라 확인 대화상자(빨강 채움)로 한 번 묻는다.
+- 신청 실패: 409 `FULL` "정원이 찼어요", `RECRUITMENT_NOT_OPEN`은 그 사이 모집이 바뀐 것이라 활동을 다시 받는다, 그 밖은 서버 문장.
+- 개설자 보기: 머리 오른쪽 ⋯(공유 · 모집 닫기, 닫았으면 모집 다시 열기). 다시 열 수 있어 묻지 않고 토스트로 알린다. 그 밖의 사람은 머리 오른쪽이 공유다. 넓은 화면 홈의 상세 칸에는 머리가 없어 ⋯가 없다.
+- 시안에 있고 서버에 없어 그리지 않는 것: 정원 줄의 "n자리 남음"(승인된 수가 공개 응답에 없다), 머리 날짜 줄의 "약 n주", 참여 조건 카드(명함 맞교환 · 단계 통과), 확인 시트의 두 행(통과 단계 · 디스코드 이름), 디스코드 연결 · 들어가기(㉙-d3 · e2), 참여 폼 · 명함 고르기 · 성별(㉙-j · n · o), 봇 상태(㉙-d4), 개설자 행 아래 소개 두 줄. 시안 ㉙-d3은 참여 뒤 나가기를 ⋯에 두지만 디스코드 CTA가 없어 막대에 상태와 취소를 둔다.
+
 ## 알려진 한계
 
 - 숨긴 프로그램은 프로그램 화면(서버 컴포넌트, 토큰 없이 받음)이 404라 개설자도 웹에서 열지 못한다. 수정 · 활동 만들기는 토큰을 붙여 받아 열린다.
@@ -62,4 +84,5 @@
 - `views/open`(개설 시작), `views/program-form`(만들기 · 수정), `views/activity-form`(활동 만들기), `views/program`(개설자 보기 조립)
 - `features/open-program`: `model/program-form`(폼 · 커버 올리기 · 저장), `model/host-view`(권한 · 지우기), `lib/program-body`(값 ↔ 본문), `ui/ProgramForm` · `TagSheet` · `HostMenu`
 - `features/open-activity`: `model/activity-form` · `model/new-round`, `lib/activity-body`(값 ↔ 본문 · 다음 회차 이름 · 막는 까닭), `ui/ActivityForm` · `NewRoundSheet`
+- `features/join-activity`(참여 막대 · 확인 시트 · 취소, `model/join-flow`), `features/open-activity`의 `model/activity-host` · `ui/ActivityHostMenu`(모집 닫기), `entities/participation`(내 기록 · 신청 · 취소)
 - `entities/program/api/manage`(내 프로그램 · 내 권한 · 태그 · 저장 · 지우기), `entities/activity/api/activity`의 `useCreateActivity`, `entities/upload`(올릴 주소 받기 → PUT, 프로필 사진과 함께 쓴다)

@@ -126,12 +126,27 @@ export function scheduleGroupsOf(
   };
 }
 
-/** 디자인 시스템 ActivityDetail의 머리 · 메타에 넘기는 모양. 구분이 바꾸는 칸은 값 대신 안내를 쓴다 */
 /** 앱에서 참여하는 활동(INSTANT · APPROVAL)인지. 그런 활동은 바깥 신청 버튼이 없다(참여 흐름은 #126) */
 export function joinsInApp({ joinMode }: Pick<ActivityRecord, 'joinMode'>) {
   return joinMode === 'INSTANT' || joinMode === 'APPROVAL';
 }
 
+/**
+ * 정원 줄(둘째 시안 L②-a): "8명 · 최소 4명", 최소 인원만 있으면 "최소 4명". 앱 참여에만 있다.
+ * 시안의 "n자리 남음"은 승인된 수가 공개 응답에 없어 그리지 않는다
+ */
+function capacityText({ capacity, minParticipants }: ActivityRecord) {
+  return (
+    [
+      capacity !== null && `${capacity}명`,
+      minParticipants !== null && `최소 ${minParticipants}명`,
+    ]
+      .filter(Boolean)
+      .join(' · ') || undefined
+  );
+}
+
+/** 디자인 시스템 ActivityDetail의 머리 · 메타에 넘기는 모양. 구분이 바꾸는 칸은 값 대신 안내를 쓴다 */
 export function detailOf(
   activity: ActivityRecord,
   nowMin: number,
@@ -166,6 +181,15 @@ export function detailOf(
         : []),
       ...(placeValue
         ? [{ icon: 'place' as const, label: '장소', value: placeValue }]
+        : []),
+      ...(capacityText(activity)
+        ? [
+            {
+              icon: 'group' as const,
+              label: '정원',
+              value: capacityText(activity),
+            },
+          ]
         : []),
     ],
     schedule: [],
