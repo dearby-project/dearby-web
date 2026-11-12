@@ -1,14 +1,10 @@
 'use client';
 
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   ActivityRowSkeleton,
   Card,
   CardTitle,
-  Icon,
-  ItemGroup,
-  ListRow,
   RowList,
 } from '@dearby/design-system';
 import { dayKeyAt, nowMinute } from '@/entities/activity';
@@ -16,22 +12,26 @@ import { ProgramListRow, useMyPrograms } from '@/entities/program';
 import { cameFromApp, startNavigation, useNow } from '@/shared/lib';
 import { LoadError, LoadingRegion } from '@/shared/ui';
 import { AppShell } from '@/widgets/app-shell';
+import { EventArt, ProgramArt } from './OpenStartArt';
+import { OpenStartCard } from './OpenStartCard';
 
-/** 개설 시작의 두 목록(시안 ㉙-b). 보조 줄은 그 목록의 종류 예시다 */
+/** 개설 시작의 두 카드. 해커톤은 지금 프로그램 쪽 예시에 둔다 */
 const STARTS = [
   {
     href: '/open/program',
-    icon: 'books',
     title: '프로그램',
-    subtitle: '스터디 · 동아리 · 해커톤',
+    description: '몇 주에서 몇 달, 같은 사람들과 꾸준히 함께해요',
+    examples: '스터디 · 동아리 · 부트캠프 · 해커톤',
+    art: <ProgramArt />,
   },
   {
     href: '/open/program?mode=EVENT',
-    icon: 'calendar',
     title: '이벤트',
-    subtitle: '밋업 · 워크숍 · 강연',
+    description: '하루나 며칠, 정해진 날에 모여요',
+    examples: '컨퍼런스 · 밋업 · 워크숍 · 강연',
+    art: <EventArt />,
   },
-] as const;
+];
 
 /** 내가 운영하는 프로그램. 링크를 받은 사람만 보는 프로그램은 발견에 나오지 않아 다시 찾아갈 곳이 여기다. 없으면 묶음을 그리지 않는다 */
 function MyPrograms() {
@@ -86,20 +86,11 @@ export function OpenStartPage() {
       }}
     >
       <div className="flex flex-col gap-7 pt-2">
-        <ItemGroup>
-          {STARTS.map(({ href, icon, title, subtitle }) => (
-            <ListRow
-              key={href}
-              asChild
-              icon={icon}
-              title={title}
-              subtitle={subtitle}
-              trailing={<Icon name="chevronRight" className="size-4" />}
-            >
-              <Link href={href} onNavigate={() => startNavigation(href)} />
-            </ListRow>
+        <div className="mx-auto flex w-full max-w-md flex-col gap-4">
+          {STARTS.map((start) => (
+            <OpenStartCard key={start.href} {...start} />
           ))}
-        </ItemGroup>
+        </div>
         <MyPrograms />
       </div>
     </AppShell>
