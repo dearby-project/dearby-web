@@ -9,6 +9,7 @@ import { ProfileContentSkeleton } from '@/views/profile';
 import { ProgramPageSkeleton } from '@/views/program';
 import { ProgramFormSkeleton } from '@/views/program-form';
 import { ActivityFormSkeleton } from '@/views/activity-form';
+import { ParticipantsSkeleton } from '@/views/participants';
 import { AccountSettingsSkeleton, ProfileCardSkeleton } from '@/views/settings';
 import type { PendingScreen } from '@/widgets/app-shell';
 
@@ -55,6 +56,11 @@ const SCREENS: Record<string, PendingScreen> = {
   },
 };
 
+const PARTICIPANTS: PendingScreen = {
+  title: '참여자',
+  skeleton: <ParticipantsSkeleton />,
+};
+
 const ACTIVITY_NEW: PendingScreen = {
   title: '활동 만들기',
   skeleton: <ActivityFormSkeleton />,
@@ -91,16 +97,18 @@ const ORGANIZATION: PendingScreen = {
 
 export const pendingScreenOf = (href: string): PendingScreen | null =>
   SCREENS[href] ??
-  (/^\/open\/programs\/[^/]+\/activity/.test(href)
-    ? ACTIVITY_NEW
-    : href.startsWith('/open/programs/')
-      ? PROGRAM_EDIT
-      : href.startsWith('/projects/')
-        ? PROJECT
-        : href.startsWith('/activities/')
-          ? ACTIVITY
-          : href.startsWith('/programs/')
-            ? PROGRAM
-            : href.startsWith('/organizations/')
-              ? ORGANIZATION
-              : null);
+  (/^\/open\/activities\/[^/]+\/participants/.test(href)
+    ? PARTICIPANTS
+    : /^\/open\/programs\/[^/]+\/activity/.test(href)
+      ? ACTIVITY_NEW
+      : href.startsWith('/open/programs/')
+        ? PROGRAM_EDIT
+        : href.startsWith('/projects/')
+          ? PROJECT
+          : href.startsWith('/activities/')
+            ? ACTIVITY
+            : href.startsWith('/programs/')
+              ? PROGRAM
+              : href.startsWith('/organizations/')
+                ? ORGANIZATION
+                : null);

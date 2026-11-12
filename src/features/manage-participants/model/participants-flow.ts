@@ -1,0 +1,68 @@
+'use client';
+
+import { useState } from 'react';
+import {
+  useDecide,
+  useParticipants,
+  type ApprovalStatus,
+  type Participant,
+} from '@/entities/participation';
+import { ApiError, errorMessage } from '@/shared/api';
+
+/** 결정 실패 문장 */
+function decideMessage(error: unknown) {
+  if (error instanceof ApiError)
+    switch (error.code) {
+      case 'FULL':
+        return '정원이 찼어요';
+      case 'APPLICATION_NOT_FOUND':
+        return '신청을 찾지 못했어요. 취소했거나 탈퇴했어요';
+    }
+  return errorMessage(error, '바꾸지 못했어요. 다시 시도해 주세요');
+}
+
+/**
+ * 참여자 화면(시안 ㉙-k · ㉙-k2)의 흐름: 신청자를 승인 상태로 나눠 탭으로 보이고(거절은 있을 때만), 줄을 누르면 시트에서 승인 · 거절 · 내보내기.
+ * 결정하면 목록을 다시 받고 시트를 닫는다. 대기로 되돌리기는 서버에 없다
+ */
+export function useParticipantsFlow(activityId: string) {
+  const list = useParticipants(activityId);
+  const decide = useDecide(activityId);
+  const [tab, setTab] = useState<ApprovalStatus>('PENDING');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const items = list.data ?? [];
+  const count = (status: ApprovalStatus) =>
+    items.filter((participant) => participant.approvalStatus === status).length;
+  const selected = items.find(
+    (participant) => participant.userId === selectedId,
+  );
+  return {
+    loading: list.isPending,
+    failed: list.isError && !list.data,
+    forbidden: list.error instanceof ApiError && list.error.status === 403,
+    retry: () => void list.refetch(),
+    tab,
+    setTab,
+    counts: {
+      PENDING: count('PENDING'),
+      APPROVED: count('APPROVED'),
+      REJECTED: count('REJECTED'),
+    },
+    shown: items.filter((participant) => participant.approvalStatus === tab),
+    selected,
+    select: (participant: Participant | null) => {
+      decide.reset();
+      setSelectedId(participant?.userId ?? null);
+    },
+    deciding: decide.isPending,
+    decideError: decide.error ? decideMessage(decide.error) : undefined,
+    decide: (status: 'APPROVED' | 'REJECTED') =>
+      selected &&
+      decide.mutate(
+        { participantId: selected.userId, status },
+        { onSuccess: () => setSelectedId(null) },
+      ),
+  };
+}
+
+export type ParticipantsFlow = ReturnType<typeof useParticipantsFlow>;
