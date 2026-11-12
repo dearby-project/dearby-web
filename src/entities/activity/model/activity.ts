@@ -29,7 +29,12 @@ export type ScheduleRepeat = {
   interval: number;
   /** 비면 시작 날짜의 요일 */
   weekdays: ServerWeekday[] | null;
-  monthly: { day: number } | { nth: number; weekday: ServerWeekday } | null;
+  /** 응답은 세 칸이 모두 오고 쓰지 않는 칸이 null이다(날짜 방식이면 day, n째 주 요일이면 nth · weekday) */
+  monthly: {
+    day?: number | null;
+    nth?: number | null;
+    weekday?: ServerWeekday | null;
+  } | null;
   month: number | null;
   until: string | null;
   count: number | null;

@@ -22,7 +22,7 @@ const SERVER_WEEKDAY: Record<Weekday, ServerWeekday> = {
   sat: 'SATURDAY',
 };
 
-const weekdayOfServer = (weekday: ServerWeekday) =>
+const weekdayOfServer = (weekday: ServerWeekday): Weekday =>
   WEEKDAYS.find((w) => SERVER_WEEKDAY[w] === weekday) ?? 'sun';
 
 const day = (text: string) => dateOf(text) as Date;
@@ -60,12 +60,12 @@ export function repeatRuleOf(repeat: ScheduleRepeat): RepeatRule {
       weekdays: repeat.weekdays.map(weekdayOfServer),
     }),
     ...(monthly && {
-      monthly: ('day' in monthly
+      monthly: (monthly.day != null
         ? { by: 'day', day: monthly.day }
         : {
             by: 'weekday',
             nth: monthly.nth === -1 ? 'last' : monthly.nth,
-            weekday: weekdayOfServer(monthly.weekday),
+            weekday: weekdayOfServer(monthly.weekday ?? 'SUNDAY'),
           }) as RepeatMonthly,
     }),
     ...(repeat.month !== null && { month: repeat.month }),
