@@ -25,6 +25,12 @@ export const API_ORIGIN = (
 type ApiPath = `/v1/${string}` | `/api/${string}`;
 
 /**
+ * 응답 언어. 서버는 Accept-Language로 분류 이름(직무 · 직급)을 고르고 헤더가 없으면 영어를 먼저 준다(docs/api/job-category.md "이름의 언어").
+ * 화면이 한국어뿐이라 브라우저 언어(영어 브라우저)와 서버 컴포넌트(헤더 없음)에 맡기지 않고 늘 한국어로 묻는다
+ */
+export const ACCEPT_LANGUAGE = { 'Accept-Language': 'ko' } as const;
+
+/**
  * 브라우저에서 API를 부른다. /v1 요청은 next.config.ts의 rewrites가 API_ORIGIN으로 넘기니
  * 브라우저가 보기에는 같은 주소라 CORS가 없다. /api는 이 웹의 라우트 핸들러(로그인 쿠키를 다루는 BFF)다.
  * 서버 컴포넌트에서는 상대 주소를 쓸 수 없어 이 함수를 쓰지 않는다.
@@ -33,7 +39,10 @@ export async function apiFetch<T>(
   path: ApiPath,
   init?: RequestInit,
 ): Promise<T> {
-  const response = await fetch(path, init);
+  const headers = new Headers(init?.headers);
+  if (!headers.has('Accept-Language'))
+    headers.set('Accept-Language', ACCEPT_LANGUAGE['Accept-Language']);
+  const response = await fetch(path, { ...init, headers });
   if (!response.ok) {
     const body = (await response.json().catch(() => undefined)) as
       Record<string, unknown> | undefined;
