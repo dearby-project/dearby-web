@@ -75,6 +75,15 @@
 - 개설자 보기: 머리 오른쪽 ⋯(공유 · 모집 닫기, 닫았으면 모집 다시 열기). 다시 열 수 있어 묻지 않고 토스트로 알린다. 그 밖의 사람은 머리 오른쪽이 공유다. 넓은 화면 홈의 상세 칸에는 머리가 없어 ⋯가 없다.
 - 시안에 있고 서버에 없어 그리지 않는 것: 정원 줄의 "n자리 남음"(승인된 수가 공개 응답에 없다), 머리 날짜 줄의 "약 n주", 참여 조건 카드(명함 맞교환 · 단계 통과), 확인 시트의 두 행(통과 단계 · 디스코드 이름), 디스코드 연결 · 들어가기(㉙-d3 · e2), 참여 폼 · 명함 고르기 · 성별(㉙-j · n · o), 봇 상태(㉙-d4), 개설자 행 아래 소개 두 줄. 시안 ㉙-d3은 참여 뒤 나가기를 ⋯에 두지만 디스코드 CTA가 없어 막대에 상태와 취소를 둔다.
 
+## 참여자 관리(#127)
+
+- 주소 `/open/activities/{id}/participants`(로그인 필요). 회차 상세 머리 ⋯ › 참여자로 온다(앱 참여 활동에서 `participant.view`가 있을 때만 메뉴가 보인다). 시안 ㉙-k · ㉙-k2
+- 목록(`GET /v1/activities/{id}/participants`): 승인 대기 | 참여 중(| 거절, 있을 때만) 분할 전환에 개수, 행은 사진 · 이름 · @핸들. 비면 그 탭의 빈 글
+- 줄을 누르면 참여자 시트: 기본 프로필(핸들이 있으면 공개 프로필로) · 신청한 때, 결정 버튼(대기: 거절 | 승인, 참여 중: 내보내기, 거절: 승인). 결정은 `PUT …/participants/{userId}/approval`이고 대기로 되돌리기는 없다. 내보내기 · 거절도 다시 승인할 수 있어 묻지 않는다. 정원이 차 있으면 409 `FULL` "정원이 찼어요"
+- 개설자 보기의 정원 줄은 승인된 수를 넣어 "1 / 8명 · 최소 4명"(정원이 없으면 승인된 수를 보이지 않는다)
+- `participant.view`가 없으면 서버 403이고 "참여자를 볼 수 있는 사람만 열 수 있어요"
+- 서버에 없어 그리지 않는 것: 행의 조건 근거 한 줄, 시트의 인증 이력 · 폼 답변 · 디스코드 이름(㉙-k2), 거절 사유(㉙-k3), 최소 인원 미달 카드(L②-g, 서버 #144). #187
+
 ## 알려진 한계
 
 - 숨긴 프로그램은 프로그램 화면(서버 컴포넌트, 토큰 없이 받음)이 404라 개설자도 웹에서 열지 못한다. 수정 · 활동 만들기는 토큰을 붙여 받아 열린다.
@@ -85,4 +94,5 @@
 - `features/open-program`: `model/program-form`(폼 · 커버 올리기 · 저장), `model/host-view`(권한 · 지우기), `lib/program-body`(값 ↔ 본문), `ui/ProgramForm` · `TagSheet` · `HostMenu`
 - `features/open-activity`: `model/activity-form` · `model/new-round`, `lib/activity-body`(값 ↔ 본문 · 다음 회차 이름 · 막는 까닭), `ui/ActivityForm` · `NewRoundSheet`
 - `features/join-activity`(참여 막대 · 확인 시트 · 취소, `model/join-flow`), `features/open-activity`의 `model/activity-host` · `ui/ActivityHostMenu`(모집 닫기), `entities/participation`(내 기록 · 신청 · 취소)
+- `features/manage-participants`(참여자 목록 · 시트, `model/participants-flow`), `views/participants`, `entities/participation`의 `useParticipants` · `useDecide`
 - `entities/program/api/manage`(내 프로그램 · 내 권한 · 태그 · 저장 · 지우기), `entities/activity/api/activity`의 `useCreateActivity`, `entities/upload`(올릴 주소 받기 → PUT, 프로필 사진과 함께 쓴다)

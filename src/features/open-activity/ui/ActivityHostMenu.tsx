@@ -16,14 +16,16 @@ import type { ActivityHost } from '../model/activity-host';
 
 /**
  * 회차 상세 화면 머리의 ⋯(시안 ㉙-d, 개설자 보기). 화면 액션이 둘 이상이라 하나의 드롭다운에 모은다(README #52):
- * 공유 · 모집 닫기(닫았으면 다시 열기). 참여자 관리는 #127이 같은 메뉴에 붙인다
+ * 공유 · 참여자(participant.view, #127) · 모집 닫기(닫았으면 다시 열기)
  */
 export function ActivityHostMenu({
   title,
   host,
+  onParticipants,
 }: {
   title: string;
   host: ActivityHost;
+  onParticipants: () => void;
 }) {
   return (
     <DropdownMenu>
@@ -46,9 +48,17 @@ export function ActivityHostMenu({
         <DropdownMenuItem onSelect={() => shareCurrent(title)}>
           공유
         </DropdownMenuItem>
-        <DropdownMenuItem disabled={host.toggling} onSelect={host.toggleClosed}>
-          {host.closed ? '모집 다시 열기' : '모집 닫기'}
-        </DropdownMenuItem>
+        {host.canViewParticipants && (
+          <DropdownMenuItem onSelect={onParticipants}>참여자</DropdownMenuItem>
+        )}
+        {host.canEdit && (
+          <DropdownMenuItem
+            disabled={host.toggling}
+            onSelect={host.toggleClosed}
+          >
+            {host.closed ? '모집 다시 열기' : '모집 닫기'}
+          </DropdownMenuItem>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );
