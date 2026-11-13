@@ -10,12 +10,13 @@ export type CategoryNode = {
   children: CategoryNode[];
 };
 
-/** 목록의 한 줄. depth는 맨 위 단계가 0, path는 조상 이름(맨 위부터 바로 위까지) */
+/** 목록의 한 줄. depth는 맨 위 단계가 0, path는 조상 이름(맨 위부터 바로 위까지), parent는 아래 분류가 있는 묶음 이름(직군) */
 export type CategoryRow = {
   id: string;
   name: string;
   depth: number;
   path: string[];
+  parent: boolean;
 };
 
 type Entry = { row: CategoryRow; node: CategoryNode };
@@ -27,7 +28,16 @@ function entries(
   path: string[] = [],
 ): Entry[] {
   return nodes.flatMap((node) => [
-    { row: { id: node.id, name: node.name, depth, path }, node },
+    {
+      row: {
+        id: node.id,
+        name: node.name,
+        depth,
+        path,
+        parent: node.children.length > 0,
+      },
+      node,
+    },
     ...entries(node.children, depth + 1, [...path, node.name]),
   ]);
 }

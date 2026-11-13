@@ -14,39 +14,36 @@ const employmentLabel = (status: EmploymentStatus) =>
   EMPLOYMENT_STATUSES.find((item) => item.value === status)?.label ?? '';
 
 /**
- * 조직 사슬 글자: 상위 조직 › … › 조직. 글자 폭을 재지 않는 규칙이라 세 플랫폼이 같은 글자가 나온다:
- * 상위 조직이 3곳 이상이면 맨 위와 바로 위만 남기고 가운데를 …로 줄이고, 2곳 이하면 모두 보인다
+ * 머리 줄의 조직 글자: 조직 이름 하나. 학교 안 단위(종류가 학교이고 상위 조직이 있음: 단과대학 · 대학원 · 학과)는
+ * 같은 이름이 여러 학교에 있어 맨 위 상위(학교 본체) 이름을 띄어 앞에 붙인다(서울대학교 컴퓨터공학부)
  */
-function organizationPath({ organization }: CurrentJob) {
-  const above = organization.ancestors.map((ancestor) => ancestor.name);
-  const shown =
-    above.length >= 3 ? [above[0]!, '…', above[above.length - 1]!] : above;
-  return [...shown, organization.name].join(' › ');
+function organizationLabel({ organization }: CurrentJob) {
+  const school =
+    organization.kind === 'SCHOOL' ? organization.ancestors[0] : undefined;
+  return school ? `${school.name} ${organization.name}` : organization.name;
 }
 
 /**
- * 현직업 한 줄: `상위 › … › 바로 위 › 조직 · 직무 · 직급`. 직무가 없으면 `조직 · 직급`.
- * 직무도 직급도 없을 때는 지금 상태가 학생일 때만 `조직 · 학생`처럼 붙이고 그 밖은 조직만 보인다
+ * 현직업 하나의 머리 글자: `조직 · 직무 · 직급`(없는 것은 건너뛴다). 직무도 직급도 없을 때는 지금 상태가 학생일 때만 `조직 · 학생`처럼 붙인다
  */
-export function currentJobLine(
-  job: CurrentJob,
-  status: EmploymentStatus | null,
-) {
+function currentJobText(job: CurrentJob, status: EmploymentStatus | null) {
   const tail = [job.job?.name, job.rank?.name].filter(Boolean);
   if (tail.length === 0 && status === 'STUDENT')
     tail.push(employmentLabel(status));
-  return [organizationPath(job), ...tail].join(' · ');
+  return [organizationLabel(job), ...tail].join(' · ');
 }
 
 /**
- * 프로필에 그릴 현직업 줄들(고른 순서). 현직업이 없으면 지금 상태 이름 한 줄이고, 상태도 없으면 빈 목록이다
+ * 프로필 머리 · 프로필 수정 "직업" 줄의 한 줄 글자(시안): 첫 현직업 `조직 · 직무 · 직급`, 더 있으면 끝에 ` 외 N`.
+ * 현직업이 없으면 지금 상태 이름이고, 상태도 없으면 빈 글자다
  */
-export function jobLines(profile: {
+export function headJobLine(profile: {
   employmentStatus: EmploymentStatus | null;
   currentJobs: CurrentJob[];
 }) {
   const { employmentStatus, currentJobs } = profile;
-  if (currentJobs.length > 0)
-    return currentJobs.map((job) => currentJobLine(job, employmentStatus));
-  return employmentStatus ? [employmentLabel(employmentStatus)] : [];
+  const [first, ...others] = currentJobs;
+  if (!first) return employmentStatus ? employmentLabel(employmentStatus) : '';
+  const line = currentJobText(first, employmentStatus);
+  return others.length > 0 ? `${line} 외 ${others.length}` : line;
 }

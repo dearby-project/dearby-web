@@ -37,7 +37,7 @@ export {
   subscribePendingEmail,
   type PendingEmail,
 } from './lib/email-pending';
-export { currentJobLine, EMPLOYMENT_STATUSES, jobLines } from './lib/job-line';
+export { EMPLOYMENT_STATUSES, headJobLine } from './lib/job-line';
 export { phoneDisplay, samePhone, toE164 } from './lib/phone';
 export { GITHUB_OAUTH } from './lib/github';
 export { isHandleFormat } from './lib/handle';
@@ -70,6 +70,6 @@ export type {
 export { useFinishVerification } from './model/use-finish-verification';
 export { usePendingEmail } from './model/use-pending-email';
 export { HandleField } from './ui/HandleField';
-export { JobLines } from './ui/JobLines';
+export { JobLine } from './ui/JobLine';
 export { ProfileSummary } from './ui/ProfileSummary';
 export { ProfileSummarySkeleton } from './ui/skeletons';

@@ -1,6 +1,10 @@
 import type { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
-import { getPublicProfile, isHandleFormat, jobLines } from '@/entities/profile';
+import {
+  getPublicProfile,
+  headJobLine,
+  isHandleFormat,
+} from '@/entities/profile';
 import { UserProfilePage } from '@/views/user-profile';
 
 // 다른 사람 프로필(웹 주소 /users/{핸들}, API GET /v1/profiles/{핸들}). 서버에서 불러 메신저 링크 미리 보기용 제목·설명을 넣는다.
@@ -17,9 +21,9 @@ export async function generateMetadata({
   const profile = await getPublicProfile((await params).handle);
   if (!profile) return { title: '프로필을 찾을 수 없어요 · Dearby' };
   const title = `${profile.name} (@${profile.handle})`;
-  // 공개로 켠 직업·소개만 온다(직업은 첫 현직업 줄). 둘 다 없으면 설명 없이 제목만
+  // 공개로 켠 직업·소개만 온다(직업은 머리 한 줄). 둘 다 없으면 설명 없이 제목만
   const description =
-    [jobLines(profile)[0], profile.bio?.replace(/\s*\n\s*/g, ' ')]
+    [headJobLine(profile), profile.bio?.replace(/\s*\n\s*/g, ' ')]
       .filter(Boolean)
       .join(' · ') || undefined;
   return {
