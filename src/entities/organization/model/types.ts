@@ -21,3 +21,18 @@ export type OrganizationChildrenPage = {
   items: OrganizationSummary[];
   totalCount: number;
 };
+
+/**
+ * 이름 검색 결과의 조직(GET /v1/organizations?q=). ancestorNames는 최상위부터 바로 위 상위 조직까지의 이름이라 같은 이름의 학과를 가르고,
+ * region은 지역(없으면 null), isBusinessGroup은 공정위 기업집단이다(화면이 "그룹"을 붙인다)
+ */
+export type OrganizationSearchItem = OrganizationSummary & {
+  ancestorNames: string[];
+  region: string | null;
+  isBusinessGroup: boolean;
+};
+
+export type OrganizationSearchPage = {
+  items: OrganizationSearchItem[];
+  totalCount: number;
+};

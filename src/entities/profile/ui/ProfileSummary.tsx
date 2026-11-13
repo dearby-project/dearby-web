@@ -14,6 +14,7 @@ import { discordAppHref } from '../lib/contact';
 import { profileLinkGroups } from '../lib/link';
 import type { PublicProfile } from '../model/types';
 import { ContactList } from './ContactList';
+import { JobLine } from './JobLine';
 
 /**
  * PC에서 디스코드 아이콘을 누르면 앱 주소를 먼저 열고(Chrome은 "Discord을(를) 여시겠습니까?" 창), 웹 프로필을 여는 토스트를 띄운다(#66).
@@ -67,7 +68,7 @@ function LinkGroup({ label, items }: { label: string; items: SocialLink[] }) {
 }
 
 /**
- * 프로필 머리(시안 ㉗-a·㉗-i): 사진(없거나 불러오지 못하면 이름 첫 글자 원) 옆 이름·@핸들·직업, 아래 소개(3줄까지)·가입 시기·아이콘 줄 두 묶음·연락처(이메일·전화).
+ * 프로필 머리(시안 ㉗-a·㉗-i): 사진(없거나 불러오지 못하면 이름 첫 글자 원) 옆 이름·@핸들·직업 한 줄(ui/JobLine), 아래 소개(3줄까지)·가입 시기·아이콘 줄 두 묶음·연락처(이메일·전화).
  * 디자인 시스템 ProfileHeader의 이름·가입 부품을 쓰고, 사진(ProfileHeader.Avatar는 주소를 받지 않아 같은 크기의 Avatar)과
  * 3줄 자르기가 없는 소개, 주소가 없는 소셜 줄만 바꿔 그린다.
  * 아이콘 줄은 "연락처"(디스코드·LINE·WhatsApp)와 "SNS"(GitHub·LinkedIn·Instagram 등, 끝에 사용자가 넣은 링크) 두 묶음이고(#97, 분류와 순서는 lib/link.ts),
@@ -81,13 +82,12 @@ export function ProfileSummary({
   profile: PublicProfile;
   joinedAt?: string;
 }) {
-  const { name, handle, job, bio, socialLinks, links, contacts, imageUrl } =
-    profile;
+  const { name, handle, bio, socialLinks, links, contacts, imageUrl } = profile;
   const person = {
     initial: Array.from(name)[0] ?? '',
     name,
     handle,
-    job: job ?? '',
+    job: '',
     joined: joinedAt ? joinedMonth.format(new Date(joinedAt)) : '',
   };
   const groups = profileLinkGroups(socialLinks, contacts, links);
@@ -100,7 +100,16 @@ export function ProfileSummary({
           src={imageUrl ?? undefined}
           fallback={person.initial}
         />
-        <ProfileHeader.Name className="min-w-0 break-words" />
+        {/* 디자인 시스템 ProfileHeader.Name과 같은 이름 · 핸들 글자 계층이고, 직업 자리만 글 하나(Person.job)가 아니라 비면 그리지 않는 JobLine이다 */}
+        <div className="min-w-0 break-words">
+          <Text as="h2" variant="title">
+            {name}
+          </Text>
+          <Text as="small" variant="caption" tone="muted">
+            @{handle}
+          </Text>
+          <JobLine profile={profile} />
+        </div>
       </div>
       {bio && (
         <Text variant="body" lines={3} pre className="mt-3.5">

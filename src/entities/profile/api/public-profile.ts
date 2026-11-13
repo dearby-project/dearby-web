@@ -1,4 +1,4 @@
-import { API_ORIGIN } from '@/shared/api';
+import { ACCEPT_LANGUAGE, API_ORIGIN } from '@/shared/api';
 import { isHandleFormat } from '../lib/handle';
 import type { PublicProfile } from '../model/types';
 
@@ -14,7 +14,7 @@ export async function getPublicProfile(
   if (!isHandleFormat(normalized)) return null;
   const response = await fetch(
     `${API_ORIGIN}/v1/profiles/${encodeURIComponent(normalized)}`,
-    { cache: 'no-store' },
+    { cache: 'no-store', headers: ACCEPT_LANGUAGE },
   );
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`프로필 API ${response.status}`);
