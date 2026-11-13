@@ -6,7 +6,7 @@ export const EMPLOYMENT_STATUSES: { value: EmploymentStatus; label: string }[] =
     { value: 'EMPLOYED', label: '재직' },
     { value: 'STUDENT', label: '학생' },
     { value: 'FREELANCE', label: '프리랜서' },
-    // 무직의 화면 글자(구직 중 · 쉬는 중 …)는 서버 #139에서 사용자가 아직 정하지 않았다. 정해지면 이 한 곳만 고친다
+    // 무직의 글자는 "무직"이다. 구직 중 · 쉬는 중 구분은 지금 상태가 아니라 jobSeeking이 말한다(서버 #233)
     { value: 'UNEMPLOYED', label: '무직' },
   ];
 

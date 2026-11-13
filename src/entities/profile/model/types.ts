@@ -83,8 +83,8 @@ export type PublicProfile = {
   employmentStatus: EmploymentStatus | null;
   currentJobs: CurrentJob[];
   desiredJobs: CategoryRef[];
-  /** 구직 중. 지금 상태와 따로 켜는 불리언이고 재직 + 구직 중이 "이직 중"이다. 서버가 아직 이 칸이 없던 때의 응답은 칸이 없으니 false로 읽는다(=== true) */
-  jobSeeking: boolean;
+  /** 구직 중. 지금 상태와 따로 켜는 불리언이고 재직 + 구직 중이 "이직 중"이다. 서버가 이 칸을 주기 전 응답에는 없으니 false로 읽는다(=== true) */
+  jobSeeking?: boolean;
   socialLinks: SocialLink[];
   links: ProfileLink[];
   contacts: Contact[];
