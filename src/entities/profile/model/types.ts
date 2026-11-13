@@ -79,10 +79,12 @@ export type PublicProfile = {
   handle: string;
   name: string;
   bio: string | null;
-  /** 지금 상태 · 현직업 · 희망 직무는 jobPublic 하나로 함께 공개된다. 공개가 아니면 null과 빈 목록이 온다 */
+  /** 지금 상태 · 현직업 · 희망 직무 · 구직 중은 jobPublic 하나로 함께 공개된다. 공개가 아니면 null · 빈 목록 · false가 온다 */
   employmentStatus: EmploymentStatus | null;
   currentJobs: CurrentJob[];
   desiredJobs: CategoryRef[];
+  /** 구직 중. 지금 상태와 따로 켜는 불리언이고 재직 + 구직 중이 "이직 중"이다. 서버가 아직 이 칸이 없던 때의 응답은 칸이 없으니 false로 읽는다(=== true) */
+  jobSeeking: boolean;
   socialLinks: SocialLink[];
   links: ProfileLink[];
   contacts: Contact[];

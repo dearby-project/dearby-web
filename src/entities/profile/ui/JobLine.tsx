@@ -9,7 +9,10 @@ import type { PublicProfile } from '../model/types';
 export function JobLine({
   profile,
 }: {
-  profile: Pick<PublicProfile, 'employmentStatus' | 'currentJobs'>;
+  profile: Pick<
+    PublicProfile,
+    'employmentStatus' | 'currentJobs' | 'jobSeeking'
+  >;
 }) {
   const line = headJobLine(profile);
   return (

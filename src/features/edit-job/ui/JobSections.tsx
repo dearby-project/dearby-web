@@ -36,7 +36,7 @@ function CurrentJobTitle({ job }: { job: CurrentJob }) {
 }
 
 /**
- * 직업 화면 본문(시안 웹 "직업"): 지금 상태(값 줄 + 선택, 바로 저장) · 현직업(조직 줄 + 아래 `직무 · 직급`, 누르면 대화상자) · "현직업 추가" 줄(5개 전까지) ·
+ * 직업 화면 본문(시안 웹 "직업"): 지금 상태(값 줄 + 선택, 바로 저장) · 그 아래 "구직 중" 스위치(지금 상태와 따로 켠다, 바로 저장) · 현직업(조직 줄 + 아래 `직무 · 직급`, 누르면 대화상자) · "현직업 추가" 줄(5개 전까지) ·
  * 희망 직무(이름 + 아래 직군, 누르는 곳 없음) · "희망 직무 추가"(고른 것이 체크된 고르기 대화상자) · 직업이 하나라도 있으면 "공개" 스위치(셋을 jobPublic 하나로 함께 공개).
  * 무직이면 현직업 묶음을 숨긴다. 바꿀 때마다 바로 저장된다. 상태와 동작은 model/use-job-page.ts에 있다
  */
@@ -46,7 +46,10 @@ export function JobSections({ profile }: { profile: MyProfile }) {
   const unemployed = employmentStatus === 'UNEMPLOYED';
   const { dialog } = page;
   // 무직 확인 대화상자가 열려 있는 동안의 상태 오류는 그 대화상자가 보인다
-  const error = (!page.confirming && page.statusError) || page.publicError;
+  const error =
+    (!page.confirming && page.statusError) ||
+    page.seekingError ||
+    page.publicError;
   const dialogJob =
     dialog.kind === 'current'
       ? currentJobs.find((job) => jobKey(job) === dialog.key)
@@ -70,6 +73,17 @@ export function JobSections({ profile }: { profile: MyProfile }) {
                 </option>
               ))}
             </NativeSelect>
+          }
+        />
+        <ListRow
+          title="구직 중"
+          trailing={
+            <Switch
+              checked={page.seekingChecked}
+              onCheckedChange={page.setSeeking}
+              disabled={page.seekingPending}
+              aria-label="구직 중"
+            />
           }
         />
       </ItemGroup>
