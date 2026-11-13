@@ -28,6 +28,7 @@ const SCREENS: Record<string, PendingScreen> = {
     active: 'profile',
     skeleton: <EditProfileFormSkeleton />,
   },
+  '/profile/edit/job': { title: '직업', active: 'profile' },
   '/settings': {
     title: '설정',
     active: 'profile',

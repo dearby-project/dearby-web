@@ -4,11 +4,10 @@ import { errorMessage } from '@/shared/api';
 import { MAX_DESIRED_JOBS } from './jobs';
 
 /**
- * 희망 직무 시트(다중 고르기)의 상태와 동작. 연 때의 목록에서 고르거나 빼고 "적용하기"로 desiredJobIds를 통째로 보낸다(바로 저장).
- * 조상과 자손을 함께 골라도 막지 않는다: 서버가 저장할 때 자손만 남기고 응답의 정리된 목록을 그린다(docs/api/profile.md "희망 직무").
- * 선택한 항목의 이름은 고른 줄에서 받아 위 배지에 보인다
+ * 희망 직무 대화상자(다중 고르기, 최대 5)의 상태와 동작. 연 때의 목록에서 고르거나 빼고 "고르기"로 desiredJobIds를 통째로 보낸다(바로 저장).
+ * 조상과 자손을 함께 골라도 막지 않는다: 서버가 저장할 때 자손만 남기고 응답의 정리된 목록을 그린다(docs/api/profile.md "희망 직무")
  */
-export function useDesiredJobsSheet({
+export function useDesiredJobsDialog({
   profile,
   onDone,
 }: {
@@ -21,15 +20,12 @@ export function useDesiredJobsSheet({
   const [picked, setPicked] = useState(original);
   const save = useUpdateProfile();
 
-  const changed =
-    picked.length !== original.length ||
-    picked.some((job, index) => job.id !== original[index]?.id);
-  const full = picked.length >= MAX_DESIRED_JOBS;
-
   return {
     picked,
-    full,
-    changed,
+    full: picked.length >= MAX_DESIRED_JOBS,
+    changed:
+      picked.length !== original.length ||
+      picked.some((job, index) => job.id !== original[index]?.id),
     isPicked: (id: string) => picked.some((job) => job.id === id),
     toggle: (job: { id: string; name: string }) =>
       setPicked((current) =>
@@ -39,12 +35,6 @@ export function useDesiredJobsSheet({
             ? current
             : [...current, job],
       ),
-    remove: (id: string) =>
-      setPicked((current) => current.filter((job) => job.id !== id)),
-    revert: () => {
-      save.reset();
-      setPicked(original);
-    },
     submit: () =>
       save.mutate(
         { desiredJobIds: picked.map((job) => job.id) },

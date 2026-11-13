@@ -20,16 +20,17 @@ import { errorMessage } from '@/shared/api';
 import type { Entry } from '../model/patch';
 import { ContactGroup } from './ContactGroup';
 import { HandleSheet } from './HandleSheet';
-import { JobGroup } from './JobGroup';
+import { JobRow } from './JobRow';
 import { LinkGroup } from './LinkGroup';
 import { publicHead, Row } from './rows';
 import { SocialLinkGroup } from './SocialLinkGroup';
 
 /**
- * 프로필 수정(시안 ㉗-b 중 서버에 있는 항목): 핸들(누르면 바꾸기 시트) · 이름·소개 · 직업(지금 상태·현직업·희망 직무) · 연락처(이메일·전화·디스코드) · SNS · 링크.
+ * 프로필 수정(시안 ㉗-b 중 서버에 있는 항목): 핸들(누르면 바꾸기 시트) · 이름 · 직업(누르면 직업 화면, ui/JobRow) · 소개 · 연락처(이메일·전화·디스코드) · SNS · 링크.
  * 이름·핸들 밖의 항목은 공개를 켜고 끈다(새로 넣은 항목은 꺼진 채 시작한다). 그 위 사진은 화면이 따로 그린다(PhotoField).
  * 이 폼은 이름·소개(와 공개)만 맡고, 바꾸면 탭 막대 위로 올라오는 적용하기(form 속성으로 이 폼을 보낸다)가 그 칸만 보낸다.
- * 직업 · 연락처 · SNS(Instagram 포함, #97) · 링크 묶음은 공개 여부까지 시트로 바로 저장된다(#61 · #69). 옛 자유 글 직업(job)은 서버가 읽지 않아 보내지 않는다.
+ * 연락처 · SNS(Instagram 포함, #97) · 링크 묶음은 공개 여부까지 시트로 바로 저장된다(#61 · #69). 직업은 따로 화면(/profile/edit/job)에서 바로 저장하고,
+ * 옛 자유 글 직업(job)은 서버가 읽지 않아 보내지 않는다.
  */
 export function EditProfileForm({
   id,
@@ -123,6 +124,7 @@ export function EditProfileForm({
                 required
               />
             </Field>
+            <JobRow profile={profile} unsaved={unsaved} />
             <Row
               end={
                 <Switch
@@ -150,7 +152,6 @@ export function EditProfileForm({
       </form>
       {/* 연락처 · SNS · 링크는 시트로 바로 저장한다. 시트의 폼 제출이 React 트리를 따라 위 폼까지 올라오지 않게 폼 밖에 둔다 */}
       <div className="mt-6 flex flex-col gap-6">
-        <JobGroup profile={profile} />
         <ContactGroup profile={profile} unsaved={unsaved} />
         <SocialLinkGroup profile={profile} unsaved={unsaved} />
         <LinkGroup profile={profile} />

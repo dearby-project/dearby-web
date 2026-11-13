@@ -15,7 +15,7 @@ export const jobKey = (job: CurrentJob) =>
   `${job.organization.id}|${job.job?.id ?? ''}`;
 
 /**
- * 현직업 시트에서 고른 값. 조직은 목록에서 고른 것(id)이거나 목록에 없어 이름으로 새로 더하는 것(id null, path 빈 목록)이고,
+ * 현직업 대화상자에서 고른 값. 조직은 목록에서 고른 것(id)이거나 목록에 없어 이름으로 새로 더하는 것(id null, path 빈 목록)이고,
  * 추가에서 아직 안 골랐으면 null이다. path는 위쪽 조직 이름들(목록에서 막 고른 조직은 ancestorNames, 저장된 조직은 ancestors의 이름)이다
  */
 export type JobDraft = {
@@ -24,7 +24,7 @@ export type JobDraft = {
   rank: { id: string; name: string } | null;
 };
 
-/** 저장된 현직업 → 시트 값 */
+/** 저장된 현직업 → 대화상자 값 */
 export const draftOf = (job: CurrentJob): JobDraft => ({
   organization: {
     id: job.organization.id,
@@ -35,15 +35,13 @@ export const draftOf = (job: CurrentJob): JobDraft => ({
   rank: job.rank && { id: job.rank.id, name: job.rank.name },
 });
 
-const sameValues = (a: JobDraft, b: JobDraft) =>
-  a.organization?.id === b.organization?.id &&
-  a.organization?.name === b.organization?.name &&
-  a.job?.id === b.job?.id &&
-  a.rank?.id === b.rank?.id;
-
-/** 시트 값이 저장된 값과 다른지 */
+/** 대화상자 값이 저장된 값과 다른지(추가는 늘 다르다) */
 export const draftChanged = (saved: JobDraft | undefined, draft: JobDraft) =>
-  !saved || !sameValues(saved, draft);
+  !saved ||
+  saved.organization?.id !== draft.organization?.id ||
+  saved.organization?.name !== draft.organization?.name ||
+  saved.job?.id !== draft.job?.id ||
+  saved.rank?.id !== draft.rank?.id;
 
 const inputOfSaved = (job: CurrentJob): CurrentJobInput => ({
   organizationId: job.organization.id,
@@ -51,7 +49,7 @@ const inputOfSaved = (job: CurrentJob): CurrentJobInput => ({
   ...(job.rank && { rankId: job.rank.id }),
 });
 
-/** 시트 값 → 보낼 현직업. 조직을 아직 안 골랐으면 null */
+/** 대화상자 값 → 보낼 현직업. 조직을 아직 안 골랐으면 null. 새 조직 이름은 앞뒤 공백만 지운다(서버가 그 규칙으로 맞춘다) */
 const inputOfDraft = (draft: JobDraft | null): CurrentJobInput | null => {
   if (!draft?.organization) return null;
   const { organization, job, rank } = draft;

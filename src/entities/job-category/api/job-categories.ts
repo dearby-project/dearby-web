@@ -8,13 +8,12 @@ import type { JobCategory } from '../model/types';
 const HOUR = 60 * 60 * 1000;
 
 /** 직무 분류 나무(GET /v1/job-categories). 검색은 받은 나무 안에서 이름 · 별칭으로 한다(서버 검색 API 없음) */
-export function useJobCategories({ enabled = true } = {}) {
+export function useJobCategories() {
   return useQuery({
     queryKey: ['job-categories'],
     queryFn: async () =>
       (await apiFetch<{ items: JobCategory[] }>('/v1/job-categories')).items,
     staleTime: HOUR,
-    enabled,
     meta: { public: true },
   });
 }
