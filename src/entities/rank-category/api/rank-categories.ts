@@ -9,13 +9,12 @@ const HOUR = 60 * 60 * 1000;
 const PUBLIC = { public: true };
 
 /** 직급 분류 전체 나무(GET /v1/rank-categories). 검색은 받은 나무 안에서 이름 · 별칭으로 한다(서버 검색 API 없음) */
-export function useRankCategories({ enabled = true } = {}) {
+export function useRankCategories() {
   return useQuery({
     queryKey: ['rank-categories'],
     queryFn: async () =>
       (await apiFetch<{ items: RankCategory[] }>('/v1/rank-categories')).items,
     staleTime: HOUR,
-    enabled,
     meta: PUBLIC,
   });
 }

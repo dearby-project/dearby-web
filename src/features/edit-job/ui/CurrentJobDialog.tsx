@@ -121,7 +121,7 @@ function RankView({
   const picker = useRankPicker(organizationId);
   const [selected, setSelected] = useState(current);
   return (
-    <div className="flex flex-col gap-4 pt-2">
+    <PickView selected={!!selected} onPick={() => selected && onPick(selected)}>
       <RankPicker
         query={picker.query}
         onQueryChange={picker.setQuery}
@@ -132,16 +132,7 @@ function RankView({
         failed={picker.failed}
         onRetry={picker.retry}
       />
-      <Button
-        type="button"
-        size="lg"
-        block
-        disabled={!selected}
-        onClick={() => selected && onPick(selected)}
-      >
-        고르기
-      </Button>
-    </div>
+    </PickView>
   );
 }
 
