@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Button, Sheet, Text } from '@dearby/design-system';
 import { useJobCategories } from '@/entities/job-category';
 import type { CurrentJob } from '@/entities/profile';
@@ -17,6 +17,32 @@ import { CategoryPicker } from './CategoryPicker';
 import { FieldRow } from './FieldRow';
 import { OrganizationPicker } from './OrganizationPicker';
 
+/** 고르기 보기의 틀: 목록(children) 아래 "고르기" 버튼. 고른 값이 있어야 누를 수 있고 누르면 그 값으로 확정해 폼으로 돌아간다 */
+function PickView({
+  selected,
+  onPick,
+  children,
+}: {
+  selected: boolean;
+  onPick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-4 pt-2">
+      {children}
+      <Button
+        type="button"
+        size="lg"
+        block
+        disabled={!selected}
+        onClick={onPick}
+      >
+        고르기
+      </Button>
+    </div>
+  );
+}
+
 /** 조직 고르기 보기: 고르면 선택만 바뀌고 "고르기"로 확정해 폼으로 돌아간다. 검색 상태는 이 보기가 열려 있는 동안만 둔다 */
 function OrganizationView({
   current,
@@ -28,7 +54,7 @@ function OrganizationView({
   const picker = useOrganizationPicker();
   const [selected, setSelected] = useState(current);
   return (
-    <div className="flex flex-col gap-4 pt-2">
+    <PickView selected={!!selected} onPick={() => selected && onPick(selected)}>
       <OrganizationPicker
         query={picker.query}
         onQueryChange={picker.setQuery}
@@ -45,16 +71,7 @@ function OrganizationView({
         selected={selected}
         onSelect={setSelected}
       />
-      <Button
-        type="button"
-        size="lg"
-        block
-        disabled={!selected}
-        onClick={() => selected && onPick(selected)}
-      >
-        고르기
-      </Button>
-    </div>
+    </PickView>
   );
 }
 
@@ -70,7 +87,7 @@ function JobView({
   const picker = useCategoryPicker(categories.data);
   const [selected, setSelected] = useState(current);
   return (
-    <div className="flex flex-col gap-4 pt-2">
+    <PickView selected={!!selected} onPick={() => selected && onPick(selected)}>
       <CategoryPicker
         label="직무 검색"
         placeholder="직무 검색"
@@ -85,16 +102,7 @@ function JobView({
         onRetry={() => void categories.refetch()}
         emptyText="맞는 직무가 없어요"
       />
-      <Button
-        type="button"
-        size="lg"
-        block
-        disabled={!selected}
-        onClick={() => selected && onPick(selected)}
-      >
-        고르기
-      </Button>
-    </div>
+    </PickView>
   );
 }
 
