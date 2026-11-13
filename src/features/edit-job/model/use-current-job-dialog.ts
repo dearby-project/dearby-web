@@ -13,8 +13,8 @@ import {
   type JobDraft,
 } from './jobs';
 
-/** 현직업 대화상자가 보이는 것: 폼(조직 · 직무 줄), 조직 고르기, 직무 고르기 */
-export type JobView = 'form' | 'organization' | 'job';
+/** 현직업 대화상자가 보이는 것: 폼(조직 · 직무 · 직급 줄), 조직 고르기, 직무 고르기, 직급 고르기 */
+export type JobView = 'form' | 'organization' | 'job' | 'rank';
 
 const EMPTY: JobDraft = { organization: null, job: null, rank: null };
 
@@ -77,6 +77,7 @@ export function useCurrentJobDialog({
     back: toForm,
     changed,
     clearJob: () => setDraft({ ...draft, job: null }),
+    clearRank: () => setDraft({ ...draft, rank: null }),
     pickOrganization: (organization: NonNullable<JobDraft['organization']>) =>
       pick({
         organization,
@@ -85,6 +86,7 @@ export function useCurrentJobDialog({
           : null,
       }),
     pickJob: (job: JobDraft['job']) => pick({ job }),
+    pickRank: (rank: JobDraft['rank']) => pick({ rank }),
     revert: () => {
       save.reset();
       if (original) setDraft(original);
