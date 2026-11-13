@@ -13,9 +13,11 @@ import type { JobDraft } from '../model/jobs';
 import { useCategoryPicker } from '../model/use-category-picker';
 import { useCurrentJobDialog } from '../model/use-current-job-dialog';
 import { useOrganizationPicker } from '../model/use-organization-picker';
+import { useRankPicker } from '../model/use-rank-picker';
 import { CategoryPicker } from './CategoryPicker';
 import { FieldRow } from './FieldRow';
 import { OrganizationPicker } from './OrganizationPicker';
+import { RankPicker } from './RankPicker';
 
 /** 조직 고르기 보기: 고르면 선택만 바뀌고 "고르기"로 확정해 폼으로 돌아간다. 검색 상태는 이 보기가 열려 있는 동안만 둔다 */
 function OrganizationView({
@@ -98,8 +100,45 @@ function JobView({
   );
 }
 
+/** 직급 고르기 보기(하나만, "고르기"로 확정): 고른 조직에서 쓸 직급을 먼저, 그 아래 다른 직급을 보인다 */
+function RankView({
+  organizationId,
+  current,
+  onPick,
+}: {
+  organizationId: string | null;
+  current: JobDraft['rank'];
+  onPick: (rank: NonNullable<JobDraft['rank']>) => void;
+}) {
+  const picker = useRankPicker(organizationId);
+  const [selected, setSelected] = useState(current);
+  return (
+    <div className="flex flex-col gap-4 pt-2">
+      <RankPicker
+        query={picker.query}
+        onQueryChange={picker.setQuery}
+        sections={picker.sections}
+        selectedId={selected?.id}
+        onSelect={setSelected}
+        loading={picker.loading}
+        failed={picker.failed}
+        onRetry={picker.retry}
+      />
+      <Button
+        type="button"
+        size="lg"
+        block
+        disabled={!selected}
+        onClick={() => selected && onPick(selected)}
+      >
+        고르기
+      </Button>
+    </div>
+  );
+}
+
 /**
- * 현직업 대화상자(시안 웹 "현직업 수정", 추가도 같은 모양, 좁으면 바텀시트): 조직(필수) · 직무(선택) 줄(값 + 꺾쇠). 줄을 누르면 같은 대화상자 안에서
+ * 현직업 대화상자(시안 웹 "현직업 수정", 추가도 같은 모양, 좁으면 바텀시트): 조직(필수) · 직무 · 직급(선택) 줄(값 + 꺾쇠). 줄을 누르면 같은 대화상자 안에서
  * 고르기 보기(뒤로 + 제목 + 검색 + 목록 + "고르기")로 바뀌고 고르면 폼으로 돌아온다. 고치기는 아래 줄 왼쪽 휴지통(확인 대화상자로 한 번 묻는다)과
  * 바꾼 게 있을 때만 변경 되돌리기 · 적용하기, 추가는 조직이 있을 때 누를 수 있는 추가 하나. 저장은 바로 된다(현직업 배열만 보낸다).
  * 상태와 동작은 model/use-current-job-dialog.ts에 있고 이 화면은 그리기와 입력 전달만 한다
@@ -127,9 +166,11 @@ export function CurrentJobDialog({
             ? '조직'
             : view === 'job'
               ? '직무'
-              : dialog.editing
-                ? '현직업 수정'
-                : '현직업 추가'
+              : view === 'rank'
+                ? '직급'
+                : dialog.editing
+                  ? '현직업 수정'
+                  : '현직업 추가'
         }
         back={view === 'form' ? undefined : dialog.back}
       >
@@ -140,6 +181,12 @@ export function CurrentJobDialog({
           />
         ) : view === 'job' ? (
           <JobView current={draft.job} onPick={dialog.pickJob} />
+        ) : view === 'rank' ? (
+          <RankView
+            organizationId={organization?.id ?? null}
+            current={draft.rank}
+            onPick={dialog.pickRank}
+          />
         ) : (
           <form
             onSubmit={(event) => {
@@ -163,6 +210,13 @@ export function CurrentJobDialog({
                 value={draft.job?.name}
                 onOpen={() => dialog.open('job')}
                 onClear={dialog.clearJob}
+              />
+              <FieldRow
+                row="rank"
+                label="직급"
+                value={draft.rank?.name}
+                onOpen={() => dialog.open('rank')}
+                onClear={dialog.clearRank}
               />
             </div>
             {dialog.saveError && (
