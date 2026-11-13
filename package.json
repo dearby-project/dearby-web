@@ -34,6 +34,9 @@
     "tailwindcss": "4.3.5",
     "typescript": "^7"
   },
+  "overrides": {
+    "@grpc/grpc-js": "^1.14.5"
+  },
   "allowScripts": {
     "github:fixabley/dearby-design-system": true
   },
