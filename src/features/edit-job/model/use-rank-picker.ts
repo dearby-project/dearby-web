@@ -11,10 +11,11 @@ import {
   type CategoryRow,
 } from '../lib/category-tree';
 
-/** 직급 고르기 목록의 한 묶음. lead는 이 묶음 앞에 붙는 작은 제목("다른 직급") */
+/** 직급 고르기 목록의 한 묶음. own은 고른 조직에서 쓸 직급 묶음(제목이 출처), lead는 이 묶음 앞에 붙는 제목("다른 직급") */
 export type RankSection = {
   key: string;
   heading: string;
+  own?: boolean;
   lead?: string;
   rows: CategoryRow[];
 };
@@ -58,6 +59,7 @@ export function useRankPicker(organizationId: string | null) {
     if (root)
       list.push({
         key: `used-${root.id}`,
+        own: true,
         heading:
           source === 'DEFAULT'
             ? `${root.name} 직급`

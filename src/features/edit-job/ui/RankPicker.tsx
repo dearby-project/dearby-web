@@ -10,7 +10,8 @@ import { PickerSearch } from './PickerSearch';
 const INDENT = 16;
 
 /**
- * 직급 고르기 목록(시안 웹 직급 대화상자): 위 검색 칸, 아래 묶음마다 작은 제목 + 라디오 목록(맨 위가 쓸 직급 묶음, 그 아래 "다른 직급"의 갈래별 묶음).
+ * 직급 고르기 목록(시안 웹 직급 대화상자): 위 검색 칸, 아래 묶음마다 제목 + 라디오 목록(맨 위가 쓸 직급 묶음이고 제목이 출처, 그 아래 "다른 직급" 제목과 갈래별 묶음).
+ * 출처 제목과 "다른 직급"은 15px 600, 갈래 이름은 13px 옅은 글씨다.
  * 고르면 선택만 바뀌고 확정은 쓰는 쪽 "고르기" 버튼이 한다. 묶음 구성은 model/use-rank-picker.ts에 있다
  */
 export function RankPicker({
@@ -62,7 +63,7 @@ export function RankPicker({
                 .find((item) => item.id === id);
               if (row) onSelect({ id: row.id, name: row.name });
             }}
-            className="gap-5"
+            className="gap-6"
           >
             {sections.map((section) => (
               <section key={section.key} className="flex flex-col gap-1.5">
@@ -71,9 +72,15 @@ export function RankPicker({
                     {section.lead}
                   </Text>
                 )}
-                <Text as="h4" variant="caption" tone="muted" className="px-4">
-                  {section.heading}
-                </Text>
+                {section.own ? (
+                  <Text as="h3" variant="innerTitle" className="px-4">
+                    {section.heading}
+                  </Text>
+                ) : (
+                  <Text as="h4" variant="caption" tone="muted" className="px-4">
+                    {section.heading}
+                  </Text>
+                )}
                 <div className={GROUPED}>
                   {section.rows.map((row) => (
                     <ChoiceRow
