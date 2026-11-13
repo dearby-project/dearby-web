@@ -98,11 +98,12 @@ export const withEmployment = (
     : {}),
 });
 
-/** 직업이 하나라도 있는지. 모두 비면 서버가 공개 여부를 늘 false로 둔다 */
+/** 직업이 하나라도 있는지(구직 중도 한 칸이다). 모두 비면 서버가 공개 여부를 늘 false로 둔다 */
 export const hasJob = (profile: MyProfile) =>
   profile.employmentStatus !== null ||
   profile.currentJobs.length > 0 ||
-  profile.desiredJobs.length > 0;
+  profile.desiredJobs.length > 0 ||
+  profile.jobSeeking === true;
 
 /** 현직업은 5개까지(서버 규칙) */
 export const MAX_CURRENT_JOBS = 5;

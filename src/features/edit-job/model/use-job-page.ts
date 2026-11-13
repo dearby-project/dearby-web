@@ -14,7 +14,7 @@ export type JobDialog =
 
 /**
  * 직업 화면의 상태와 동작: 어느 대화상자가 열렸는지, 지금 상태 고르기(바로 저장, 무직으로 바꾸며 현직업이 지워지면 확인),
- * 공개 스위치(바로 저장). 값 줄은 저장된 값을 그리고 저장하는 동안만 고른 값을 보인다.
+ * 구직 중 스위치(지금 상태와 따로, 바로 저장), 공개 스위치(바로 저장). 값 줄은 저장된 값을 그리고 저장하는 동안만 고른 값을 보인다.
  * 공개는 직업이 모두 비면 서버가 늘 false로 두므로 줄을 숨긴다
  */
 export function useJobPage(profile: MyProfile) {
@@ -28,6 +28,7 @@ export function useJobPage(profile: MyProfile) {
   const [confirming, setConfirming] = useState(false);
   const status = useUpdateProfile();
   const visibility = useUpdateProfile();
+  const seeking = useUpdateProfile();
 
   const apply = (next: EmploymentStatus | null) => {
     setChoice(next ?? '');
@@ -67,6 +68,14 @@ export function useJobPage(profile: MyProfile) {
     confirming,
     setConfirming,
     confirmUnemployed: () => apply('UNEMPLOYED'),
+    seekingChecked: seeking.isPending
+      ? (seeking.variables as { jobSeeking: boolean }).jobSeeking
+      : profile.jobSeeking === true,
+    seekingPending: seeking.isPending,
+    seekingError: seeking.error
+      ? errorMessage(seeking.error, '저장하지 못했어요. 다시 시도해 주세요')
+      : undefined,
+    setSeeking: (checked: boolean) => seeking.mutate({ jobSeeking: checked }),
     showPublic: hasJob(profile),
     publicChecked: visibility.isPending
       ? (visibility.variables as { jobPublic: boolean }).jobPublic

@@ -34,16 +34,35 @@ function currentJobText(job: CurrentJob, status: EmploymentStatus | null) {
 }
 
 /**
- * 프로필 머리 · 프로필 수정 "직업" 줄의 한 줄 글자(시안): 첫 현직업 `조직 · 직무 · 직급`, 더 있으면 끝에 ` 외 N`.
- * 현직업이 없으면 지금 상태 이름이고, 상태도 없으면 빈 글자다
+ * 구직 중 글자(서버 docs/api/profile.md "직업 줄의 글자"): 재직 + 구직 중이면 "이직 중", 그 밖에 구직 중이면 "구직 중", 구직 중이 아니면 없음.
+ * jobSeeking이 true일 때만 켜진 것으로 읽는다(서버가 이 칸을 주기 전 응답은 칸이 없다)
+ */
+function seekingLabel(
+  status: EmploymentStatus | null,
+  jobSeeking: boolean | undefined,
+) {
+  if (jobSeeking !== true) return null;
+  return status === 'EMPLOYED' ? '이직 중' : '구직 중';
+}
+
+/**
+ * 프로필 머리 · 프로필 수정 "직업" 줄의 한 줄 글자(시안): 첫 현직업 `조직 · 직무 · 직급`, 더 있으면 끝에 ` 외 N`, 구직 중이면 끝에 ` · 이직 중`(또는 구직 중).
+ * 현직업이 없으면 구직 중 글자만이고, 구직 중도 꺼져 있으면 지금 상태 이름이며, 상태도 없으면 빈 글자다
  */
 export function headJobLine(profile: {
   employmentStatus: EmploymentStatus | null;
   currentJobs: CurrentJob[];
+  jobSeeking?: boolean;
 }) {
-  const { employmentStatus, currentJobs } = profile;
+  const { employmentStatus, currentJobs, jobSeeking } = profile;
+  const seeking = seekingLabel(employmentStatus, jobSeeking);
   const [first, ...others] = currentJobs;
-  if (!first) return employmentStatus ? employmentLabel(employmentStatus) : '';
+  if (!first)
+    return (
+      seeking ?? (employmentStatus ? employmentLabel(employmentStatus) : '')
+    );
   const line = currentJobText(first, employmentStatus);
-  return others.length > 0 ? `${line} 외 ${others.length}` : line;
+  return [others.length > 0 ? `${line} 외 ${others.length}` : line, seeking]
+    .filter(Boolean)
+    .join(' · ');
 }
