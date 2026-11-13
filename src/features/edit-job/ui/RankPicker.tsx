@@ -80,7 +80,9 @@ export function RankPicker({
                       key={row.id}
                       title={row.name}
                       subtitle={
-                        searching ? row.path.slice(1).join(' › ') : undefined
+                        searching
+                          ? row.path.join(' › ') || undefined
+                          : undefined
                       }
                       indent={searching ? 0 : row.depth * INDENT}
                       control={<RadioGroupItem value={row.id} />}
