@@ -195,8 +195,8 @@ export function MyQr({ name, handle }: { name: string; handle: string }) {
 
 /**
  * 방금 찍혀 내 명함이 건네졌다는 알림(계약 "QR 교환"): "○○님이 내 명함을 받았어요"와 거두기(모르는 사람이면 그 자리에서 거둔다).
- * 상대가 "나도 명함 주기"를 하면 "○○님이 명함을 줬어요"로 바뀌고 줄을 누르면 받은 명함으로 간다. 줬는지는 코드 상태의 receivedCardId로,
- * 아직이면 받은 명함 목록을 몇 초마다 다시 받아 그 사람의 명함이 생겼는지로 안다(알림이 떠 있는 동안만).
+ * 상대가 "나도 명함 주기"를 하면 "○○님이 명함을 줬어요"로 바뀌고 줄을 누르면 받은 명함으로 간다. 줬는지는 찍힌 순간에는 없던 그 사람의 명함이
+ * 받은 명함 목록에 생겼는지로 안다(알림이 떠 있는 동안 몇 초마다 다시 받는다). 찍힌 순간에 이미 있었으면(전에 받은 사이) "받았어요" 그대로다.
  * 찍은 사람이 그 사이 탈퇴했으면 이름 없이 알린다
  */
 function Exchanged({
@@ -209,16 +209,19 @@ function Exchanged({
   const revoke = useRevokeGivenCard();
   const [asking, setAsking] = useState(false);
   const { redeemedBy, givenCardId } = status;
-  const waiting = status.receivedCardId === null && redeemedBy !== null;
+  // 찍힌 순간에 이미 그 사람의 명함이 있었으면(전에 받은 사이) 이번에 준 것이 아니다: "받았어요"로 두고 받은 명함으로 가는 길만 함께 보인다.
+  // 찍힌 순간에는 없다가 그 뒤에 생겼을 때만 "줬어요"다
+  const hadBefore = status.receivedCardId !== null;
+  const waiting = !hadBefore && redeemedBy !== null;
   const received = useReceivedCards({
     enabled: waiting,
     refetchInterval: GIVEN_POLL_MS,
   });
-  const receivedCardId =
-    status.receivedCardId ??
-    received.data?.find((card) => card.profile.handle === redeemedBy?.handle)
-      ?.id ??
-    null;
+  const givenBackId = hadBefore
+    ? null
+    : (received.data?.find((card) => card.profile.handle === redeemedBy?.handle)
+        ?.id ?? null);
+  const receivedCardId = status.receivedCardId ?? givenBackId;
   const href = receivedCardId ? `/cards/received/${receivedCardId}` : null;
   const who = redeemedBy ? `${redeemedBy.name}님이` : '누군가';
   const row = {
@@ -230,7 +233,7 @@ function Exchanged({
         fallback={Array.from(redeemedBy.name)[0] ?? ''}
       />
     ),
-    title: href ? `${who} 명함을 줬어요` : `${who} 내 명함을 받았어요`,
+    title: givenBackId ? `${who} 명함을 줬어요` : `${who} 내 명함을 받았어요`,
     subtitle: redeemedBy
       ? `@${redeemedBy.handle}${href ? ' · 받은 명함 보기' : ''}`
       : undefined,
