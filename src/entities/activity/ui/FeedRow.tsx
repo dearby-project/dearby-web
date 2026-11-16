@@ -26,6 +26,7 @@ export type RowBundle = {
  * 모집 목록 행(시안 틀 ①의 "지원할 수 있는 활동" · "모집 예정인 활동"): 디자인 시스템 ActivityRow의 부품을 다시 조립해
  * 일정 · 장소 줄 아래에 구분 줄(캠퍼스 · 트랙)을 둔다. 구분 값은 줄이지 않고 그 줄 안에서 줄바꿈한다(시안 2026-11-04).
  * 왼쪽 열은 디자인 시스템 Media 대신 직접 놓는다: 그 부품은 디자인 시스템 목록에 없는 종류(해커톤 · 강연 · 기타)에서 멈춘다(KindText).
+ * 왼쪽 열은 디자인 시스템과 같은 stack이라 썸네일과 글 열이 세로 가운데로 맞는다(2026-11-17 사용자 결정).
  */
 export function FeedRow({
   row,
@@ -43,7 +44,7 @@ export function FeedRow({
 }) {
   const item = (
     <ActivityRow a={row} selected={selected} onSelect={onSelect}>
-      <ItemMedia className="w-16 flex-col gap-[5px]">
+      <ItemMedia variant="stack">
         <KindText kind={row.kind} />
         <Thumbnail thumb={row.thumb} />
       </ItemMedia>
