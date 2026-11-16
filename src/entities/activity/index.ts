@@ -16,6 +16,7 @@ export {
   useProgramActivities,
   useRelatingActivities,
   useSetRelated,
+  useUpdateTrackSettings,
 } from './api/activity';
 export { holidaysQuery, useActivityHolidays } from './api/holidays';
 export { NOW, QUEUE_PROGRAMS, QUEUE_SEEN } from './api/sample';
@@ -98,6 +99,7 @@ export type {
   ScheduleRepeat,
   ServerWeekday,
   TrackGroupSummary,
+  TrackSettingsBody,
 } from './model/activity';
 export type { Holiday, HolidayOverlap, Holidays } from './model/holidays';
 export type { QueueProgram } from './model/queue';

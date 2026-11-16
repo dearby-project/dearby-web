@@ -112,6 +112,15 @@ export type AnnouncePreview = AnnounceResult & {
   overCapacity: boolean;
   capacity: number | null;
   approvedAfter: number;
+  /** 정원을 둔 트랙 가운데 넘는 것이 있다. true면 발표가 409 TRACK_FULL이다(서버 #272, 옛 서버에는 없다) */
+  overTrackCapacity?: boolean;
+  /** 정원을 둔 트랙마다 발표 뒤 확정된 수(묶음 · 항목 순서). over는 이번에 그 트랙으로 확정되는 사람이 있고 정원을 넘는 것 */
+  tracks?: {
+    trackId: string;
+    capacity: number;
+    approvedAfter: number;
+    over: boolean;
+  }[];
 };
 
 /** 발표 결과(POST …/selection-announcements): 다음 단계로 · 확정 · 거절된 수 */
