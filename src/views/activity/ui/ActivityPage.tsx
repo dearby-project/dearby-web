@@ -29,6 +29,7 @@ import { JoinBar, useJoinFlow } from '@/features/join-activity';
 import {
   ActivityHostMenu,
   RelatedSheet,
+  TeamSettingsSheet,
   TrackSettingsSheet,
   useActivityHost,
 } from '@/features/open-activity';
@@ -95,6 +96,7 @@ export function ActivityPage({ id }: { id: string }) {
         activity &&
         (host.canEdit ||
         host.canViewParticipants ||
+        host.canManageTeams ||
         host.canManageAssignments ? (
           <ActivityHostMenu
             title={activity.name}
@@ -111,6 +113,11 @@ export function ActivityPage({ id }: { id: string }) {
             }}
             onSchedule={() => {
               const href = `/open/activities/${activity.id}/schedule`;
+              startNavigation(href);
+              router.push(href);
+            }}
+            onTeams={() => {
+              const href = `/open/activities/${activity.id}/teams`;
               startNavigation(href);
               router.push(href);
             }}
@@ -187,6 +194,9 @@ export function ActivityPage({ id }: { id: string }) {
       </LoadingRegion>
       {activity && host.canEdit && (
         <RelatedSheet activity={activity} host={host} />
+      )}
+      {activity && host.canSetTeams && (
+        <TeamSettingsSheet activity={activity} host={host} />
       )}
       {activity && host.canSetTracks && (
         <TrackSettingsSheet activity={activity} host={host} />

@@ -11,6 +11,7 @@ import { ProgramPageSkeleton } from '@/views/program';
 import { ProgramFormSkeleton } from '@/views/program-form';
 import { ActivityFormSkeleton } from '@/views/activity-form';
 import { ParticipantsSkeleton } from '@/views/participants';
+import { TeamsManagerSkeleton } from '@/features/manage-teams';
 import { QuestionsSkeleton } from '@/views/questions';
 import { NotificationsSkeleton } from '@/views/notifications';
 import { TimetableSkeleton, WeekTimetableSkeleton } from '@/features/timetable';
@@ -172,34 +173,41 @@ const ORGANIZATION: PendingScreen = {
   skeleton: <OrganizationPageSkeleton />,
 };
 
+const TEAMS: PendingScreen = {
+  title: '팀 나누기',
+  skeleton: <TeamsManagerSkeleton />,
+};
+
 export const pendingScreenOf = (href: string): PendingScreen | null =>
   SCREENS[href] ??
-  (/^\/open\/activities\/[^/]+\/participants/.test(href)
-    ? PARTICIPANTS
-    : /^\/open\/activities\/[^/]+\/assignments/.test(href)
-      ? ASSIGNMENTS
-      : /^\/open\/activities\/[^/]+\/schedule/.test(href)
-        ? SCHEDULE
-        : /^\/open\/activities\/[^/]+\/questions/.test(href)
-          ? QUESTIONS
-          : /^\/open\/programs\/[^/]+\/activity/.test(href)
-            ? ACTIVITY_NEW
-            : href.startsWith('/open/programs/')
-              ? PROGRAM_EDIT
-              : href.startsWith('/contacts/')
-                ? RECEIVED_CARD
-                : href.startsWith('/cards/')
-                  ? CARD
-                  : href.startsWith('/projects/')
-                    ? PROJECT
-                    : /^\/activities\/[^/]+\/people/.test(href)
-                      ? PEOPLE
-                      : /^\/activities\/[^/]+\/timetable/.test(href)
-                        ? TIMETABLE
-                        : href.startsWith('/activities/')
-                          ? ACTIVITY
-                          : href.startsWith('/programs/')
-                            ? PROGRAM
-                            : href.startsWith('/organizations/')
-                              ? ORGANIZATION
-                              : null);
+  (/^\/open\/activities\/[^/]+\/teams/.test(href)
+    ? TEAMS
+    : /^\/open\/activities\/[^/]+\/participants/.test(href)
+      ? PARTICIPANTS
+      : /^\/open\/activities\/[^/]+\/assignments/.test(href)
+        ? ASSIGNMENTS
+        : /^\/open\/activities\/[^/]+\/schedule/.test(href)
+          ? SCHEDULE
+          : /^\/open\/activities\/[^/]+\/questions/.test(href)
+            ? QUESTIONS
+            : /^\/open\/programs\/[^/]+\/activity/.test(href)
+              ? ACTIVITY_NEW
+              : href.startsWith('/open/programs/')
+                ? PROGRAM_EDIT
+                : href.startsWith('/contacts/')
+                  ? RECEIVED_CARD
+                  : href.startsWith('/cards/')
+                    ? CARD
+                    : href.startsWith('/projects/')
+                      ? PROJECT
+                      : /^\/activities\/[^/]+\/people/.test(href)
+                        ? PEOPLE
+                        : /^\/activities\/[^/]+\/timetable/.test(href)
+                          ? TIMETABLE
+                          : href.startsWith('/activities/')
+                            ? ACTIVITY
+                            : href.startsWith('/programs/')
+                              ? PROGRAM
+                              : href.startsWith('/organizations/')
+                                ? ORGANIZATION
+                                : null);

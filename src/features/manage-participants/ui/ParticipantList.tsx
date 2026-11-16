@@ -11,7 +11,9 @@ import {
   Segmented,
   Text,
 } from '@dearby/design-system';
+import { useState } from 'react';
 import type { ApprovalStatus, Participant } from '@/entities/participation';
+import type { Team } from '@/entities/team';
 import { groupTitle } from '../lib/selection';
 import type { ParticipantsFlow } from '../model/participants-flow';
 import type { SelectionFlow } from '../model/selection-flow';
@@ -64,10 +66,43 @@ const MARK_BADGE = {
   ),
 } as const;
 
+/** 목록의 덩어리: 개인 한 줄, 또는 같은 팀으로 지원한 사람들(처음 나온 자리에 한 덩어리로) */
+type Chunk =
+  | { kind: 'one'; participant: Participant }
+  | { kind: 'team'; teamId: string; people: Participant[] };
+
+function chunksOf(people: Participant[]): Chunk[] {
+  const chunks: Chunk[] = [];
+  const byTeam = new Map<string, Participant[]>();
+  for (const participant of people) {
+    const teamId = participant.teamId;
+    if (!teamId) {
+      chunks.push({ kind: 'one', participant });
+      continue;
+    }
+    const members = byTeam.get(teamId);
+    if (members) members.push(participant);
+    else {
+      const list = [participant];
+      byTeam.set(teamId, list);
+      chunks.push({ kind: 'team', teamId, people: list });
+    }
+  }
+  return chunks;
+}
+
+/** 팀 줄의 앞 원(팀 이름 첫 글자) */
+const teamAvatar = (name: string) => (
+  <Avatar size="sm" fallback={name.slice(0, 1)} className="rounded-[10px]" />
+);
+
 /**
  * 참여자 목록(시안 ㉙-k): 승인 대기 | 참여 중(| 거절, 있을 때만) 분할 전환과 기본 프로필 행. 행을 누르면 결정 시트.
  * 선발 결과를 쓰는 활동(selection)의 승인 대기는 지금 단계마다 묶음이다: 머리에 단계 이름 · 수와 "여러 명 표시" · "발표하기"(한꺼번에 발표),
  * 행 오른쪽에 발표 전 표시(통과 · 탈락). "여러 명 표시"를 누르면 그 묶음의 행이 체크 줄이 되고 아래 막대에서 한 번에 표시한다.
+ * 팀으로 지원한 사람들은 팀 한 줄로 묶이고(계약 02 "호스트의 지원자 목록에는 팀이 한 줄로 나오고, 펼치면 팀원이 보입니다"),
+ * 누르면 펼쳐 팀원 줄과(대기 중이고 표시 없이 정하는 활동이면) "팀 승인" · "팀 거절"이 나온다. 표시 · 발표를 쓰는 활동은 팀원 한 명에 표시하면
+ * 서버가 그 팀 모두에 같은 표시를 붙이고, 여러 명 표시에서 팀 줄의 체크는 팀원 모두를 고른다.
  * 시안 행의 조건 근거 한 줄(인증됨)은 서버에 없다
  */
 export function ParticipantList({
@@ -80,11 +115,125 @@ export function ParticipantList({
   trackNames: Map<string, string>;
 }) {
   const { counts } = flow;
+  const [open, setOpen] = useState<string[]>([]);
+  const toggleTeam = (teamId: string) =>
+    setOpen((current) =>
+      current.includes(teamId)
+        ? current.filter((id) => id !== teamId)
+        : [...current, teamId],
+    );
+  /** 팀 한 덩어리: 팀 줄과 펼친 팀원 줄 */
+  const teamRows = (
+    teamId: string,
+    people: Participant[],
+    picking?: string[],
+  ) => {
+    const team: Team | undefined = flow.teams.get(teamId);
+    const name = team?.name ?? '팀';
+    const leader = team?.members.find((member) => member.leader);
+    const subtitle = [
+      `팀 · ${people.length}명`,
+      leader && `팀장 ${leader.name ?? leader.handle ?? ''}`,
+      ...(people[0]?.trackIds ?? []).flatMap((id) => trackNames.get(id) ?? []),
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    const mark = people.find((person) => person.selection?.mark)?.selection
+      ?.mark;
+    if (picking) {
+      const ids = people.map((person) => person.userId);
+      const all = ids.every((id) => picking.includes(id));
+      return (
+        <ListRow
+          key={teamId}
+          media={teamAvatar(name)}
+          title={name}
+          subtitle={subtitle}
+          selected={all}
+          trailing={
+            <Checkbox
+              className="size-6"
+              aria-label={`${name} 팀 고르기`}
+              checked={all}
+              onCheckedChange={() =>
+                ids
+                  .filter((id) => picking.includes(id) === all)
+                  .forEach((id) => selection.togglePick(id))
+              }
+            />
+          }
+        />
+      );
+    }
+    const expanded = open.includes(teamId);
+    const pending = people.every(
+      (person) => person.approvalStatus === 'PENDING',
+    );
+    return [
+      <ListRow
+        key={teamId}
+        media={teamAvatar(name)}
+        title={name}
+        subtitle={subtitle}
+        trailing={
+          <span className="flex items-center gap-2">
+            {flow.tab === 'PENDING' && mark && MARK_BADGE[mark]}
+            <Icon
+              name="chevronDown"
+              className={`size-4 transition-transform ${expanded ? 'rotate-180' : ''}`}
+            />
+          </span>
+        }
+        onClick={() => toggleTeam(teamId)}
+      />,
+      ...(expanded
+        ? [
+            ...people.map((person) => row(person, undefined, true)),
+            pending &&
+              selection.canDecide &&
+              !(selection.available && selection.usesMarks) &&
+              team && (
+                <div
+                  key={`${teamId}-actions`}
+                  className="flex justify-end gap-2 px-4 py-2"
+                >
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={flow.decidingTeam}
+                    onClick={() => flow.openTeamReject(team)}
+                  >
+                    팀 거절
+                  </Button>
+                  <Button
+                    variant="mint"
+                    size="sm"
+                    disabled={flow.decidingTeam}
+                    onClick={() => flow.approveTeam(team)}
+                  >
+                    팀 승인
+                  </Button>
+                </div>
+              ),
+          ]
+        : []),
+    ];
+  };
+  const rows = (people: Participant[], picking?: string[]) =>
+    chunksOf(people).flatMap((chunk) =>
+      chunk.kind === 'one'
+        ? [row(chunk.participant, picking)]
+        : teamRows(chunk.teamId, chunk.people, picking),
+    );
   const tabs: ApprovalStatus[] =
     counts.REJECTED > 0 || flow.tab === 'REJECTED'
       ? ['PENDING', 'APPROVED', 'REJECTED']
       : ['PENDING', 'APPROVED'];
-  const row = (participant: Participant, picking?: string[]) =>
+  const row = (
+    participant: Participant,
+    picking?: string[],
+    inTeam?: boolean,
+  ) =>
     picking ? (
       // 고르는 동안은 줄 대신 체크박스를 누른다(이름은 체크박스의 읽기 이름)
       <ListRow
@@ -122,6 +271,7 @@ export function ParticipantList({
             <Icon name="chevronRight" className="size-4" />
           </span>
         }
+        className={inTeam ? 'pl-10' : undefined}
         onClick={() => {
           selection.resetMark();
           selection.resetCompletion();
@@ -204,9 +354,7 @@ export function ParticipantList({
                       </>
                     ))}
                 </div>
-                <ItemGroup>
-                  {group.people.map((participant) => row(participant, picking))}
-                </ItemGroup>
+                <ItemGroup>{rows(group.people, picking)}</ItemGroup>
               </section>
             );
           })
@@ -225,9 +373,7 @@ export function ParticipantList({
                 </Button>
               </div>
             )}
-          <ItemGroup>
-            {flow.shown.map((participant) => row(participant))}
-          </ItemGroup>
+          <ItemGroup>{rows(flow.shown)}</ItemGroup>
         </div>
       )}
     </div>
