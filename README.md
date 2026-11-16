@@ -71,7 +71,7 @@ src/
               open-program: 프로그램 만들기 · 수정 폼과 개설자 보기, open-activity: 활동(회차) 만들기 폼 · 일정 시트와 새 회차 열기 시트 · 회차 개설자 ⋯,
               join-activity: 앱 참여 막대와 확인 시트 · 지원서, manage-participants: 개설자 참여자 목록과 결정 시트,
               edit-questions: 호스트의 지원서 질문 편집, block-user: 다른 사람의 ⋯ 신고하기 · 차단하기,
-              manage-teams: 호스트의 팀 나누기)
+              manage-teams: 호스트의 팀 나누기, my-team: 활동 상세의 팀 카드와 참가자의 팀 화면)
   entities/   업무 개체(session: 로그인 상태와 refresh·로그인·로그아웃·토큰 붙인 API 호출,
               profile: 프로필 API·핸들 규칙·링크 주소·프로필 머리, project: 프로젝트 API·행·상세,
               program: 서버 프로그램 모양·썸네일·조직 줄·종류 라벨·프로그램 조회·조직 화면의 프로그램 행·활동 상세의 프로그램 줄 링크,
@@ -98,6 +98,7 @@ src/
 - 스크롤바(#91, 시안 `.scr`): 마우스를 쓰는 기기에서 모든 스크롤 영역(문서, 홈의 칸, 상세 칸, 시트 · 대화상자 안, 맞춤 대기열)의 스크롤바는 폭 3 · 트랙 투명 · 알약 모양이고 스크롤하는 동안만 보입니다. 멈추고 0.7초(시안 값) 뒤부터 0.3초에 걸쳐 흐려지며(나타날 때는 바로, 동작 줄이기면 바로 사라짐), 색은 글자색 32%라 다크에서는 밝습니다. `shared/lib`의 `watchScrollbars`(`app/providers.tsx`에서 한 번)가 스크롤 중인 요소에 `data-scrollbar`를 달고 모양은 `globals.css`가 그립니다. 스크롤바 자리 3은 늘 잡혀 있어 보이고 사라질 때 내용 폭이 변하지 않습니다. 트랙은 시안처럼 머리와 탭 막대 자리를 비웁니다(문서는 위 76 · 아래 탭 막대 자리, 홈의 칸은 아래만). Firefox는 `scrollbar-width: thin`이라 폭을 브라우저가 정하고 트랙 여백이 없습니다. 터치 기기는 그대로입니다. 새 스크롤 영역은 따로 할 일이 없습니다.
 - 홈(`/`, #83)의 배치 · 정렬 · 화면 전환 · 맞춤 대기열은 [홈 흐름](docs/flows/home.md)에 적습니다. 넓은 화면(768 이상, `shared/lib`의 `WIDE_QUERY`, Tailwind `md:`)의 홈은 두 칸이라 셸에 `split`을 넘깁니다: 셸 높이를 화면에 맞춰 칸마다 따로 스크롤하고, 폭 제한은 1456(칸마다 680)입니다. 모집 목록 둘과 활동 상세는 서버의 공개 활동 API(`GET /v1/activities`, `GET /v1/activities/{id}`, 토큰 없이 같은 출처 `/v1/*`)로 그립니다(#103, 자세히는 [홈 흐름](docs/flows/home.md) "데이터"). 내 활동은 서버가 아직 없어(#104) 홈이 그리지 않고, 맞춤 대기열만 예시 데이터(`entities/activity/api/sample.ts`)입니다.
 - 발견(`/discover`)의 묶음 · 한 줄의 단위 · 검색과 서버에 아직 없는 것은 [발견 흐름](docs/flows/discover.md)에, QR 탭(`/qr`) · 연락처 탭(`/contacts`) · 받은 명함(`/contacts/{id}`) · 내 명함(`/cards`, `/cards/{id}`) · QR을 찍어 들어온 교환(`/x#코드`)과 옛 주소(`/cards/mine` 등) 넘기기는 [명함 흐름](docs/flows/cards.md)에 적습니다. QR 그림은 의존성 없이 `shared/lib/qr.ts`가 만듭니다.
+- 팀(활동 상세의 "팀" 카드, `/activities/{id}/team`, 팀으로 지원하기)은 [팀 흐름](docs/flows/team.md)에, 호스트 쪽은 [직접 개설 흐름](docs/flows/hosting.md) "팀(호스트)"에 적습니다.
 - 챕터와 과제(활동 상세의 지금 할 일 · 커리큘럼 · 과제 시트, 호스트의 `/open/activities/{id}/assignments`)는 [챕터와 과제 흐름](docs/flows/assignments.md)에 적습니다.
 - 활동의 시간표(`/activities/{id}/timetable`) · 활동 상세의 시간표 요약 · 홈의 "오늘"과 "오늘 시간표" · 내 시간표(`/timetable`)는 [시간표 흐름](docs/flows/timetable.md)에 적습니다.
 - 활동 상세의 선발 과정 카드 · 일정 카드 · 트랙 고르기(서버의 타임라인 `GET /v1/activities/{id}/timeline`)는 [활동 상세 흐름](docs/flows/activity.md)에 적습니다. 타임라인이 없는 서버에서는 전의 일정 카드로 되돌아갑니다.

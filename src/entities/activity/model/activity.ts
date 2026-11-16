@@ -143,6 +143,8 @@ export type TrackGroup = TrackGroupBase & {
     overrides: TrackOverrides;
     /** 트랙 정원("지원할 때 고름" 구분의 항목만, 확정된 수로 센다). 없으면 null, 옛 응답에는 없다 */
     capacity?: number | null;
+    /** 정원이 찼는지(서버 #277). 옛 응답에는 없다 */
+    full?: boolean;
   }[];
 };
 

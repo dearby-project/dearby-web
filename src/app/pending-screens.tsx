@@ -19,6 +19,7 @@ import { AffiliationsSkeleton } from '@/features/affiliation';
 import { ManageAssignmentsSkeleton } from '@/features/manage-assignments';
 import { ScheduleHostSkeleton } from '@/features/manage-schedule';
 import { PeopleSkeleton } from '@/features/contact-share';
+import { TeamScreenSkeleton } from '@/features/my-team';
 import {
   AccountSettingsSkeleton,
   BlockedUsersSkeleton,
@@ -173,6 +174,12 @@ const ORGANIZATION: PendingScreen = {
   skeleton: <OrganizationPageSkeleton />,
 };
 
+const MY_TEAM: PendingScreen = {
+  title: '팀',
+  active: 'home',
+  skeleton: <TeamScreenSkeleton />,
+};
+
 const TEAMS: PendingScreen = {
   title: '팀 나누기',
   skeleton: <TeamsManagerSkeleton />,
@@ -202,12 +209,14 @@ export const pendingScreenOf = (href: string): PendingScreen | null =>
                       ? PROJECT
                       : /^\/activities\/[^/]+\/people/.test(href)
                         ? PEOPLE
-                        : /^\/activities\/[^/]+\/timetable/.test(href)
-                          ? TIMETABLE
-                          : href.startsWith('/activities/')
-                            ? ACTIVITY
-                            : href.startsWith('/programs/')
-                              ? PROGRAM
-                              : href.startsWith('/organizations/')
-                                ? ORGANIZATION
-                                : null);
+                        : /^\/activities\/[^/]+\/team/.test(href)
+                          ? MY_TEAM
+                          : /^\/activities\/[^/]+\/timetable/.test(href)
+                            ? TIMETABLE
+                            : href.startsWith('/activities/')
+                              ? ACTIVITY
+                              : href.startsWith('/programs/')
+                                ? PROGRAM
+                                : href.startsWith('/organizations/')
+                                  ? ORGANIZATION
+                                  : null);
