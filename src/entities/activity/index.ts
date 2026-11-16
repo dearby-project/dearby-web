@@ -17,6 +17,7 @@ export {
   useRelatingActivities,
   useSetRelated,
 } from './api/activity';
+export { holidaysQuery, useActivityHolidays } from './api/holidays';
 export { NOW, QUEUE_PROGRAMS, QUEUE_SEEN } from './api/sample';
 export { dayOf, ddayOf } from './lib/date';
 // 'yyyy-MM-dd' ↔ 달력 Date. moment.ts의 dateOf(날짜 글)와 이름이 겹쳐 바깥에는 calendarDateOf로 낸다
@@ -44,6 +45,14 @@ export {
 } from './lib/timeline';
 export { repeatBody, repeatRuleOf, startsOnRule } from './lib/repeat';
 export {
+  CHANGE_BADGE,
+  hasRepeat,
+  holidayChanges,
+  occurrenceChanges,
+  scheduleChanges,
+  type ScheduleChange,
+} from './lib/changes';
+export {
   bundlesOf,
   discoverRow,
   feedRow,
@@ -69,6 +78,8 @@ export type {
   JoinMode,
   Moment,
   MomentRange,
+  Occurrence,
+  OccurrenceChange,
   Place,
   RecruitmentStatus,
   RelatedActivity,
@@ -78,6 +89,7 @@ export type {
   ServerWeekday,
   TrackGroupSummary,
 } from './model/activity';
+export type { Holiday, HolidayOverlap, Holidays } from './model/holidays';
 export type { QueueProgram } from './model/queue';
 export type {
   ActivityTimeline,
@@ -96,3 +108,4 @@ export { ApplyButton } from './ui/ApplyButton';
 export { ActivityDetailSkeleton } from './ui/skeletons';
 export { DayHeader } from './ui/DayHeader';
 export { FeedRow, type RowBundle } from './ui/FeedRow';
+export { ScheduleChangeList } from './ui/ScheduleChangeList';

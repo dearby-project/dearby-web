@@ -16,6 +16,8 @@ import {
 } from '@/entities/timetable';
 import { startNavigation } from '@/shared/lib';
 import { LoadError, LoadingRegion } from '@/shared/ui';
+import { useScheduleMarks, type ScheduleMarks } from '../model/schedule-marks';
+import { CancelledCard, HolidayNotes, MarkBadges } from './ChangeNotes';
 import { timetableHref } from './TimetableSummary';
 
 /** 칸이 걸친 날들(yyyy-MM-dd). 날짜를 모르는 칸은 없다(서버가 날짜 있는 칸만 준다) */
@@ -49,13 +51,19 @@ export function WeekTimetable() {
   const [monday, setMonday] = useState(() => mondayOf(today));
   const sunday = addDays(monday, 6);
   const { data, isPending, isError, refetch } = useMyTimetable(monday, sunday);
+  const marks = useScheduleMarks(monday, sunday);
   const days = Array.from({ length: 7 }, (_, index) => addDays(monday, index));
   const byDay = days.map((day) => ({
     day,
     blocks: (data?.blocks ?? []).filter((block) =>
       daysOf(block, monday, sunday).includes(day),
     ),
+    // 취소한 회차는 칸으로 오지 않아 그날 아래에 따로 둔다
+    cancelled: marks.cancelled.filter((item) => item.date === day),
   }));
+  const shown = byDay.filter(
+    ({ blocks, cancelled }) => blocks.length > 0 || cancelled.length > 0,
+  );
   const thisWeek = monday === mondayOf(today);
   return (
     <div className="flex flex-col gap-4 pt-2">
@@ -101,46 +109,54 @@ export function WeekTimetable() {
           />
         ) : isPending ? (
           <WeekTimetableSkeleton />
-        ) : byDay.every(({ blocks }) => blocks.length === 0) ? (
-          <Text
-            as="p"
-            variant="body"
-            tone="muted"
-            className="py-10 text-center"
-          >
-            이번 주에는 일정이 없어요
-          </Text>
         ) : (
           <div className="flex flex-col gap-5">
-            {byDay
-              .filter(({ blocks }) => blocks.length > 0)
-              .map(({ day, blocks }) => (
-                <section
-                  key={day}
-                  aria-label={dateText(day)}
-                  className="flex flex-col gap-2.5"
-                >
-                  <Text as="h2" variant="rowTitle">
-                    {dateText(day)}
-                    {day === today && (
-                      <Badge
-                        variant="mint"
-                        size="sm"
-                        className="ml-1.5 align-[2px]"
-                      >
-                        오늘
-                      </Badge>
-                    )}
-                  </Text>
-                  {blocks.map((block) => (
-                    <BlockCard
-                      key={`${block.activityId}:${block.scheduleId ?? ''}:${block.from?.date ?? ''}`}
-                      block={block}
-                      day={day}
-                    />
-                  ))}
-                </section>
-              ))}
+            {/* 이번 주에 걸친 쉬는 날(반복 일정의 회차가 빠진다) */}
+            <HolidayNotes
+              items={marks.holidays}
+              className="flex flex-col gap-2"
+            />
+            {shown.length === 0 && (
+              <Text
+                as="p"
+                variant="body"
+                tone="muted"
+                className="py-10 text-center"
+              >
+                이번 주에는 일정이 없어요
+              </Text>
+            )}
+            {shown.map(({ day, blocks, cancelled }) => (
+              <section
+                key={day}
+                aria-label={dateText(day)}
+                className="flex flex-col gap-2.5"
+              >
+                <Text as="h2" variant="rowTitle">
+                  {dateText(day)}
+                  {day === today && (
+                    <Badge
+                      variant="mint"
+                      size="sm"
+                      className="ml-1.5 align-[2px]"
+                    >
+                      오늘
+                    </Badge>
+                  )}
+                </Text>
+                {blocks.map((block) => (
+                  <BlockCard
+                    key={`${block.activityId}:${block.scheduleId ?? ''}:${block.from?.date ?? ''}`}
+                    block={block}
+                    day={day}
+                    marks={marks}
+                  />
+                ))}
+                {cancelled.map((item) => (
+                  <CancelledCard key={item.key} item={item} />
+                ))}
+              </section>
+            ))}
           </div>
         )}
       </LoadingRegion>
@@ -148,8 +164,17 @@ export function WeekTimetable() {
   );
 }
 
-function BlockCard({ block, day }: { block: MineBlock; day: string }) {
+function BlockCard({
+  block,
+  day,
+  marks,
+}: {
+  block: MineBlock;
+  day: string;
+  marks: ScheduleMarks;
+}) {
   const href = timetableHref(block.activityId);
+  const mark = marks.markOf(block);
   const entries = block.entries.filter(
     (entry) =>
       (entry.startAt?.date ?? day) === day && entry.item?.kind !== 'BREAK',
@@ -175,11 +200,14 @@ function BlockCard({ block, day }: { block: MineBlock; day: string }) {
               .join(' · ')}
           </Text>
         </div>
-        {block.overlapping && (
-          <Badge variant="destructive" size="sm">
-            겹쳐요
-          </Badge>
-        )}
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          <MarkBadges {...mark} />
+          {block.overlapping && (
+            <Badge variant="destructive" size="sm">
+              겹쳐요
+            </Badge>
+          )}
+        </div>
       </div>
       {entries.length > 0 && (
         <ul className="mt-3 flex flex-col gap-1.5">

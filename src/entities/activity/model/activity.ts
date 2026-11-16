@@ -65,8 +65,37 @@ export type Schedule = {
   place: Place | null;
   onlineUrl: string | null;
   repeat: ScheduleRepeat | null;
-  /** 반복 일정의 가까운 회차(오늘부터 92일, 건너뛸 날 빠짐). 반복이 아니면 null */
-  occurrences: MomentRange[] | null;
+  /** 반복 일정의 가까운 회차(오늘부터 92일, 건너뛸 날 · 쉬는 날 · 취소한 회차 빠짐). 반복이 아니면 null */
+  occurrences: Occurrence[] | null;
+  /** 보강 표시(반복이 아닌 일정만, 서버 #262). 옛 서버에는 없다 */
+  makeup?: boolean;
+  /** "이 일정만" 고치거나 취소한 회차(반복 일정만, 날짜 순, 서버 #262). 옛 서버에는 없다 */
+  exceptions?: OccurrenceChange[];
+};
+
+/**
+ * 펼친 회차 하나. "이 일정만" 고친 회차는 changed가 true이고 바꾼 시각은 from · to에 이미 들어 있으며,
+ * 바꾼 제목 · 장소 · 접속 링크가 실린다(바꾸지 않은 칸은 null이라 일정의 값을 쓴다)
+ */
+export type Occurrence = MomentRange & {
+  changed?: boolean;
+  title?: string | null;
+  place?: Place | null;
+  onlineUrl?: string | null;
+};
+
+/**
+ * 회차 하나의 예외(docs/api/activity.md "쉬는 날과 회차 예외"): date는 그 회차의 원래 시작 날짜다.
+ * 취소했으면 다른 칸은 null이고, 고쳤으면 바꾼 칸만 값이 있다(시각은 "HH:mm")
+ */
+export type OccurrenceChange = {
+  date: string;
+  cancelled: boolean;
+  title: string | null;
+  fromTime: string | null;
+  toTime: string | null;
+  place: Place | null;
+  onlineUrl: string | null;
 };
 
 /** 항목 일정: 기본 일정과 같은 칸에 대신하는 기본 일정이 더해진다 */
@@ -210,7 +239,7 @@ export type ActivityBody = {
   benefits?: string[];
   schedules: (Omit<
     Schedule,
-    'id' | 'statusOptions' | 'place' | 'occurrences'
+    'id' | 'statusOptions' | 'place' | 'occurrences' | 'makeup' | 'exceptions'
   > & {
     statusOptions: Omit<StatusOption, 'id'>[];
     place: Partial<Place> | null;

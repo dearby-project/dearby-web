@@ -37,6 +37,24 @@ export function useMyActivities() {
 }
 
 /**
+ * 확정된 참가자인 내 활동 전부(GET /v1/my-activities?status=PARTICIPATING,WAITING): 내 시간표 · 홈의 오늘이
+ * 취소한 회차 · 고친 회차 · 쉬는 날을 맞춰 보는 데 쓴다(해석한 일정 resolved.schedules에 회차 예외가 실린다)
+ */
+export function useConfirmedActivities({ enabled = true } = {}) {
+  const userId = useUserId();
+  return useQuery({
+    queryKey: ['my-activities', 'confirmed', userId],
+    queryFn: async () =>
+      (
+        await authorizedFetch<{ items: MyActivity[] }>(
+          '/v1/my-activities?status=PARTICIPATING,WAITING&size=100',
+        )
+      ).items,
+    enabled: enabled && userId !== null,
+  });
+}
+
+/**
  * 그 활동에 대한 내 기록(GET /v1/my-activities/{id}). 담지 않았으면(404 MY_ACTIVITY_NOT_FOUND) 오류가 아니라 null이다.
  * 로그인했을 때만(그리고 enabled일 때만) 부른다
  */

@@ -158,6 +158,8 @@ export function activityRows(
             id: schedule.id,
             title: schedule.title,
             when: whenOf(schedule, nowMin),
+            // 보강(계약 "보강은 일정을 하나 따로 추가하고 보강으로 표시")
+            dday: schedule.makeup ? '보강' : undefined,
           },
     ),
     ...(period?.to

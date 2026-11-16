@@ -22,6 +22,9 @@ export function badgeOf(
       return 'deadline';
     case 'EVENT_REMINDER':
     case 'TIMETABLE_MORNING':
+    // 회차 취소 · 쉬는 날(서버 #262): 일정이 바뀐 알림이라 일정 배지
+    case 'OCCURRENCE_CANCELLED':
+    case 'OCCURRENCE_SKIPPED':
       return 'event';
     case 'CARD_EXCHANGED':
     case 'CARD_EXCHANGE_REQUEST':
@@ -41,7 +44,8 @@ export function splitMessage({ subject, message }: AppNotification) {
 /**
  * 누르면 열 곳. 명함 교환(CARD_EXCHANGED)은 받은 명함(receivedCardId)이 있으면 연락처의 그 명함,
  * 없으면 가입하지 않은 사람이 받은 것이면 내 QR, 아니면 상대 프로필(@핸들), 그것도 없으면 내 QR.
- * 과제(ASSIGNMENT_POSTED · ASSIGNMENT_DUE)는 활동 상세에서 그 과제(?assignment=), 그 밖은(선발 결과 · 열리면 알림 · 모르는 종류) activityId의 활동 상세. 열 곳이 없으면 null
+ * 과제(ASSIGNMENT_POSTED · ASSIGNMENT_DUE)는 활동 상세에서 그 과제(?assignment=), 그 밖은(선발 결과 · 열리면 알림 · 회차 취소 · 쉬는 날 · 모르는 종류)
+ * activityId의 활동 상세(회차 취소 · 쉬는 날은 일정 카드의 "바뀐 일정"에 보인다). 열 곳이 없으면 null
  */
 export function targetOf(notification: AppNotification): string | null {
   const { data } = notification;

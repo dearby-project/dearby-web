@@ -3,7 +3,11 @@
 import { useRouter } from 'next/navigation';
 import { Text } from '@dearby/design-system';
 import { useActivity } from '@/entities/activity';
-import { TimetableScreen, TimetableSkeleton } from '@/features/timetable';
+import {
+  ScheduleChangesCard,
+  TimetableScreen,
+  TimetableSkeleton,
+} from '@/features/timetable';
 import { cameFromApp, startNavigation } from '@/shared/lib';
 import { LoadError } from '@/shared/ui';
 import { AppShell } from '@/widgets/app-shell';
@@ -33,6 +37,7 @@ export function ActivityTimetablePage({ id }: { id: string }) {
           <Text as="p" variant="caption" tone="muted" className="truncate pt-1">
             {activity.name}
           </Text>
+          <ScheduleChangesCard activityId={activity.id} />
           <TimetableScreen activity={activity} />
         </>
       ) : error ? (

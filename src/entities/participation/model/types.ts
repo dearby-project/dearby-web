@@ -1,4 +1,10 @@
-import type { ActivitySummary, Moment, Place } from '@/entities/activity';
+import type {
+  ActivitySummary,
+  Moment,
+  OccurrenceChange,
+  Place,
+  ScheduleRepeat,
+} from '@/entities/activity';
 
 // 서버 내 활동(docs/api/participation.md "내 활동"). 화면이 쓰는 칸만 적는다
 
@@ -53,6 +59,10 @@ export type StatusOption = {
 export type ResolvedSchedule = {
   id: string;
   title: string;
+  /** 활동 일정의 반복 · 보강 · 회차 예외(활동 응답의 일정과 같은 칸, 서버 #262). 옛 서버에는 없다 */
+  repeat?: ScheduleRepeat | null;
+  makeup?: boolean;
+  exceptions?: OccurrenceChange[];
   phase?: 'SELECTION' | 'ACTIVITY';
   statusOptions?: StatusOption[];
   record?: {

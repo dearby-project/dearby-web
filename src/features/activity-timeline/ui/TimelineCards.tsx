@@ -18,7 +18,9 @@ import {
 import {
   activityRows,
   chosenTrackText,
+  dayKeyAt,
   failedStage,
+  hasRepeat,
   isApplicant,
   isConfirmed,
   nextDday,
@@ -26,11 +28,14 @@ import {
   nowMinute,
   recruitDday,
   recruitText,
+  scheduleChanges,
+  ScheduleChangeList,
   stageRows,
   statusText,
   type ActivityRecord,
   type ActivityTimeline,
   type TimelineRow,
+  useActivityHolidays,
 } from '@/entities/activity';
 import { startNavigation, useNow } from '@/shared/lib';
 import { LoadError } from '@/shared/ui';
@@ -55,6 +60,10 @@ export function TimelineCards({
   const { timeline, loading, failed, retry, pick } = useTimeline(activity.id);
   const [choosing, setChoosing] = useState(false);
   const nowMin = nowMinute(useNow(60_000));
+  // 쉬는 날은 반복 일정에만 걸린다(반복이 없으면 받지 않는다)
+  const holidays = useActivityHolidays(activity.id, {
+    enabled: hasRepeat(timeline?.schedules ?? []),
+  });
 
   if (loading)
     return (
@@ -78,6 +87,13 @@ export function TimelineCards({
   const selecting =
     applicant && !isConfirmed(selection) && !failedStage(selection);
   const links = timeline.schedules.filter((item) => item.onlineUrl);
+  // 바뀐 일정: "이 일정만" 고치거나 취소한 회차와 쉬는 날(지나간 것은 빼고)
+  const changes = scheduleChanges(
+    timeline.schedules,
+    holidays.data?.holidays ?? [],
+    dayKeyAt(nowMin),
+    nowMin,
+  );
   const choose = (
     <Button
       type="button"
@@ -130,6 +146,7 @@ export function TimelineCards({
               ))}
             </Timeline.Group>
           </Timeline>
+          <ScheduleChangeList changes={changes} className="mt-1" />
           {selecting && (
             <ScheduleCard.Note className="mt-1">
               {/* 캘린더 구독으로(그 주소를 캘린더 앱에 넣어 두면 합격한 뒤 일정이 들어온다) */}
