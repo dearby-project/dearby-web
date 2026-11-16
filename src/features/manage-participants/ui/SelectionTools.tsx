@@ -129,7 +129,7 @@ export function PickBar({ selection }: { selection: SelectionFlow }) {
 }
 
 /**
- * 발표 시트(한꺼번에 발표): 트랙이 갈리는 활동은 구분마다 "모두" 또는 트랙 하나를 고르고, 발표하면 어떻게 되는지(다음 단계 · 확정 · 탈락 수,
+ * 발표 시트(한꺼번에 발표): 트랙이 갈리는 활동은 구분마다 "모두" 또는 트랙 하나를 고르고, 발표하면 어떻게 되는지(서버 미리 보기의 다음 단계 · 확정 · 탈락 수와 정원,
  * 표시하지 않은 사람은 이 단계에 남음)를 보인 뒤 "발표하기". 발표한 결과는 바꿀 수 없다
  */
 export function AnnounceSheet({ selection }: { selection: SelectionFlow }) {
@@ -170,18 +170,29 @@ export function AnnounceSheet({ selection }: { selection: SelectionFlow }) {
                 ))}
               </FieldGroup>
             )}
-            <ItemGroup aria-label="발표하면">
-              {!group.last && (
-                <ListRow
-                  title="다음 단계로"
-                  trailing={`${preview.advanced}명`}
-                />
-              )}
-              {group.last && (
-                <ListRow title="확정" trailing={`${preview.confirmed}명`} />
-              )}
+            <ItemGroup
+              aria-label="발표하면"
+              aria-busy={selection.previewLoading || undefined}
+            >
+              <ListRow title="다음 단계로" trailing={`${preview.advanced}명`} />
+              <ListRow title="확정" trailing={`${preview.confirmed}명`} />
               <ListRow title="탈락" trailing={`${preview.rejected}명`} />
             </ItemGroup>
+            {preview.overCapacity ? (
+              <Text as="p" variant="caption" tone="destructive" role="alert">
+                정원 {preview.capacity}명을 넘어요(발표하면{' '}
+                {preview.approvedAfter}
+                명). 정원을 늘리거나 통과 표시를 줄여 주세요
+              </Text>
+            ) : (
+              preview.capacity !== null &&
+              preview.approvedAfter !== null && (
+                <Text as="p" variant="caption" tone="muted">
+                  발표하면 참여 확정 {preview.approvedAfter} /{' '}
+                  {preview.capacity}명
+                </Text>
+              )
+            )}
             <Text as="p" variant="caption" tone="muted">
               {preview.unmarked > 0
                 ? `표시하지 않은 ${preview.unmarked}명은 이 단계에 남아요. `
@@ -198,6 +209,7 @@ export function AnnounceSheet({ selection }: { selection: SelectionFlow }) {
               block
               disabled={
                 selection.announcingNow ||
+                preview.overCapacity ||
                 preview.advanced + preview.confirmed + preview.rejected === 0
               }
               aria-busy={selection.announcingNow || undefined}

@@ -2,7 +2,9 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { authorizedFetch, useSession } from '@/entities/session';
+import { ApiError } from '@/shared/api';
 import type {
+  AnnouncePreview,
   AnnounceResult,
   ResultNotice,
   SelectionSetting,
@@ -143,5 +145,42 @@ export function useCompleteAll(activityId: string) {
       ),
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: ['participants', activityId] }),
+  });
+}
+
+/**
+ * 발표 미리 보기(GET …/selection-announcement-preview?stageId=&trackIds=, #259): 발표하면 다음 단계로 · 확정 · 거절될 수와 정원.
+ * 트랙마다 건너뛰는 단계가 달라 화면이 세면 어긋나므로 이 값을 쓴다. 없는 서버(404)면 null이고 화면이 센 수로 되돌아간다.
+ * 표시를 바꾸면(신청자 목록을 다시 받을 때) 함께 다시 받는다
+ */
+export function useAnnouncePreview(
+  activityId: string,
+  stageId: string | null,
+  trackIds: string[],
+  { enabled = true } = {},
+) {
+  return useQuery({
+    queryKey: [
+      'participants',
+      activityId,
+      'preview',
+      stageId,
+      trackIds.join(','),
+    ],
+    queryFn: async () => {
+      const query = new URLSearchParams();
+      if (stageId) query.set('stageId', stageId);
+      if (trackIds.length > 0) query.set('trackIds', trackIds.join(','));
+      try {
+        return await authorizedFetch<AnnouncePreview>(
+          `${activityPath(activityId)}/selection-announcement-preview?${query}`,
+        );
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 404) return null;
+        throw error;
+      }
+    },
+    enabled,
+    staleTime: 0,
   });
 }

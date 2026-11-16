@@ -8,6 +8,7 @@ import {
 } from '@/entities/activity';
 import {
   useAnnounce,
+  useAnnouncePreview,
   useCompleteAll,
   useMarkStage,
   useSetCompletion,
@@ -88,6 +89,15 @@ export function useSelectionFlow(
     (group) => group.tracks.length > 1,
   );
   const chosenTracks = Object.values(tracks).filter(Boolean);
+  const serverPreview = useAnnouncePreview(
+    activityId,
+    announcing?.stageId ?? null,
+    chosenTracks,
+    { enabled: announcing !== null },
+  );
+  const localPreview = announcing
+    ? previewOf(announcing, chosenTracks)
+    : undefined;
 
   const markError = mark.error ? selectionMessage(mark.error) : undefined;
   const refetchOnStale = (error: unknown) => {
@@ -226,7 +236,18 @@ export function useSelectionFlow(
     tracks,
     setTrack: (groupId: string, trackId: string) =>
       setTracks((current) => ({ ...current, [groupId]: trackId })),
-    preview: announcing ? previewOf(announcing, chosenTracks) : undefined,
+    /** 미리 보기: 서버가 센 수(#259), 받지 못하면 화면이 센 수. 표시하지 않은 사람 수는 화면이 센다 */
+    preview:
+      localPreview &&
+      (serverPreview.data
+        ? { ...serverPreview.data, unmarked: localPreview.unmarked }
+        : {
+            ...localPreview,
+            overCapacity: false,
+            capacity: null,
+            approvedAfter: null,
+          }),
+    previewLoading: announcing !== null && serverPreview.isPending,
     announcingNow: announce.isPending,
     announceError: announce.error
       ? selectionMessage(announce.error)
