@@ -6,7 +6,7 @@ export const IOS_APP_ID = '4V9FVN3VQF.io.wid.dearby';
 
 /**
  * 앱이 여는 웹 경로(iOS `applinks.details[].components`의 경로 무늬). 앱에 같은 화면이 있는 것만 적는다:
- * 명함 교환(/x. 코드는 주소의 조각이라 경로 맞추기에 쓰이지 않는다), 활동 · 프로그램 · 조직 · 프로필, 발견, 명함.
+ * 명함 교환(/x. 코드는 주소의 조각이라 경로 맞추기에 쓰이지 않는다), 활동 · 프로그램 · 조직 · 프로필, 발견, 명함, 이어받기(/claim).
  * 웹에만 있는 화면(로그인 콜백 /auth/*, 개설 /open, 설정, 약관 등)은 적지 않아 웹에서 열린다
  */
 export const APP_PATHS = [
@@ -18,6 +18,9 @@ export const APP_PATHS = [
   '/users/*',
   '/discover',
   '/cards/*',
+  // 게스트가 받아 둔 명함을 앱에서 이어받는 주소(/claim#이관 코드)
+  '/claim',
+  '/claim/',
 ];
 
 /** Android 앱의 패키지 이름 */

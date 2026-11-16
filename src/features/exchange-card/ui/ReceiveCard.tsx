@@ -7,7 +7,11 @@ import {
   ListGroup,
   Text,
 } from '@dearby/design-system';
-import { useReceiveCard, type ReceivedCard } from '@/entities/card';
+import {
+  useReceiveCard,
+  useReceiveCardAsGuest,
+  type GuestReceivedCard,
+} from '@/entities/card';
 import { isProfileMissing } from '@/entities/profile';
 import { ApiError } from '@/shared/api';
 import { LoadingRegion } from '@/shared/ui';
@@ -36,19 +40,25 @@ let sent: string | null = null;
 /**
  * QR을 찍은 쪽의 받기(계약 "QR 교환": 찍으면 QR을 띄운 사람의 명함을 받는다. 내 명함은 저절로 건네지지 않는다).
  * 코드를 읽자마자 본문으로 보낸다(POST /v1/card-exchanges {code}). 고르거나 확인하는 단계가 없다. 되면 받은 명함을 onDone으로 넘긴다
- * (받은 명함의 페이지에서 "나도 명함 주기"로 내 명함을 건넨다).
+ * (받은 명함의 페이지에서 "나도 명함 주기"로 내 명함을 건넨다). 로그인하지 않았으면 가입 없이 게스트로 받는다(계약 "회원이 아닌 사람도 웹에서 받을 수 있습니다").
  * 프로필이 없으면 만들기로 보낸다: 코드는 쓰이지 않은 채 남아 만든 뒤 "명함 받기"로 같은 코드를 다시 보낸다(60초가 지나면 다시 찍어야 한다)
  */
 export function ReceiveCard({
   code,
+  guest,
   onDone,
   onCreateProfile,
 }: {
   code: string;
-  onDone: (card: ReceivedCard) => void;
+  /** 로그인하지 않은 사람이면 게스트로 받는다(POST /v1/guest/card-exchanges, 이 브라우저에 게스트 세션이 생긴다) */
+  guest: boolean;
+  /** 회원이 받았으면 받은 명함, 게스트가 받았으면 게스트의 받은 명함(메모 · 건넨 내 명함이 없다) */
+  onDone: (card: GuestReceivedCard) => void;
   onCreateProfile: () => void;
 }) {
-  const receive = useReceiveCard();
+  const member = useReceiveCard();
+  const visitor = useReceiveCardAsGuest();
+  const receive = guest ? visitor : member;
   const send = () =>
     receive.mutate(code, {
       onSuccess: (card) => {

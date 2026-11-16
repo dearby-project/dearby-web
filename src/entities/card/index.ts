@@ -19,6 +19,15 @@ export {
   useUpdateReceivedCard,
 } from './api/exchange';
 export {
+  claimGuestCards,
+  createGuestClaimCode,
+  hasGuestSession,
+  isGuestSessionMissing,
+  useGuestReceivedCard,
+  useGuestReceivedCards,
+  useReceiveCardAsGuest,
+} from './api/guest';
+export {
   CARD_LIMIT,
   cardFieldGroups,
   cardItemKey,
@@ -35,6 +44,8 @@ export type {
   ExchangeCode,
   ExchangeCodeStatus,
   GivenCard,
+  GuestReceivedCard,
+  GuestReceivedCardSummary,
   ReceivedCard,
   ReceivedCardSummary,
   ReceivedProfile,

@@ -65,7 +65,8 @@ src/
               create-profile: 프로필 만들기, inquiry: 지원팀 문의 시트, edit-profile: 프로필 수정과 사진 · 핸들 바꾸기 · GitHub 연결,
               edit-project: 프로젝트 만들기 · 고치기 · 지우기 시트와 프로필 수정의 프로젝트 묶음,
               match-queue: 맞춤 대기열 모달 · 대기열 카드와 신호 이름,
-              exchange-card: 내 QR과 일회용 교환 코드 · QR을 찍어 들어온 교환, edit-card: 명함 이름 시트와 담을 항목 고르기,
+              exchange-card: 내 QR과 일회용 교환 코드 · QR을 찍어 들어온 받기 · 나도 명함 주기, edit-card: 명함 이름 시트와 담을 항목 고르기,
+              claim-guest-cards: 게스트로 받아 둔 명함을 로그인 직후 계정으로 옮기기,
               recruitment-alert: 열리면 알림 버튼과 행동 타일, activity-timeline: 활동 상세의 선발 과정 카드 · 일정 카드 · 트랙 고르기,
               open-program: 프로그램 만들기 · 수정 폼과 개설자 보기, open-activity: 활동(회차) 만들기 폼 · 일정 시트와 새 회차 열기 시트 · 회차 개설자 ⋯,
               join-activity: 앱 참여 막대와 확인 시트, manage-participants: 개설자 참여자 목록과 결정 시트)
@@ -381,7 +382,7 @@ src/
 | `/.well-known/apple-app-site-association` | iOS 앱 `4V9FVN3VQF.io.wid.dearby`가 여는 경로(`applinks.details[].components`) | `src/app/.well-known/apple-app-site-association/route.ts` |
 | `/.well-known/assetlinks.json` | Android 앱 `io.wid.dearby`와 서명 인증서의 SHA-256 지문 | `src/app/.well-known/assetlinks.json/route.ts` |
 
-- 앱이 여는 경로: `/x` · `/x/`(명함 교환. 코드는 주소의 조각이라 경로 맞추기에 쓰이지 않는다), `/activities/*`, `/programs/*`, `/organizations/*`, `/users/*`, `/discover`, `/cards/*`. 웹에만 있는 화면(로그인 콜백 `/auth/*`, `/open`, 설정, 약관 등)은 적지 않아 웹에서 열립니다. 앱이 깔려 있지 않으면 지금처럼 웹이 열립니다.
+- 앱이 여는 경로: `/x` · `/x/`(명함 교환. 코드는 주소의 조각이라 경로 맞추기에 쓰이지 않는다), `/activities/*`, `/programs/*`, `/organizations/*`, `/users/*`, `/discover`, `/cards/*`, `/claim` · `/claim/`(게스트가 받아 둔 명함을 앱에서 이어받기). 웹에만 있는 화면(로그인 콜백 `/auth/*`, `/open`, 설정, 약관 등)은 적지 않아 웹에서 열립니다. 앱이 깔려 있지 않으면 지금처럼 웹이 열립니다.
 - 둘 다 라우트 핸들러가 빌드할 때 한 번 만들어 정적으로 냅니다(`force-static`). 확장자 없는 `apple-app-site-association`도 `Content-Type: application/json`이고 리다이렉트가 없습니다(끝에 `/`를 붙인 주소만 308).
 - Android 지문은 `ANDROID_CERT_FINGERPRINTS` 배열에 한 줄씩 더합니다. 지금은 Debug 서명 하나이고, Release 서명과 Play 앱 서명 키의 지문은 Play Console에서 받아 더해야 스토어에서 받은 앱이 링크를 엽니다. 배열이 비면 파일을 내지 않습니다(404).
 - 배포 뒤 확인:

@@ -11,7 +11,6 @@ import {
   Field,
   FieldGroup,
   FieldLabel,
-  Icon,
   ListGroup,
   ListRow,
   Text,
@@ -22,21 +21,18 @@ import {
   useReceivedCard,
   useRemoveReceivedCard,
   useUpdateReceivedCard,
-  type CardActivity,
   type ReceivedCard,
 } from '@/entities/card';
 import { ProfileSummary, ProfileSummarySkeleton } from '@/entities/profile';
-import { period } from '@/entities/project';
 import { GiveCard } from '@/features/exchange-card';
 import { ApiError, errorMessage } from '@/shared/api';
 import { cameFromApp, startNavigation } from '@/shared/lib';
 import { ConfirmDialog, LoadError, LoadingRegion } from '@/shared/ui';
 import { AppShell } from '@/widgets/app-shell';
-import { metDay } from '../lib/met';
+import { CardFacts } from './CardFacts';
 
 const CARDS_HREF = '/cards/mine';
 const MEMO_MAX = 300;
-const chevron = <Icon name="chevronRight" className="size-4" />;
 
 /**
  * 받은 명함(/cards/received/{id}, GET /v1/received-cards/{id}): 건넨 사람의 지금 프로필에서 나에게 보이는 것.
@@ -96,54 +92,14 @@ function Received({
   card: ReceivedCard;
   onRemoved: () => void;
 }) {
-  const { profile, activity } = card;
+  const { profile } = card;
   const remove = useRemoveReceivedCard(card.id);
   const [removing, setRemoving] = useState(false);
-  const activityHref = activity ? `/activities/${activity.id}` : null;
   return (
     <div className="flex flex-col">
       <ProfileSummary profile={profile} />
       <GiveCard card={card} />
-      <ListGroup className="mt-6">
-        {profile.realName && (
-          <ListRow title="실명" trailing={profile.realName} />
-        )}
-        <ListRow
-          icon="calendar"
-          title="만난 날"
-          trailing={metDay(card.metAt)}
-        />
-        {activity && activityHref && (
-          <ListRow
-            asChild
-            icon="place"
-            title={activity.name}
-            subtitle="만난 곳"
-            trailing={chevron}
-          >
-            <Link
-              href={activityHref}
-              onNavigate={() => startNavigation(activityHref)}
-            />
-          </ListRow>
-        )}
-      </ListGroup>
-      <Activities
-        title="참여 중인 활동"
-        items={profile.participatingActivities}
-      />
-      <Activities title="지난 활동" items={profile.pastActivities} />
-      {profile.projects.length > 0 && (
-        <ListGroup title="프로젝트">
-          {profile.projects.map((project) => (
-            <ListRow
-              key={project.id}
-              title={project.name}
-              subtitle={period(project.from, project.to)}
-            />
-          ))}
-        </ListGroup>
-      )}
+      <CardFacts card={card} />
       {/* 메모를 저장하면 캐시의 명함이 바뀐다. 저장한 값에서 다시 시작하게 메모로 key를 준다 */}
       <MemoForm key={card.memo ?? ''} card={card} />
       <ListGroup className="mt-7">
@@ -173,35 +129,6 @@ function Received({
         onConfirm={() => remove.mutate(undefined, { onSuccess: onRemoved })}
       />
     </div>
-  );
-}
-
-/** 명함으로 받은 활동 기록 한 묶음. 줄을 누르면 그 활동 화면으로 간다. 본인이 남긴 기록에는 "본인이 기록함". 없으면 그리지 않는다 */
-function Activities({
-  title,
-  items,
-}: {
-  title: string;
-  items: CardActivity[];
-}) {
-  if (items.length === 0) return null;
-  return (
-    <ListGroup title={title}>
-      {items.map(({ activity, selfRecorded }) => {
-        const href = `/activities/${activity.id}`;
-        return (
-          <ListRow
-            key={activity.id}
-            asChild
-            title={activity.name}
-            subtitle={selfRecorded ? '본인이 기록함' : undefined}
-            trailing={chevron}
-          >
-            <Link href={href} onNavigate={() => startNavigation(href)} />
-          </ListRow>
-        );
-      })}
-    </ListGroup>
   );
 }
 

@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Toaster } from '@dearby/design-system';
 import { isPublicActivityQuery } from '@/entities/activity';
 import { SessionBootstrap, useSession } from '@/entities/session';
+import { GuestClaim } from '@/features/claim-guest-cards';
 import { CreateProfileModal } from '@/features/create-profile';
 import { ThemeModeSync } from '@/features/theme-mode';
 import { ApiError } from '@/shared/api';
@@ -26,7 +27,7 @@ const TOAST_OFFSET = {
 const staleTime = 60_000;
 
 /**
- * 앱 전체 공급자, 화면 모드 동기화, 로그인 상태 되찾기, 처음 로그인 모달(프로필 만들기), 토스트(디자인 시스템 Toaster 하나).
+ * 앱 전체 공급자, 화면 모드 동기화, 로그인 상태 되찾기, 처음 로그인 모달(프로필 만들기), 게스트로 받아 둔 명함 옮기기(GuestClaim), 토스트(디자인 시스템 Toaster 하나).
  * QueryClient는 서버 요청끼리 나눠 쓰지 않게 컴포넌트 안에서 한 번만 만든다.
  * 처음 로그인 모달은 셸 밖(디스코드 콜백 등)에서 로그인해도 이어지도록 여기에 둔다.
  * 셸이 가는 중에 그릴 도착 화면(PendingScreens)은 화면(views)의 스켈레톤을 쓰므로 여기서 준다.
@@ -59,6 +60,7 @@ export function Providers({ children }: { children: ReactNode }) {
         <SessionBootstrap />
         {children}
         <CreateProfileModal />
+        <GuestClaim />
       </PendingScreens>
       <Toaster offset={TOAST_OFFSET} mobileOffset={TOAST_OFFSET} />
     </QueryClientProvider>
