@@ -57,6 +57,18 @@ export function myRow(mine: MyActivity, nowMin: number): Activity {
       ...(place
         ? [{ icon: 'place' as const, label: '장소', value: place }]
         : []),
+      // 수료(V61): 본인이 남긴 수료는 그렇다고 적는다
+      ...(mine.completion
+        ? [
+            {
+              icon: 'check' as const,
+              label: '수료',
+              ...(mine.completion.recordedBy === 'SELF' && {
+                value: '본인이 기록함',
+              }),
+            },
+          ]
+        : []),
     ],
   };
 }

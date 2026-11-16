@@ -100,3 +100,54 @@ export function useCancelMyActivity(activityId: string) {
     },
   });
 }
+
+/** 단계 기록 · 수료 기록이 바뀐 뒤: 내 활동을 응답으로 바꾸고 홈 목록과 그 활동의 타임라인(진행 상태)을 다시 받는다 */
+function useAfterRecord(activityId: string) {
+  const userId = useUserId();
+  const queryClient = useQueryClient();
+  return (mine: MyActivity) => {
+    queryClient.setQueryData(myActivityKey(activityId, userId), mine);
+    return Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['my-activities', 'list'] }),
+      queryClient.invalidateQueries({
+        queryKey: ['activity', activityId, 'timeline'],
+      }),
+    ]);
+  };
+}
+
+/**
+ * 선발 단계 결과를 본인이 남기기 · 지우기(PUT · DELETE /v1/stage-records/{scheduleId}). 바깥 신청 활동을 지원함으로 담았을 때만이다
+ * (찜이면 409 NOT_APPLIED, 앱 참여 활동은 409 APP_JOIN_ACTIVITY). optionId가 null이면 지워 "아직 몰라요"로 되돌린다
+ */
+export function useRecordStage(activityId: string) {
+  const after = useAfterRecord(activityId);
+  return useMutation({
+    mutationFn: ({
+      scheduleId,
+      optionId,
+    }: {
+      scheduleId: string;
+      optionId: string | null;
+    }) =>
+      authorizedFetch<MyActivity>(
+        `/v1/stage-records/${encodeURIComponent(scheduleId)}`,
+        optionId
+          ? { method: 'PUT', body: { statusOptionId: optionId } }
+          : { method: 'DELETE' },
+      ),
+    onSuccess: after,
+  });
+}
+
+/** 수료를 본인이 기록하기 · 지우기(PUT · DELETE /v1/my-activities/{id}/completion). 바깥 신청 활동의 참가자만(409 NOT_PARTICIPANT) */
+export function useRecordCompletion(activityId: string) {
+  const after = useAfterRecord(activityId);
+  return useMutation({
+    mutationFn: (done: boolean) =>
+      authorizedFetch<MyActivity>(`${myActivityPath(activityId)}/completion`, {
+        method: done ? 'PUT' : 'DELETE',
+      }),
+    onSuccess: after,
+  });
+}

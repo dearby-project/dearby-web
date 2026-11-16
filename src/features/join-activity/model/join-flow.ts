@@ -173,6 +173,8 @@ export function useJoinFlow(activity: ActivityRecord | undefined) {
 
   return {
     view,
+    /** 개설자가 수료로 표시했는지(참여 확정 대신 "수료했어요") */
+    completed: mine.data?.completion != null,
     instant,
     start,
     confirming,
