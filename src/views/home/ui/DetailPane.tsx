@@ -16,6 +16,7 @@ import {
   isActivityMissing,
   useActivity,
 } from '@/entities/activity';
+import { TimelineCards } from '@/features/activity-timeline';
 import { openLogin } from '@/features/auth';
 import { JoinBar, useJoinFlow } from '@/features/join-activity';
 import { ActivityAlert } from '@/features/recruitment-alert';
@@ -86,6 +87,10 @@ export function DetailPane({
             <div className="animate-in fade-in-0 duration-300">
               <ActivityDetailView
                 activity={activity}
+                // 선발 과정 카드와 일정 카드(타임라인이 없는 서버에서는 지금의 일정 묶음)
+                timeline={(fallback) => (
+                  <TimelineCards activity={activity} fallback={fallback} />
+                )}
                 // 모집 예정인 활동의 행동 타일: "열리면 알림"(활동 화면과 같다)
                 actions={
                   activity.recruitmentStatus === 'UPCOMING' && (

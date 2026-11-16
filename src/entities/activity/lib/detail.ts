@@ -34,7 +34,7 @@ export const placeLine = (place: Place | null) =>
   place?.short ?? place?.name ?? place?.address ?? undefined;
 
 /** 모집 줄: "11월 9일 (월) 17:00 마감" · "… 시작" · "… ~ …" */
-function recruitText({ from, to }: MomentRange, nowMin: number) {
+export function recruitText({ from, to }: MomentRange, nowMin: number) {
   if (from && to)
     return `${dateOf(from, nowMin)} ~ ${dateOf(to, nowMin)} ${timeOf(to, 'end')}`;
   if (to) return `${dateOf(to, nowMin)} ${timeOf(to, 'end')} 마감`;
@@ -51,7 +51,7 @@ function periodText({ from, to }: MomentRange, nowMin: number) {
 }
 
 /** 모집 D-day: 모집 중이면 마감까지, 모집 예정이면 시작까지. 이미 지났으면 없다 */
-function recruitDday(
+export function recruitDday(
   { recruitmentStatus, recruitment }: ActivityRecord,
   nowMin: number,
 ) {
@@ -62,8 +62,11 @@ function recruitDday(
   return undefined;
 }
 
-/** 일정 한 줄의 날짜 글: 글자 날짜는 그대로, 하루 안의 시간 범위는 "14:00 ~ 16:00" */
-function dateText({ from, to, dateLabel }: Schedule, nowMin: number) {
+/** 일정 한 줄의 날짜 글: 글자 날짜는 그대로, 하루 안의 시간 범위는 "14:00 ~ 16:00". 날짜를 모르면 빈 글 */
+export function spanText(
+  { from, to, dateLabel }: Pick<Schedule, 'from' | 'to' | 'dateLabel'>,
+  nowMin: number,
+) {
   if (dateLabel) return dateLabel;
   if (!from) return '';
   const start = `${dateOf(from, nowMin)}${from.time ? ` ${from.time}` : ''}`;
@@ -76,7 +79,7 @@ function dateText({ from, to, dateLabel }: Schedule, nowMin: number) {
  * 일정 한 줄(#118): 반복이면 "매주 월·목 20:00 ~ 22:00 · 다음 11월 16일 (월)"(다음 회차는 서버가 펼친 가까운 회차의 첫째,
  * 없으면 요약만), 아니면 날짜 글. 뒤에 일정의 장소와 온라인을 붙인다(일정에 없으면 줄마다 활동 장소를 되풀이하지 않는다)
  */
-function whenOf(schedule: Schedule, nowMin: number) {
+export function whenOf(schedule: Schedule, nowMin: number) {
   const { from, to, repeat, occurrences, place, onlineUrl } = schedule;
   const time = from?.time
     ? to?.time
@@ -90,7 +93,7 @@ function whenOf(schedule: Schedule, nowMin: number) {
           `${formatRepeat(repeatRuleOf(repeat), calendarDate(from.date) as Date)}${time ? ` ${time}` : ''}`,
           next && `다음 ${dateOf(next, nowMin)}`,
         ]
-      : [dateText(schedule, nowMin)];
+      : [spanText(schedule, nowMin)];
   return joinParts([...when, placeLine(place), onlineUrl && '온라인']);
 }
 
