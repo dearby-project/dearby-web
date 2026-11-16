@@ -1,6 +1,7 @@
 export {
   useApply,
   useCancelMyActivity,
+  useConfirmedActivities,
   useMyActivities,
   useMyActivity,
   useRecordCompletion,

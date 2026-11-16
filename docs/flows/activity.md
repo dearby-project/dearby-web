@@ -76,6 +76,11 @@
 - 온라인 링크가 있는 일정은 카드 아래에 "{일정} 온라인 링크"
 - 줄이 하나도 없으면 카드를 그리지 않는다. 선발 단계가 없는 활동에서 트랙을 고르기 전이면 이 카드가 "트랙을 고르면 일정을 볼 수 있어요"와 "트랙 고르기"를 맡는다
 - 반복 글자("매주 월·화·수·목·금")는 디자인 시스템 `formatRepeat`의 것이다. 시안의 "월~금"처럼 이어진 요일을 줄여 쓰지 않는다
+- 보강(서버 #262 `makeup`) 일정은 줄의 날짜 뒤에 "보강" 배지
+- **바뀐 일정**(계약 02 "반복 일정" · "쉬는 날과 보강", 서버 #262): 타임라인 아래 "바뀐 일정" 줄들. 오늘부터의 것만 날짜 순이다
+  - 반복 일정의 취소한 회차(`exceptions[].cancelled`): "취소" 배지(빨강) · "12월 7일 (월)" · 일정 제목(가운데 줄)
+  - "이 일정만" 고친 회차: "바뀜" 배지(민트) · 날짜 · 제목(바꿨으면 새 제목) · 바뀐 시각 · 바뀐 장소 · "접속 링크 바뀜"
+  - 쉬는 날(`GET /v1/activities/{id}/holidays`, 반복 일정이 있을 때만 받는다): "쉬는 날" 배지 · 날짜(기간이면 "~") · 이름
 
 ## 트랙 고르기
 
@@ -148,6 +153,7 @@
 | 무엇 | 어디 |
 | --- | --- |
 | 두 카드 · 고른 트랙 줄 | `src/features/activity-timeline/ui/TimelineCards.tsx` |
+| 바뀐 일정 줄 만들기 · 그리기, 쉬는 날 조회 | `src/entities/activity/lib/changes.ts` · `ui/ScheduleChangeList.tsx` · `api/holidays.ts` |
 | 내 기록 카드(단계 결과 · 수료) | `src/features/record-stages` |
 | 가로 진행 막대 | `src/features/activity-timeline/ui/ProgressBar.tsx` |
 | 트랙 고르기 시트 | `src/features/activity-timeline/ui/TrackSheet.tsx` |

@@ -49,6 +49,14 @@
 - 날마다(일정이 있는 날만) "11월 17일 (화)"(오늘이면 "오늘" 배지) 아래 칸 카드: 활동 이름 · 일정 제목, 전체 시간 · 장소, 다른 칸과 겹치면 "겹쳐요". 그날의 내 항목 "10:00 오프닝 키노트 · 10:00 ~ 10:40", 고를 것이 남은 시간대 "고를 항목 3개 · 고르기". 누르면 그 활동의 시간표
 - 비면 "이번 주에는 일정이 없어요"
 
+## 바뀐 일정(서버 #262)
+
+계약 02 "반복 일정"의 "바뀐 일정으로 표시"와 "쉬는 날과 보강". 시간표 칸(block)에는 바뀐 것이 실리지 않아, 확정된 내 활동(`GET /v1/my-activities?status=PARTICIPATING,WAITING`)의 해석한 일정(`resolved.schedules`의 `exceptions` · `makeup`)과 그 활동의 쉬는 날(`GET /v1/activities/{id}/holidays`, 반복 일정이 있는 활동만)을 맞춰 본다. 받지 못하면 겹치지 않을 뿐 시간표는 그대로다.
+
+- 활동의 시간표: 활동 이름 아래 "바뀐 일정" 카드(활동 상세 일정 카드의 것과 같은 줄, 로그인했으면 내 구분으로 해석한 일정). 없으면 카드가 없다
+- 내 시간표: 주 머리 아래 그 주에 걸친 쉬는 날("쉬는 날" 배지 · 활동 이름 · 날짜 · 이름). 칸 오른쪽에 "바뀐 일정"(그 회차를 "이 일정만" 고침) · "보강" 배지. 취소한 회차는 그날 아래 흐린 카드(활동 이름 · 일정 제목 가운데 줄, "취소" 배지, "이 날 일정이 취소됐어요", 누르면 활동 상세). 칸이 없어도 취소 카드가 있는 날은 보인다
+- 홈의 오늘: 카드에 같은 배지, 오늘 걸친 쉬는 날 줄과 오늘 취소한 회차 카드. 오늘 칸이 없어도 둘 가운데 하나가 있으면 "오늘" 묶음이 있고 "오늘 시간표" 단추는 없다
+
 ## 웹에 아직 없는 것
 
 | 계약 | 지금 |
@@ -69,4 +77,5 @@
 | 화면 흐름(보기 · 장 · 태그 · 담기 · 고르기) | `src/features/timetable/model/timetable-flow.ts` |
 | 격자 · 목록 · 내 일정 · 상세 시트 | `src/features/timetable/ui/TimetableGrid.tsx` · `TimetableList.tsx` · `ItemSheet.tsx` |
 | 상세 요약 · 홈 오늘 · 내 시간표 | `TimetableSummary.tsx` · `TodaySection.tsx` · `WeekTimetable.tsx` |
+| 바뀐 일정 겹치기 | `src/features/timetable/model/schedule-marks.ts` · `ui/ChangeNotes.tsx` · `ui/ScheduleChangesCard.tsx` |
 | 화면 | `src/views/timetable` |

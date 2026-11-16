@@ -12,6 +12,8 @@ export type NotificationType =
   | 'TIMETABLE_MORNING'
   | 'ASSIGNMENT_POSTED'
   | 'ASSIGNMENT_DUE'
+  | 'OCCURRENCE_CANCELLED'
+  | 'OCCURRENCE_SKIPPED'
   // 모르는 종류(웹이 오래됐을 때)
   | (string & {});
 

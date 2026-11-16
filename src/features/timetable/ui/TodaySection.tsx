@@ -6,12 +6,15 @@ import {
   dateText,
   entryRange,
   placeText,
+  seoulToday,
   spanText,
   useTodayTimetable,
   type MineEntry,
   type TodayCard,
 } from '@/entities/timetable';
 import { startNavigation } from '@/shared/lib';
+import { useScheduleMarks, type ScheduleMarks } from '../model/schedule-marks';
+import { CancelledCard, HolidayNotes, MarkBadges } from './ChangeNotes';
 import { timetableHref } from './TimetableSummary';
 
 /** 오늘 카드는 둘까지(나머지는 "오늘 일정 더 보기"로 내 시간표) */
@@ -70,8 +73,15 @@ function EntryLine({
 }
 
 /** 오늘 카드 하나: 활동 이름 · 오늘의 전체 시간과 장소 · LIVE / 끝났어요, 지금과 다음. 카드를 누르면 그 활동의 시간표(내 일정) */
-function TodayCardView({ card }: { card: TodayCard }) {
+function TodayCardView({
+  card,
+  marks,
+}: {
+  card: TodayCard;
+  marks: ScheduleMarks;
+}) {
   const { block } = card;
+  const mark = marks.markOf(block);
   const href = timetableHref(block.activityId);
   const place = placeText(block.place);
   return (
@@ -95,15 +105,18 @@ function TodayCardView({ card }: { card: TodayCard }) {
               .join(' · ')}
           </Text>
         </div>
-        {card.state === 'LIVE' ? (
-          <Badge size="sm" icon="voice">
-            LIVE
-          </Badge>
-        ) : card.state === 'ENDED' ? (
-          <Badge variant="muted" size="sm">
-            끝났어요
-          </Badge>
-        ) : null}
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          <MarkBadges {...mark} />
+          {card.state === 'LIVE' ? (
+            <Badge size="sm" icon="voice">
+              LIVE
+            </Badge>
+          ) : card.state === 'ENDED' ? (
+            <Badge variant="muted" size="sm">
+              끝났어요
+            </Badge>
+          ) : null}
+        </div>
       </div>
       {(card.current || card.next) && (
         <div className="mt-3 flex flex-col gap-2.5">
@@ -147,8 +160,16 @@ function TodayCardView({ card }: { card: TodayCard }) {
  */
 export function TodaySection() {
   const { data } = useTodayTimetable();
+  const today = data?.date || seoulToday();
+  // 오늘 취소한 회차와 오늘 걸친 쉬는 날(칸으로 오지 않아 따로 둔다)
+  const marks = useScheduleMarks(today, today);
   const cards = data?.cards ?? [];
-  if (cards.length === 0) return null;
+  if (
+    cards.length === 0 &&
+    marks.cancelled.length === 0 &&
+    marks.holidays.length === 0
+  )
+    return null;
   const live = cards.some((card) => card.state === 'LIVE');
   const activities = new Set(cards.map((card) => card.block.activityId));
   const quick =
@@ -157,22 +178,24 @@ export function TodaySection() {
       : MY_TIMETABLE_PATH;
   return (
     <div className="mb-4 flex flex-col gap-4">
-      <Button
-        asChild
-        variant="mint"
-        size="lg"
-        icon="timetable"
-        className="self-start"
-      >
-        <Link href={quick} onNavigate={go(quick)}>
-          오늘 시간표
-          {live && (
-            <Badge size="sm" className="ml-0.5">
-              LIVE
-            </Badge>
-          )}
-        </Link>
-      </Button>
+      {cards.length > 0 && (
+        <Button
+          asChild
+          variant="mint"
+          size="lg"
+          icon="timetable"
+          className="self-start"
+        >
+          <Link href={quick} onNavigate={go(quick)}>
+            오늘 시간표
+            {live && (
+              <Badge size="sm" className="ml-0.5">
+                LIVE
+              </Badge>
+            )}
+          </Link>
+        </Button>
+      )}
       <section aria-labelledby="home-today" className="flex flex-col gap-2.5">
         <Text
           id="home-today"
@@ -180,17 +203,20 @@ export function TodaySection() {
           className="flex items-baseline gap-2"
         >
           오늘
-          {data?.date && (
-            <Text as="span" variant="caption" tone="muted" weight="regular">
-              {dateText(data.date)}
-            </Text>
-          )}
+          <Text as="span" variant="caption" tone="muted" weight="regular">
+            {dateText(today)}
+          </Text>
         </Text>
+        <HolidayNotes items={marks.holidays} className="flex flex-col gap-2" />
         {cards.slice(0, SHOWN).map((card) => (
           <TodayCardView
             key={`${card.block.activityId}:${card.block.scheduleId ?? ''}:${card.block.from?.date ?? ''}`}
             card={card}
+            marks={marks}
           />
+        ))}
+        {marks.cancelled.map((item) => (
+          <CancelledCard key={item.key} item={item} />
         ))}
         {cards.length > SHOWN && (
           <Link
