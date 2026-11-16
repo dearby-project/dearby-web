@@ -36,6 +36,8 @@ export const needsSignIn = (path: string) => {
     // 교환(/x) · 게스트 화면(/guest/cards)은 회원이 아닌 사람에게 보여야 해 막지 않는다
     pathname.startsWith('/cards/') ||
     pathname.startsWith('/contacts/') ||
-    pathname.startsWith('/projects/')
+    pathname.startsWith('/projects/') ||
+    // 활동의 참가자 목록(확정된 참가자끼리)
+    /^\/activities\/[^/]+\/people$/.test(pathname)
   );
 };

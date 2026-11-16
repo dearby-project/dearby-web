@@ -19,8 +19,14 @@ import { CalendarFeedTile, SaveActivityTile } from '@/features/save-activity';
 import { MyRecordCard } from '@/features/record-stages';
 import { TimetableSummary } from '@/features/timetable';
 import { Curriculum } from '@/features/assignments';
+import { PeopleEntry } from '@/features/contact-share';
+import { RelatedCard } from '@/features/related-activity';
 import { JoinBar, useJoinFlow } from '@/features/join-activity';
-import { ActivityHostMenu, useActivityHost } from '@/features/open-activity';
+import {
+  ActivityHostMenu,
+  RelatedSheet,
+  useActivityHost,
+} from '@/features/open-activity';
 import { ActivityAlert } from '@/features/recruitment-alert';
 import {
   cameFromApp,
@@ -126,6 +132,8 @@ export function ActivityPage({ id }: { id: string }) {
               <>
                 <TimelineCards activity={activity} fallback={fallback} />
                 <TimetableSummary activity={activity} />
+                <PeopleEntry activityId={activity.id} />
+                <RelatedCard activity={activity} />
                 <Curriculum activity={activity} route={assignmentRoute} />
                 <MyRecordCard activity={activity} />
               </>
@@ -166,6 +174,9 @@ export function ActivityPage({ id }: { id: string }) {
           <ActivityDetailSkeleton />
         )}
       </LoadingRegion>
+      {activity && host.canEdit && (
+        <RelatedSheet activity={activity} host={host} />
+      )}
     </AppShell>
   );
 }
