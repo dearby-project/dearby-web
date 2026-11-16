@@ -67,19 +67,21 @@ const noSubscription = () => () => {};
  * (보낸 주소가 저장돼 있다) 바로 이어 가고, 아니면 받은 주소를 입력받는다(Firebase 링크 로그인에는 주소가 필요하다).
  * 링크로 로그인한 뒤 ID 토큰을 서버에 보내고, 끝나면 보낸 주소를 지워 다른 탭의 연락처 시트가 알아채게 한다.
  * 연결 실패 · 502는 같은 인증으로 다시 시도할 수 있다.
- * organizationId를 주면 소속 인증(/verify-email/affiliation/{조직 id}, 서버 #264)이다: 프로필 대신 POST /v1/affiliations로 보내고,
- * 프로필이 없어도 되며 보낸 주소는 소속 인증의 것(entities/affiliation의 pending)을 본다
+ * affiliation이면 소속 인증(/verify-affiliation, 서버 #264. iOS · Android와 같은 주소)이다: 프로필 대신 POST /v1/affiliations로 보내고,
+ * 프로필이 없어도 된다. 조직은 웹이 보낸 링크의 organizationId 쿼리, 없으면 이 브라우저에 남긴 보낸 기록(entities/affiliation의 pending)에서 읽는다.
+ * 둘 다 없으면(앱이나 다른 브라우저에서 보낸 링크) 어느 조직인지 몰라 잇지 못한다
  */
-export function useVerifyEmail(organizationId?: string): Phase & {
+export function useVerifyEmail(affiliation = false): Phase & {
   submitAddress: (address: string) => void;
   /** 이 페이지의 주소(로그인 뒤 돌아올 곳) */
   path: string;
   affiliation: boolean;
 } {
-  const affiliation = organizationId !== undefined;
-  const path = affiliation
-    ? `/verify-email/affiliation/${encodeURIComponent(organizationId)}`
-    : '/verify-email';
+  const [queryOrganization] = useState(() =>
+    typeof window === 'undefined' || !affiliation
+      ? null
+      : new URLSearchParams(location.search).get('organizationId'),
+  );
   // 서버 렌더와 하이드레이션 첫 그림은 비워 두고(false) 그 뒤에 그린다
   const ready = useSyncExternalStore(
     noSubscription,
@@ -105,6 +107,11 @@ export function useVerifyEmail(organizationId?: string): Phase & {
       ? null
       : readPendingAffiliation(),
   );
+  const organizationId =
+    queryOrganization ?? affiliationPending?.organizationId ?? null;
+  const path = affiliation
+    ? `/verify-affiliation${organizationId ? `?organizationId=${encodeURIComponent(organizationId)}` : ''}`
+    : '/verify-email';
   // 소속 인증은 그 조직으로 보낸 주소만 잇는다
   const pending = affiliation
     ? affiliationPending?.organizationId === organizationId
@@ -144,8 +151,9 @@ export function useVerifyEmail(organizationId?: string): Phase & {
   useEffect(() => {
     if (link === null || !looksLikeLink(location.href)) return;
     storeLink(link);
-    history.replaceState(null, '', location.pathname);
-  }, [link]);
+    // 조직 id는 남긴다(로그인하러 다녀와도 어느 조직인지 알게)
+    history.replaceState(null, '', path);
+  }, [link, path]);
 
   const submit = async (session: FirebaseSession, address: string) => {
     try {
@@ -247,6 +255,12 @@ export function useVerifyEmail(organizationId?: string): Phase & {
       message: affiliation
         ? '지금은 소속을 인증할 수 없어요'
         : '지금은 이메일을 인증할 수 없어요',
+    };
+  else if (affiliation && !organizationId)
+    phase = {
+      kind: 'failed',
+      message:
+        '어느 조직의 인증인지 알 수 없어요. 인증 메일을 보낸 기기에서 링크를 열어 주세요',
     };
   else if (loginNeeded) phase = { kind: 'login' };
   else if (stage !== null) phase = stage;

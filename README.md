@@ -390,7 +390,7 @@ src/
 | `/.well-known/apple-app-site-association` | iOS 앱 `4V9FVN3VQF.io.wid.dearby`가 여는 경로(`applinks.details[].components`) | `src/app/.well-known/apple-app-site-association/route.ts` |
 | `/.well-known/assetlinks.json` | Android 앱 `io.wid.dearby`와 서명 인증서의 SHA-256 지문 | `src/app/.well-known/assetlinks.json/route.ts` |
 
-- 앱이 여는 경로: `/x` · `/x/`(명함 교환. 코드는 주소의 조각이라 경로 맞추기에 쓰이지 않는다), `/activities/*`, `/programs/*`, `/organizations/*`, `/users/*`, `/discover`, `/qr`(QR 탭), `/contacts` · `/contacts/*`(연락처 탭과 받은 명함), `/cards/*`(옛 명함 주소 `/cards/mine` · `/cards/received/{id}`와 명함 고치기, 앱은 QR 탭으로 연다), `/claim` · `/claim/`(게스트가 받아 둔 명함을 앱에서 이어받기). 웹에만 있는 화면(로그인 콜백 `/auth/*`, `/open`, 설정, 약관 등)은 적지 않아 웹에서 열립니다. 앱이 깔려 있지 않으면 지금처럼 웹이 열립니다.
+- 앱이 여는 경로: `/x` · `/x/`(명함 교환. 코드는 주소의 조각이라 경로 맞추기에 쓰이지 않는다), `/activities/*`, `/programs/*`, `/organizations/*`, `/users/*`, `/discover`, `/qr`(QR 탭), `/contacts` · `/contacts/*`(연락처 탭과 받은 명함), `/cards/*`(옛 명함 주소 `/cards/mine` · `/cards/received/{id}`와 명함 고치기, 앱은 QR 탭으로 연다), `/claim` · `/claim/`(게스트가 받아 둔 명함을 앱에서 이어받기), `/verify-affiliation`(소속 인증 메일의 링크, 앱이 없으면 웹 페이지가 인증을 마친다). 웹에만 있는 화면(로그인 콜백 `/auth/*`, `/open`, 설정, 약관 등)은 적지 않아 웹에서 열립니다. 앱이 깔려 있지 않으면 지금처럼 웹이 열립니다.
 - 둘 다 라우트 핸들러가 빌드할 때 한 번 만들어 정적으로 냅니다(`force-static`). 확장자 없는 `apple-app-site-association`도 `Content-Type: application/json`이고 리다이렉트가 없습니다(끝에 `/`를 붙인 주소만 308).
 - Android 지문은 `ANDROID_CERT_FINGERPRINTS` 배열에 한 줄씩 더합니다. 지금은 Debug 서명 하나이고, Release 서명과 Play 앱 서명 키의 지문은 Play Console에서 받아 더해야 스토어에서 받은 앱이 링크를 엽니다. 배열이 비면 파일을 내지 않습니다(404).
 - 배포 뒤 확인:

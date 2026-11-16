@@ -36,7 +36,7 @@ type Step =
 
 /**
  * 소속 인증 시트(서버 #264, 계약 02 "소속"): 조직 고르기 → 기관 메일 주소 → 인증 메일 보냄.
- * 메일은 프로필 이메일 인증과 같은 Firebase 이메일 링크이고 링크는 /verify-email/affiliation/{조직 id}로 돌아온다.
+ * 메일은 프로필 이메일 인증과 같은 Firebase 이메일 링크이고 링크는 /verify-affiliation?organizationId=…로 돌아온다(iOS · Android와 같은 주소).
  * 보낸 뒤에는 내 소속을 몇 초마다 다시 받아, 그 조직이 인증되면(다른 탭 · 기기에서 링크를 열면) 스스로 닫힌다
  */
 export function VerifySheet({
@@ -134,7 +134,7 @@ function useSend(organization: OrganizationSearchItem) {
   return async (email: string) => {
     await sendEmailLink(
       email,
-      `/verify-email/affiliation/${encodeURIComponent(organization.id)}`,
+      `/verify-affiliation?organizationId=${encodeURIComponent(organization.id)}`,
     );
     const at = Date.now();
     savePendingAffiliation({

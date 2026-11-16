@@ -56,9 +56,9 @@ const nextConfig: NextConfig = {
           { key: 'Cache-Control', value: 'no-store' },
         ],
       },
-      // 소속 인증 링크도 같다(서버 #264)
+      // 소속 인증 링크도 같다(서버 #264, 앱과 같은 주소)
       {
-        source: '/verify-email/affiliation/:organizationId',
+        source: '/verify-affiliation',
         headers: [
           { key: 'Referrer-Policy', value: 'strict-origin' },
           { key: 'Cache-Control', value: 'no-store' },

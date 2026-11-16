@@ -44,9 +44,9 @@
 
 설정 › 소속(`/settings/affiliations`)의 기관 메일 인증도 같은 Firebase 이메일 링크다. 다른 점만 적는다.
 
-- 시트 "소속 인증": 조직 찾기(`GET /v1/organizations?q=`, "학과 · 팀처럼 가장 아래 조직을 골라요") → 기관 메일 → "인증 메일 보내기". 링크는 `/verify-email/affiliation/{조직 id}`로 돌아온다(조직 id를 경로에 둔다: Firebase가 붙이는 쿼리와 섞이지 않게). 보낸 주소 · 계정 · 조직은 `dearby-affiliation-pending`(1시간)에 둔다
+- 시트 "소속 인증": 조직 찾기(`GET /v1/organizations?q=`, "학과 · 팀처럼 가장 아래 조직을 골라요") → 기관 메일 → "인증 메일 보내기". 링크는 `/verify-affiliation?organizationId={조직 id}`로 돌아온다(iOS #151 · Android #156과 같은 주소라 앱이 있으면 앱 링크로 앱이 받는다. 앱은 쿼리 없이 보낸다). 보낸 주소 · 계정 · 조직은 `dearby-affiliation-pending`(1시간)에 둔다
 - 보낸 뒤 시트는 "다시 보내기(60초)" · "다른 주소로 바꾸기"이고 내 소속을 5초마다 다시 받아 그 조직이 인증되면 닫고 "○○ 소속을 인증했어요" 토스트. 기한이 지난 소속을 누르면 그 조직의 메일 단계로 연다(다시 인증)
-- 링크 페이지는 같은 화면(`VerifyEmailFlow`에 조직 id)이고 프로필이 없어도 된다. 끝내기는 `POST /v1/affiliations {organizationId, idToken}` 뒤 Firebase 사용자 지우기(같은 규칙). 결과 "소속을 인증했어요" · "… 1년 뒤에 다시 인증해요"와 "내 소속 보기"
+- 링크 페이지 `/verify-affiliation`은 같은 화면(`VerifyEmailFlow`의 `affiliation`)이고 프로필이 없어도 된다. 조직은 `organizationId` 쿼리, 없으면 이 브라우저에 남긴 보낸 기록에서 읽고, 둘 다 없으면(앱이나 다른 브라우저에서 보낸 링크) "어느 조직의 인증인지 알 수 없어요. 인증 메일을 보낸 기기에서 링크를 열어 주세요". 쿼리의 oobCode는 지우고 조직 id만 남긴다. 끝내기는 `POST /v1/affiliations {organizationId, idToken}` 뒤 Firebase 사용자 지우기(같은 규칙). 결과 "소속을 인증했어요" · "… 1년 뒤에 다시 인증해요"와 "내 소속 보기"
 - 오류: `EMAIL_DOMAIN_MISMATCH` "이 조직의 메일 주소가 아니에요 …", `ORGANIZATION_NOT_LEAF`, `ORGANIZATION_HAS_NO_DOMAIN` "이 조직은 아직 메일로 인증할 수 없어요", `CLUB_USES_PARTICIPATION`, 503 `EMAIL_VERIFICATION_DISABLED` "지금은 소속을 인증할 수 없어요", 링크가 다 쓰였으면 "… 설정 › 소속에서 인증 메일을 다시 받아 주세요". 그 밖은 이메일 인증의 문장
 - 설정 › 소속 화면: 인증한 소속(조직 · "상위 › …" · @도메인 · "…까지" 또는 "기한이 지났어요"와 "다시 인증", × 지우기는 확인 대화상자), 동아리 소속(참가 기록, 본인 기록이면 "본인이 기록함"), 동아리 등록 요청(이름 · 공식 링크 https · 소개 · 교내면 대학 고르기)과 내 요청(검토 중 · 등록됨(누르면 그 조직) · 반려와 까닭). 웹 구현 `features/affiliation`, `entities/affiliation`, `views/settings/ui/AffiliationSettingsPage.tsx`
 

@@ -6,16 +6,16 @@ import { VerifyEmailFlow } from './VerifyEmailFlow';
  * 앱 셸(탭 막대 · 화면 머리) 없이 가운데 한 열이다
  */
 export function VerifyEmailPage({
-  organizationId,
+  affiliation = false,
 }: {
-  /** 소속 인증 링크면 그 조직 id */
-  organizationId?: string;
+  /** 소속 인증 링크(/verify-affiliation)인지 */
+  affiliation?: boolean;
 }) {
   return (
     <main className="grid min-h-dvh place-items-center bg-background p-6">
       <div className="flex w-full max-w-[360px] flex-col items-center gap-8 text-center">
         <Wordmark height={26} />
-        <VerifyEmailFlow organizationId={organizationId} />
+        <VerifyEmailFlow affiliation={affiliation} />
       </div>
     </main>
   );

@@ -41,12 +41,12 @@ function Step({ title, children }: { title: string; children?: ReactNode }) {
  * 이동 링크는 문서를 새로 연다(<a href>): 이 문서의 Referrer-Policy가 탭에 남지 않게
  */
 export function VerifyEmailFlow({
-  organizationId,
+  affiliation = false,
 }: {
-  /** 있으면 소속 인증 링크(/verify-email/affiliation/{조직 id}) */
-  organizationId?: string;
+  /** 소속 인증 링크(/verify-affiliation)인지 */
+  affiliation?: boolean;
 }) {
-  const flow = useVerifyEmail(organizationId);
+  const flow = useVerifyEmail(affiliation);
   return (
     <>
       <FlowStep flow={flow} />
