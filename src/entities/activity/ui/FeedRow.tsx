@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import {
   ActivityRow,
   ItemMedia,
@@ -29,13 +30,16 @@ export function FeedRow({
   bundles = [],
   selected,
   onSelect,
+  action,
 }: {
   row: Activity;
   bundles?: RowBundle[];
   selected?: boolean;
   onSelect?: (row: Activity) => void;
+  /** 행 아래 글 시작선에 따로 누르는 것 하나(발견 "곧 모집해요"의 "열리면 알림"). 행 전체가 링크라 그 안에 넣지 않는다 */
+  action?: ReactNode;
 }) {
-  return (
+  const item = (
     <ActivityRow a={row} selected={selected} onSelect={onSelect}>
       <ItemMedia className="w-16 flex-col gap-[5px]">
         <KindText kind={row.kind} />
@@ -63,5 +67,13 @@ export function FeedRow({
         </div>
       </ActivityRow.Body>
     </ActivityRow>
+  );
+  if (!action) return item;
+  return (
+    <div>
+      {item}
+      {/* 왼쪽 열 64 + 열 사이 14만큼 들여 글과 줄을 맞춘다 */}
+      <div className="-mt-1.5 pb-4 pl-[78px]">{action}</div>
+    </div>
   );
 }

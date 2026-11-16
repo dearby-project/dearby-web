@@ -11,11 +11,14 @@ import {
 import { DEFAULT_COLOR, type OrganizationSummary } from '@/entities/program';
 import { startNavigation } from '@/shared/lib';
 
-/** 하위 조직 행(시안 ⑦): 64 썸네일(로고 · 자동 아이콘, 없으면 브랜드 색 위 첫 글자)과 이름. 누르면 그 조직 화면 */
+/** 하위 조직 행(시안 ⑦): 64 썸네일(로고 · 자동 아이콘, 없으면 브랜드 색 위 첫 글자)과 이름. 누르면 그 조직 화면. 발견의 조직 묶음도 쓴다 */
 export function OrganizationRow({
   organization,
+  sub,
 }: {
   organization: OrganizationSummary;
+  /** 이름 아래 보조 줄(발견의 "활동 5개") */
+  sub?: string;
 }) {
   const href = `/organizations/${organization.id}`;
   return (
@@ -39,6 +42,11 @@ export function OrganizationRow({
           <Text variant="rowTitle" lines={2}>
             {organization.name}
           </Text>
+          {sub && (
+            <Text variant="caption" tone="muted" className="mt-0.5">
+              {sub}
+            </Text>
+          )}
         </ItemContent>
       </Link>
     </Item>

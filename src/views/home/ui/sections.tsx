@@ -18,10 +18,10 @@ import {
   dayOf,
   FeedRow,
   feedRow,
-  flattenActivities,
+  flattenDiscover,
   groupByDay,
   nowMinute,
-  useActivityList,
+  useDiscoverList,
   type FeedStatus,
 } from '@/entities/activity';
 import { startNavigation, useNow } from '@/shared/lib';
@@ -83,6 +83,7 @@ export function MyActivities({
 
 /**
  * 모집 목록 한 섹션(시안 틀 ①의 "지원할 수 있는 활동" · "모집 예정인 활동"): 서버가 정렬한 목록을 날짜 소제목으로 묶는다.
+ * 목록은 발견 목록(GET /v1/discover/activities)이라 한 줄이 프로그램(계약의 시리즈) 하나이고 대표 회차를 보여 준다(계약 "한 줄의 단위"). 줄의 모양은 그대로다.
  * 불러오는 동안은 행 스켈레톤, 실패하면 다시 시도. 묶음은 늘 있고 비면 한 줄(empty, #192).
  * 목록이 길면 "활동 더 보기"로 다음 쪽을 이어 받는다. preview를 주면 처음 몇 개만 보여 주고 "모두 보기"로 전체 목록 화면을 연다
  */
@@ -100,18 +101,18 @@ export function FeedSection({
   title: string;
   sub: string;
   status: Exclude<FeedStatus, 'CLOSED'>;
-  /** 처음 이만큼만 보여 주고 끝에 전체 목록(/activities)을 여는 "모두 보기"를 둔다(홈의 지원할 수 있는 활동). 없으면 "활동 더 보기"로 끝까지 이어 받는다 */
+  /** 처음 이만큼만 받아 보여 주고 다음 쪽이 있으면 끝에 전체 목록(/activities)을 여는 "모두 보기"를 둔다(홈의 지원할 수 있는 활동). 없으면 "활동 더 보기"로 끝까지 이어 받는다 */
   preview?: number;
   /** 비었을 때의 한 줄 */
   empty: string;
   selectedId?: string;
   onSelect: (row: Activity) => void;
 }) {
-  const list = useActivityList(status);
+  const list = useDiscoverList({ status, size: preview });
   const nowMin = nowMinute(useNow(60_000));
-  const all = flattenActivities(list.data);
-  const activities = preview ? all.slice(0, preview) : all;
-  const more = preview !== undefined && all.length > preview;
+  const activities = flattenDiscover(list.data);
+  // 처음 몇 개만 받았고 다음 쪽이 있으면 전체 목록으로 가는 "모두 보기"를 둔다
+  const more = preview !== undefined && list.hasNextPage;
   if (list.isPending)
     return (
       <Section id={id} title={title} sub={sub}>

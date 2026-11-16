@@ -145,6 +145,21 @@ export type ActivitySummary = ActivityBase & {
 
 export type ActivityListPage = { items: ActivitySummary[]; totalCount: number };
 
+/**
+ * 발견 목록의 한 줄(GET /v1/discover/activities): 프로그램 하나의 대표 회차. 공개 목록의 항목과 같은 칸에
+ * 내가 "열리면 알림"을 걸었는지를 더했다(토큰 없이 받으면 null)
+ */
+export type DiscoverItem = ActivitySummary & {
+  recruitmentAlert: boolean | null;
+};
+
+/** 발견 목록의 쪽. nextCursor는 다음 쪽을 읽는 값(마지막 쪽이면 null)이고 뜻을 읽지 않고 그대로 돌려보낸다 */
+export type DiscoverPage = {
+  items: DiscoverItem[];
+  nextCursor: string | null;
+  totalCount: number;
+};
+
 /** 참여 방식(docs/api/activity.md "참여 방식") */
 export type JoinMode = ActivityRecord['joinMode'];
 

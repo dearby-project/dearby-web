@@ -13,8 +13,10 @@ import {
   useActivity,
   useActivitySelection,
 } from '@/entities/activity';
+import { openLogin } from '@/features/auth';
 import { JoinBar, useJoinFlow } from '@/features/join-activity';
 import { ActivityHostMenu, useActivityHost } from '@/features/open-activity';
+import { ActivityAlert } from '@/features/recruitment-alert';
 import {
   cameFromApp,
   startNavigation,
@@ -26,7 +28,7 @@ import { AppShell } from '@/widgets/app-shell';
 
 /**
  * 활동 상세(/activities/{id}, #83 · #103): 좁은 화면의 홈에서 행을 누르면 오는 화면이다. 서버의 활동(GET /v1/activities/{id})을
- * ActivityDetailView로 그린다. 받는 동안은 스켈레톤, 없는 활동(404)이면 안내, 실패하면 다시 시도다. "신청하러 가기"(앱 참여 활동은 참여 막대, features/join-activity)는 탭 막대 위에 떠 있다(셸의 floating). 머리 오른쪽은 공유, 개설자는 ⋯(공유 · 모집 닫기).
+ * ActivityDetailView로 그린다. 받는 동안은 스켈레톤, 없는 활동(404)이면 안내, 실패하면 다시 시도다. "신청하러 가기"(앱 참여 활동은 참여 막대, features/join-activity)는 탭 막대 위에 떠 있다(셸의 floating). 머리 오른쪽은 공유, 개설자는 ⋯(공유 · 모집 닫기). 모집 예정인 활동은 본문 위에 "열리면 알림"(features/recruitment-alert).
  * 홈에서 골라 온 활동을 보다가 화면을 넓히면(펼치면) 그 행이 골라진 홈의 두 칸으로 돌아간다(시안 "접는 기기" 연속성).
  * 주소로 바로 연 상세는 넓은 화면에서도 이 한 열 그대로다
  */
@@ -87,7 +89,10 @@ export function ActivityPage({ id }: { id: string }) {
     >
       <LoadingRegion loading={!activity && !error}>
         {activity ? (
-          <ActivityDetailView activity={activity} approved={host.approved} />
+          <>
+            <ActivityAlert activity={activity} onSignIn={() => openLogin()} />
+            <ActivityDetailView activity={activity} approved={host.approved} />
+          </>
         ) : isActivityMissing(error) ? (
           <Empty>
             <EmptyHeader>

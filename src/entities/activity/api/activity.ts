@@ -15,7 +15,7 @@ import type {
   ActivityBody,
   ActivityListPage,
   ActivityRecord,
-  RecruitmentStatus,
+  DiscoverPage,
 } from '../model/activity';
 
 // 활동 조회는 공개라 토큰 없이 부른다(서버는 잘못된 Bearer를 붙이면 조회도 401이다)
@@ -23,30 +23,11 @@ import type {
 /** 목록 한 쪽의 크기. 서버 기본값과 같다 */
 const PAGE_SIZE = 20;
 
-const listKey = (status: RecruitmentStatus) => ['activities', status];
 const activityKey = (id: string) => ['activity', id];
 
 /** 로그인한 사용자가 바뀌어도 지우지 않는 공개 데이터인지(앱 공급자의 캐시 비우기가 건너뛴다) */
 export const isPublicActivityQuery = (key: QueryKey) =>
   key[0] === 'activities' || key[0] === 'activity';
-
-/**
- * 모집 상태별 목록(GET /v1/activities?recruitmentStatus=). OPEN은 마감이 가까운 순, UPCOMING은 시작이 가까운 순으로 서버가 정렬해 주고
- * 같은 날짜 안에서는 같은 프로그램끼리 붙인다. 쪽을 넘기는 사이 분이 바뀌면 활동이 다른 묶음으로 옮겨 겹치거나 빠질 수 있다(서버 계약).
- */
-export function useActivityList(status: 'OPEN' | 'UPCOMING') {
-  return useInfiniteQuery({
-    queryKey: listKey(status),
-    queryFn: ({ pageParam }) =>
-      apiFetch<ActivityListPage>(
-        `/v1/activities?recruitmentStatus=${status}&page=${pageParam}&size=${PAGE_SIZE}`,
-      ),
-    initialPageParam: 0,
-    // 꽉 찬 쪽 뒤에만 다음 쪽이 있다(쪽 사이 이동으로 totalCount가 어긋나도 따라가지 않는다)
-    getNextPageParam: (last, _pages, page) =>
-      last.items.length < PAGE_SIZE ? undefined : page + 1,
-  });
-}
 
 /** 쪽을 합친 항목. 쪽을 넘기는 사이 겹친 활동은 먼저 받은 것만 남긴다 */
 export function flattenActivities(
@@ -58,23 +39,148 @@ export function flattenActivities(
     .filter((item) => !seen.has(item.id) && seen.add(item.id));
 }
 
-/** 발견이 한 번에 받는 수. 서버가 받는 최대(1~100)다 */
-const DISCOVER_SIZE = 100;
+/** 없는 주소인지(발견 API가 아직 배포되지 않은 서버). 이때는 오류가 아니라 빈 목록으로 본다 */
+const isNotDeployed = (error: unknown) =>
+  error instanceof ApiError && error.status === 404;
+
+const useUserId = () => useSession((state) => state.user?.id ?? null);
 
 /**
- * 발견의 목록(GET /v1/activities?recruitmentStatus=, 첫 쪽 100개). 발견은 받은 활동을 프로그램마다 한 줄로 묶고(lib/discover.ts)
- * 분야 · 조직 · 이름 찾기를 받은 것 안에서 한다. 서버에 발견 전용 목록이 생기면 바꾼다(docs/flows/discover.md "서버에 없는 것").
- * 활동 키라 로그인한 사용자가 바뀌어도 지우지 않는다
+ * 발견 목록(GET /v1/discover/activities, docs/api/discover.md): 공개 프로그램마다 한 줄이고 줄에는 대표 회차가 실린다
+ * (모집 중인 회차 가운데 마감이 가장 가까운 것, 없으면 모집 예정인 회차 가운데 시작이 가장 가까운 것).
+ * status를 빼면 모집 중인 줄에 이어 모집 예정인 줄이 온다. fieldId는 분야(태그 id). 쪽은 커서로 넘긴다.
+ * 로그인했으면 토큰을 붙여 줄마다 내가 "열리면 알림"을 걸었는지(recruitmentAlert)를 함께 받는다. 그래서 사용자마다 따로 둔다
  */
-export function useDiscoverActivities(status: 'OPEN' | 'UPCOMING') {
+export function useDiscoverList({
+  status,
+  fieldId,
+  size = PAGE_SIZE,
+  enabled = true,
+}: {
+  status?: 'OPEN' | 'UPCOMING';
+  fieldId?: string | null;
+  size?: number;
+  enabled?: boolean;
+}) {
+  const userId = useUserId();
+  return useInfiniteQuery({
+    queryKey: [
+      'discover',
+      'activities',
+      status ?? null,
+      fieldId ?? null,
+      size,
+      userId,
+    ],
+    queryFn: async ({ pageParam }): Promise<DiscoverPage> => {
+      const query = new URLSearchParams({ size: String(size) });
+      if (status) query.set('recruitmentStatus', status);
+      if (fieldId) query.set('fieldId', fieldId);
+      if (pageParam) query.set('cursor', pageParam);
+      const path = `/v1/discover/activities?${query}` as const;
+      try {
+        return await (userId
+          ? authorizedFetch<DiscoverPage>(path)
+          : apiFetch<DiscoverPage>(path));
+      } catch (error) {
+        if (isNotDeployed(error))
+          return { items: [], nextCursor: null, totalCount: 0 };
+        throw error;
+      }
+    },
+    initialPageParam: null as string | null,
+    getNextPageParam: (last) => last.nextCursor,
+    enabled,
+  });
+}
+
+/** 쪽을 합친 줄. 쪽을 넘기는 사이 자리가 바뀌어 겹친 줄은 먼저 받은 것만 남긴다 */
+export function flattenDiscover(data: { pages: DiscoverPage[] } | undefined) {
+  const seen = new Set<string>();
+  return (data?.pages ?? [])
+    .flatMap((page) => page.items)
+    .filter((item) => !seen.has(item.id) && seen.add(item.id));
+}
+
+/**
+ * 이름으로 활동 찾기(GET /v1/activities?q=): 공개 프로그램의 활동 가운데 이름에 그 글자가 든 것, 모집 중 → 모집 예정 → 지난 활동 순의 첫 쪽.
+ * q가 비면 부르지 않는다. 공개 검색이 아직 배포되지 않은 서버는 q를 운영자용 조건으로 보아 401 · 403을 주므로 그때는 빈 목록으로 본다
+ */
+export function useActivitySearch(query: string) {
+  const q = query.trim();
   return useQuery({
-    queryKey: [...listKey(status), 'discover'],
-    queryFn: async () =>
-      (
-        await apiFetch<ActivityListPage>(
-          `/v1/activities?recruitmentStatus=${status}&page=0&size=${DISCOVER_SIZE}`,
+    queryKey: ['activities', 'search', q],
+    queryFn: async () => {
+      try {
+        return (
+          await apiFetch<ActivityListPage>(
+            `/v1/activities?q=${encodeURIComponent(q)}&page=0&size=${PAGE_SIZE}`,
+          )
+        ).items;
+      } catch (error) {
+        if (
+          error instanceof ApiError &&
+          (error.status === 401 || error.status === 403)
         )
-      ).items,
+          return [];
+        throw error;
+      }
+    },
+    enabled: q !== '',
+  });
+}
+
+const alertPath = (activityId: string) =>
+  `/v1/recruitment-alerts/${encodeURIComponent(activityId)}` as const;
+const alertKey = (activityId: string, userId: string | null) => [
+  'recruitment-alert',
+  activityId,
+  userId,
+];
+
+/**
+ * 내가 이 활동에 "열리면 알림"을 걸었는지(GET /v1/recruitment-alerts/{activityId}). 활동 화면이 쓴다(목록은 줄의 recruitmentAlert).
+ * 로그인했을 때만 부르고, 아직 배포되지 않은 서버(404)에서는 걸지 않은 것으로 본다
+ */
+export function useRecruitmentAlert(
+  activityId: string,
+  { enabled = true } = {},
+) {
+  const userId = useUserId();
+  return useQuery({
+    queryKey: alertKey(activityId, userId),
+    queryFn: async () => {
+      try {
+        return (
+          await authorizedFetch<{ alerted: boolean }>(alertPath(activityId))
+        ).alerted;
+      } catch (error) {
+        if (isNotDeployed(error)) return false;
+        throw error;
+      }
+    },
+    enabled: enabled && userId !== null && isUuid(activityId),
+  });
+}
+
+/**
+ * "열리면 알림" 걸기(PUT) · 풀기(DELETE) /v1/recruitment-alerts/{activityId}. 모집 예정인 활동에만 걸린다(아니면 409 RECRUITMENT_NOT_UPCOMING).
+ * 되면 그 활동의 값을 넣고 발견 목록(줄의 recruitmentAlert)을 다시 받는다
+ */
+export function useSetRecruitmentAlert(activityId: string) {
+  const userId = useUserId();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (alerted: boolean) =>
+      authorizedFetch<unknown>(alertPath(activityId), {
+        method: alerted ? 'PUT' : 'DELETE',
+      }),
+    onSuccess: (_data, alerted) => {
+      queryClient.setQueryData(alertKey(activityId, userId), alerted);
+      return queryClient.invalidateQueries({
+        queryKey: ['discover', 'activities'],
+      });
+    },
   });
 }
 
