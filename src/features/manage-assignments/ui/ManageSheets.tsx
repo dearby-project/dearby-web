@@ -221,8 +221,9 @@ function AssignmentFormBody({
   const set = (patch: Partial<AssignmentForm>) =>
     setForm((current) => ({ ...current, ...patch }));
   const problem = formProblem(form);
+  // 과제의 대상은 참가자가 속하는 구분(지원할 때 고름 · 호스트가 배정)의 트랙만. 골라 담기(PICK) 구분은 서버가 400이라 빼고 보인다
   const groups = activity.trackGroups.filter(
-    (group) => group.tracks.length > 0,
+    (group) => group.tracks.length > 0 && (group.mode ?? 'APPLY') !== 'PICK',
   );
   return (
     <form
