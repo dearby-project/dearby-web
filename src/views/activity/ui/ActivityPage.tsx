@@ -15,7 +15,11 @@ import {
 } from '@/entities/activity';
 import { TimelineCards } from '@/features/activity-timeline';
 import { openLogin } from '@/features/auth';
-import { CalendarFeedTile, SaveActivityTile } from '@/features/save-activity';
+import {
+  CalendarFeedTile,
+  CalendarFileTile,
+  SaveActivityTile,
+} from '@/features/save-activity';
 import { MyRecordCard } from '@/features/record-stages';
 import { TimetableSummary } from '@/features/timetable';
 import { Curriculum } from '@/features/assignments';
@@ -141,7 +145,7 @@ export function ActivityPage({ id }: { id: string }) {
             approved={host.approved}
             // 모집 예정인 활동의 행동 타일: "열리면 알림"
             actions={
-              // 행동 타일: 내 활동에 추가 → 열리면 알림(모집 예정만) → 캘린더 구독
+              // 행동 타일: 내 활동에 추가 → 열리면 알림(모집 예정만) → 캘린더 구독 → 파일로 받기
               <>
                 <SaveActivityTile activity={activity} />
                 {activity.recruitmentStatus === 'UPCOMING' && (
@@ -151,6 +155,7 @@ export function ActivityPage({ id }: { id: string }) {
                   />
                 )}
                 <CalendarFeedTile />
+                <CalendarFileTile activity={activity} />
               </>
             }
           />

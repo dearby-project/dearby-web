@@ -104,6 +104,28 @@ export async function authorizedFetch<T>(
   }
 }
 
+/**
+ * 로그인했으면 access token을 붙여 GET하고 응답을 그대로 돌려준다(JSON이 아닌 파일을 받을 때). 로그인하지 않았으면 토큰 없이 부른다.
+ * 401이면 authorizedFetch처럼 refresh한 뒤 한 번만 다시 보낸다. 실패 응답도 그대로 돌려주니 부르는 쪽이 status를 본다
+ */
+export async function authorizedResponse(
+  path: `/v1/${string}`,
+): Promise<Response> {
+  const send = (token: string | null) =>
+    fetch(path, {
+      headers: {
+        'Accept-Language': 'ko',
+        ...(token && { Authorization: `Bearer ${token}` }),
+      },
+    });
+  const token = useSession.getState().accessToken;
+  const response = await send(token);
+  if (response.status !== 401 || !token) return response;
+  await refreshSession(token);
+  const renewed = useSession.getState().accessToken;
+  return renewed && renewed !== token ? send(renewed) : response;
+}
+
 /** 제공자 증표를 BFF로 보내 로그인한다. 실패하면 ApiError를 그대로 던진다. */
 export async function signIn(
   provider: SignInProvider,

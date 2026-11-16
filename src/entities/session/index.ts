@@ -1,5 +1,6 @@
 export {
   authorizedFetch,
+  authorizedResponse,
   deleteAccount,
   isSignedIn,
   signIn,
