@@ -3,7 +3,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { authorizedFetch, useSession } from '@/entities/session';
 import { ApiError } from '@/shared/api';
-import type { MyActivity } from '../model/types';
+import type { AnswerInput, MyActivity } from '../model/types';
+import { myApplicationKey } from './questions';
 
 // 내 활동과 앱 참여 신청(docs/api/participation.md "앱 참여 신청"). 로그인한 사용자마다 따로 둔다
 
@@ -58,22 +59,26 @@ export function useMyActivity(activityId: string, { enabled = true } = {}) {
 
 /**
  * 앱 참여 신청(POST /v1/activities/{id}/applications). 바로 참여는 정원 안이면 바로 승인, 개설자 승인은 대기다.
- * 응답이 내 활동이라 그대로 캐시에 넣고 홈의 내 활동 목록은 다시 받는다
+ * answers는 지원서 질문의 답이다: 빼면 저장된 답 그대로(질문이 없는 활동 · 거절 뒤 다시), 대기 중인 신청에 보내면 답을 통째로 바꾼다.
+ * 응답이 내 활동이라 그대로 캐시에 넣고 홈의 내 활동 목록과 내 신청(답)은 다시 받는다
  */
 export function useApply(activityId: string) {
   const userId = useUserId();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () =>
+    mutationFn: (answers?: AnswerInput[]) =>
       authorizedFetch<MyActivity>(
         `/v1/activities/${encodeURIComponent(activityId)}/applications`,
-        { method: 'POST' },
+        { method: 'POST', body: answers ? { answers } : undefined },
       ),
     onSuccess: (mine) => {
       queryClient.setQueryData(myActivityKey(activityId, userId), mine);
-      return queryClient.invalidateQueries({
-        queryKey: ['my-activities', 'list'],
-      });
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['my-activities', 'list'] }),
+        queryClient.invalidateQueries({
+          queryKey: myApplicationKey(activityId, userId),
+        }),
+      ]);
     },
   });
 }
@@ -87,6 +92,8 @@ export function useCancelMyActivity(activityId: string) {
       authorizedFetch<void>(myActivityPath(activityId), { method: 'DELETE' }),
     onSuccess: () => {
       queryClient.setQueryData(myActivityKey(activityId, userId), null);
+      // 취소하면 답도 함께 지워진다
+      queryClient.setQueryData(myApplicationKey(activityId, userId), null);
       return queryClient.invalidateQueries({
         queryKey: ['my-activities', 'list'],
       });

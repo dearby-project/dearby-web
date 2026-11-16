@@ -13,7 +13,7 @@ import { errorMessage } from '@/shared/api';
 /**
  * 회차 상세의 개설자 보기(시안 ㉙-d ⋯, 받는 동안은 activity가 없다): activity.edit이 있으면 모집 닫기 · 다시 열기
  * (PUT · DELETE /v1/activities/{id}/closed, 다시 열 수 있어 묻지 않고 바로 하고 토스트로 알린다).
- * 앱 참여 활동에서 participant.view가 있으면 참여자 화면으로 가는 메뉴와, 정원 줄에 쓸 승인된 수(#127 "n / m명")
+ * 앱 참여 활동에서 activity.edit이 있으면 지원서 질문 화면으로 가는 메뉴, participant.view가 있으면 참여자 화면으로 가는 메뉴와, 정원 줄에 쓸 승인된 수(#127 "n / m명")
  */
 export function useActivityHost(activity: ActivityRecord | undefined) {
   const id = activity?.id ?? '';
@@ -26,8 +26,11 @@ export function useActivityHost(activity: ActivityRecord | undefined) {
   const participants = useParticipants(id, { enabled: canView });
   const close = useCloseActivity(id);
   const closed = activity?.closedAt != null;
+  const canEdit = permissions.includes('activity.edit');
   return {
-    canEdit: permissions.includes('activity.edit'),
+    canEdit,
+    // 지원서 질문은 앱에서 신청받는 활동에만 둔다(바깥 링크 활동은 서버 409 NOT_APP_JOIN)
+    canEditQuestions: activity !== undefined && joinsInApp(activity) && canEdit,
     canViewParticipants: canView,
     approved: participants.data?.filter(
       (participant) => participant.approvalStatus === 'APPROVED',
