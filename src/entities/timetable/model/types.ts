@@ -82,6 +82,16 @@ export type MineBlock = {
   onlineUrl: string | null;
   overlapping: boolean;
   entries: MineEntry[];
+  /** 반복 일정의 이 회차만 고쳤는지(서버 #267). 바꾼 값은 title · from · to · place · onlineUrl에 이미 들어 있다. 옛 서버에는 없다 */
+  changed?: boolean;
+  /** 바꾼 칸의 이름(title · from · to · place · onlineUrl) */
+  changedFields?: string[];
+  /** 취소한 회차(내 시간표에만 온다, 오늘 카드에는 없다) */
+  cancelled?: boolean;
+  /** 보강으로 표시한 일정 */
+  makeup?: boolean;
+  /** 칸이 시작하는 날이 쉬는 날이면 그 쉬는 날(반복이 아닌 일정 · 활동 기간의 칸만) */
+  holiday?: { from: string; to: string; name: string | null } | null;
 };
 
 /** 내 일정(GET …/timetable/mine) */

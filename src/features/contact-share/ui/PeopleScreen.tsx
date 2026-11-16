@@ -18,10 +18,12 @@ import {
 import {
   useContactList,
   useGiftCard,
+  useMarkContactShareAsked,
   useMyContactShare,
   useSetMyContactShare,
   type ContactListItem,
 } from '@/entities/contact-share';
+import { headJobLine } from '@/entities/profile';
 import { ApiError, errorMessage } from '@/shared/api';
 import { startNavigation } from '@/shared/lib';
 import { ConfirmDialog, LoadError } from '@/shared/ui';
@@ -70,7 +72,17 @@ export function PeopleScreen({ activityId }: { activityId: string }) {
     enabled: shown && !mine.data?.closed,
   });
   const gift = useGiftCard(activityId);
+  const markAsked = useMarkContactShareAsked(activityId);
   const [confirming, setConfirming] = useState(false);
+  // 처음 들어가면 묻기(계약 02 "참가자 목록에서 공유", 서버 #268 asked): 호스트가 켰고 확정된 참가자이고 닫히지 않았고
+  // 아직 보이지도 묻지도 않았으면 들어오자마자 묻는다. 켜면 서버가 물었다고 남기고, "취소"로 닫으면 PATCH {asked: true}
+  const ask =
+    mine.data?.enabled === true &&
+    mine.data.participant &&
+    !mine.data.closed &&
+    !mine.data.shown &&
+    mine.data.asked === false;
+  const [answered, setAnswered] = useState(false);
 
   if (mine.isError && !mine.data)
     return (
@@ -176,8 +188,18 @@ export function PeopleScreen({ activityId }: { activityId: string }) {
                 title={name}
                 subtitle={[
                   `@${person.handle}`,
+                  // 공개 프로필의 직업 한 줄(서버가 줄에 싣는다, #265)
+                  person.currentJobs &&
+                    headJobLine({
+                      employmentStatus: person.employmentStatus ?? null,
+                      currentJobs: person.currentJobs,
+                      jobSeeking: person.jobSeeking,
+                    }),
                   person.selfRecorded && '본인이 기록함',
-                  person.givenCardId && '명함을 건넸어요',
+                  person.givenCardId &&
+                    (person.givenCardName
+                      ? `‘${person.givenCardName}’ 명함을 건넸어요`
+                      : '명함을 건넸어요'),
                 ]
                   .filter(Boolean)
                   .join(' · ')}
@@ -216,6 +238,24 @@ export function PeopleScreen({ activityId }: { activityId: string }) {
         variant="default"
         pending={setMine.isPending}
         onConfirm={() => toggle(true)}
+      />
+      {/* 처음 들어가면 묻기: 켜면 위와 같고, 닫으면 물었다고 남긴다 */}
+      <ConfirmDialog
+        open={ask && !answered && !confirming}
+        onOpenChange={(open) => {
+          if (open) return;
+          setAnswered(true);
+          if (!setMine.isPending) markAsked.mutate();
+        }}
+        title="목록에 나를 보일까요"
+        message="같은 활동에서 목록을 켠 참가자끼리 서로 보이고 명함을 건넬 수 있어요. 이름 · 핸들 · 사진이 보이고, 나중에 위 스위치로 바꿀 수 있어요"
+        action="보이기"
+        variant="default"
+        pending={setMine.isPending}
+        onConfirm={() => {
+          setAnswered(true);
+          toggle(true);
+        }}
       />
     </div>
   );

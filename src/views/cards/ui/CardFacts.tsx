@@ -2,7 +2,11 @@
 
 import Link from 'next/link';
 import { Icon, ListGroup, ListRow } from '@dearby/design-system';
-import type { CardActivity, GuestReceivedCard } from '@/entities/card';
+import {
+  cardActivitySubtitle,
+  type CardActivity,
+  type GuestReceivedCard,
+} from '@/entities/card';
 import { period } from '@/entities/project';
 import { startNavigation } from '@/shared/lib';
 import { metDay } from '../lib/met';
@@ -62,7 +66,7 @@ export function CardFacts({ card }: { card: GuestReceivedCard }) {
   );
 }
 
-/** 명함으로 받은 활동 기록 한 묶음. 줄을 누르면 그 활동 화면으로 간다. 본인이 남긴 기록에는 "본인이 기록함". 없으면 그리지 않는다 */
+/** 명함으로 받은 활동 기록 한 묶음. 줄을 누르면 그 활동 화면으로 간다. 수료면 "수료", 본인이 남긴 기록에는 "본인이 기록함". 없으면 그리지 않는다 */
 function Activities({
   title,
   items,
@@ -73,14 +77,15 @@ function Activities({
   if (items.length === 0) return null;
   return (
     <ListGroup title={title}>
-      {items.map(({ activity, selfRecorded }) => {
+      {items.map((item) => {
+        const { activity } = item;
         const href = `/activities/${activity.id}`;
         return (
           <ListRow
             key={activity.id}
             asChild
             title={activity.name}
-            subtitle={selfRecorded ? '본인이 기록함' : undefined}
+            subtitle={cardActivitySubtitle(item)}
             trailing={chevron}
           >
             <Link href={href} onNavigate={() => startNavigation(href)} />

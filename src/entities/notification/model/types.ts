@@ -14,6 +14,7 @@ export type NotificationType =
   | 'ASSIGNMENT_DUE'
   | 'OCCURRENCE_CANCELLED'
   | 'OCCURRENCE_SKIPPED'
+  | 'CLUB_REQUEST_RESULT'
   // 모르는 종류(웹이 오래됐을 때)
   | (string & {});
 
