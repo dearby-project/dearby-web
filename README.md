@@ -372,6 +372,27 @@ src/
 - 오픈소스 라이선스는 서버 컴포넌트가 프리렌더 때 읽습니다. 싣는 패키지는 lock에서 `dev` · `devOptional` · `optional`이 아닌 런타임 의존성 전부이고(브라우저 번들에 들어가지 않는 Next 빌드 도구도 실린다), 디자인 시스템(`@dearby`)은 뺍니다. 라이선스 본문은 각 패키지의 `LICENSE` · `LICENCE` · `COPYING` 파일이고, 본문이 같은 패키지끼리 묶습니다. 글꼴은 디자인 시스템의 `static/fonts/pretendard/LICENSE.txt`를 그대로 싣습니다.
 - 이 페이지는 `dynamic = 'error'`라 요청 때 그리게 바뀌면 빌드가 실패합니다(배포된 함수에는 `node_modules`가 없다). 의존성을 바꾸면 다음 빌드에 저절로 반영됩니다.
 
+## 앱 링크
+
+웹 주소를 앱이 바로 열 수 있게 연결 파일 둘을 냅니다(iOS 유니버설 링크, Android 앱 링크). 값은 `src/app/.well-known/app-links.ts` 한 곳에 있고 모두 공개 값입니다.
+
+| 주소 | 내용 | 라우트 |
+| --- | --- | --- |
+| `/.well-known/apple-app-site-association` | iOS 앱 `4V9FVN3VQF.io.wid.dearby`가 여는 경로(`applinks.details[].components`) | `src/app/.well-known/apple-app-site-association/route.ts` |
+| `/.well-known/assetlinks.json` | Android 앱 `io.wid.dearby`와 서명 인증서의 SHA-256 지문 | `src/app/.well-known/assetlinks.json/route.ts` |
+
+- 앱이 여는 경로: `/x` · `/x/`(명함 교환. 코드는 주소의 조각이라 경로 맞추기에 쓰이지 않는다), `/activities/*`, `/programs/*`, `/organizations/*`, `/users/*`, `/discover`, `/cards/*`. 웹에만 있는 화면(로그인 콜백 `/auth/*`, `/open`, 설정, 약관 등)은 적지 않아 웹에서 열립니다. 앱이 깔려 있지 않으면 지금처럼 웹이 열립니다.
+- 둘 다 라우트 핸들러가 빌드할 때 한 번 만들어 정적으로 냅니다(`force-static`). 확장자 없는 `apple-app-site-association`도 `Content-Type: application/json`이고 리다이렉트가 없습니다(끝에 `/`를 붙인 주소만 308).
+- Android 지문은 `ANDROID_CERT_FINGERPRINTS` 배열에 한 줄씩 더합니다. 지금은 Debug 서명 하나이고, Release 서명과 Play 앱 서명 키의 지문은 Play Console에서 받아 더해야 스토어에서 받은 앱이 링크를 엽니다. 배열이 비면 파일을 내지 않습니다(404).
+- 배포 뒤 확인:
+
+```sh
+curl -sI https://dearby.wid.io.kr/.well-known/apple-app-site-association   # 200, content-type: application/json, location 없음
+curl -s  https://dearby.wid.io.kr/.well-known/apple-app-site-association
+curl -sI https://dearby.wid.io.kr/.well-known/assetlinks.json              # 200, content-type: application/json
+curl -s  https://app-site-association.cdn-apple.com/a/v1/dearby.wid.io.kr  # Apple이 받아 둔 사본(반영까지 시간이 걸린다)
+```
+
 ## 공용 코어
 
 웹 · iOS · Android가 같은 규칙과 같은 글자를 쓰게 [dearby-core](https://github.com/fixabley/dearby-core)(Rust → WebAssembly)가 정한 것을 부릅니다. 받는 법과 약속은 코어 저장소의 `docs/clients.md`에 있습니다.

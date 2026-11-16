@@ -1,0 +1,34 @@
+// 앱 링크(iOS 유니버설 링크 · Android 앱 링크)의 값. 웹 주소를 앱이 열 수 있게 두 파일로 낸다:
+// /.well-known/apple-app-site-association, /.well-known/assetlinks.json. 모두 공개 값이다(비밀이 아니다)
+
+/** iOS 앱(Team ID.번들 ID). 앱의 Associated Domains에 `applinks:dearby.wid.io.kr`가 있다 */
+export const IOS_APP_ID = '4V9FVN3VQF.io.wid.dearby';
+
+/**
+ * 앱이 여는 웹 경로(iOS `applinks.details[].components`의 경로 무늬). 앱에 같은 화면이 있는 것만 적는다:
+ * 명함 교환(/x. 코드는 주소의 조각이라 경로 맞추기에 쓰이지 않는다), 활동 · 프로그램 · 조직 · 프로필, 발견, 명함.
+ * 웹에만 있는 화면(로그인 콜백 /auth/*, 개설 /open, 설정, 약관 등)은 적지 않아 웹에서 열린다
+ */
+export const APP_PATHS = [
+  '/x',
+  '/x/',
+  '/activities/*',
+  '/programs/*',
+  '/organizations/*',
+  '/users/*',
+  '/discover',
+  '/cards/*',
+];
+
+/** Android 앱의 패키지 이름 */
+export const ANDROID_PACKAGE = 'io.wid.dearby';
+
+/**
+ * Android 앱 서명 인증서의 SHA-256 지문(쌍점으로 나눈 대문자 16진수). 여기 있는 키로 서명한 앱만 웹 주소를 바로 연다.
+ * 값을 더하려면 이 배열에 한 줄을 더한다. 비어 있으면 assetlinks.json을 내지 않는다(404)
+ */
+export const ANDROID_CERT_FINGERPRINTS: string[] = [
+  // Debug 서명
+  '91:E3:35:92:3F:21:75:61:A3:D1:7A:D0:F7:E8:5E:EA:BC:86:41:01:EA:48:96:70:DF:CA:DF:1B:9B:20:69:46',
+  // Release 서명과 Play 앱 서명 키의 지문은 Play Console에서 받아 여기에 더한다
+];
