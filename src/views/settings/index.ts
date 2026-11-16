@@ -1,3 +1,7 @@
+export {
+  CalendarSettingsPage,
+  CalendarSettingsSkeleton,
+} from './ui/CalendarSettingsPage';
 export { AccountSettingsPage } from './ui/AccountSettingsPage';
 export { NotificationSettingsPage } from './ui/NotificationSettingsPage';
 export { SettingsPage } from './ui/SettingsPage';

@@ -32,7 +32,7 @@ const POLICIES = [
 ];
 
 /**
- * 설정(시안 ㉗-h, 로그인해야 열린다): 사진·이름 카드(프로필 수정) → 계정 설정 → 환경설정(알림·화면 모드) → 리소스(지원팀 문의하기: 문의 시트)
+ * 설정(시안 ㉗-h, 로그인해야 열린다): 사진·이름 카드(프로필 수정) → 계정 설정 → 환경설정(알림·캘린더 구독·화면 모드) → 리소스(지원팀 문의하기: 문의 시트)
  * → 로그아웃(확인 대화상자) → 바닥 줄 버전과 약관 링크. 권한·스토어 리뷰는 앱 기능이라 웹에 두지 않는다(#39).
  * version은 package.json의 버전과 배포 커밋(있을 때, 서버에서 넘긴다)이다
  */
@@ -55,6 +55,17 @@ export function SettingsPage({ version }: { version: string }) {
             <Link
               href="/settings/notifications"
               onNavigate={() => startNavigation('/settings/notifications')}
+            />
+          </ListRow>
+          <ListRow
+            asChild
+            icon="calendarAdd"
+            title="캘린더 구독"
+            trailing={chevron}
+          >
+            <Link
+              href="/settings/calendar"
+              onNavigate={() => startNavigation('/settings/calendar')}
             />
           </ListRow>
           <ListRow

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
+import Link from 'next/link';
 import {
   Badge,
   Button,
@@ -31,7 +32,7 @@ import {
   type ActivityTimeline,
   type TimelineRow,
 } from '@/entities/activity';
-import { useNow } from '@/shared/lib';
+import { startNavigation, useNow } from '@/shared/lib';
 import { LoadError } from '@/shared/ui';
 import { useTimeline } from '../model/use-timeline';
 import { ProgressBar } from './ProgressBar';
@@ -131,7 +132,18 @@ export function TimelineCards({
           </Timeline>
           {selecting && (
             <ScheduleCard.Note className="mt-1">
-              합격하면 일정이 내 캘린더에 자동으로 들어가요
+              {/* 캘린더 구독으로(그 주소를 캘린더 앱에 넣어 두면 합격한 뒤 일정이 들어온다) */}
+              <Link
+                href="/settings/calendar"
+                onNavigate={() => startNavigation('/settings/calendar')}
+                className="underline-offset-2 hover:underline"
+              >
+                합격하면 일정이 내 캘린더에 자동으로 들어가요
+                <Icon
+                  name="chevronRight"
+                  className="ml-0.5 inline size-3.5 align-[-2px]"
+                />
+              </Link>
             </ScheduleCard.Note>
           )}
           {/* 온라인 링크(#118): 타임라인 줄은 글만 받아 카드 아래에 눌러 여는 줄로 둔다 */}
