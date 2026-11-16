@@ -117,6 +117,22 @@ export function useRemoveReceivedCard(id: string) {
   });
 }
 
+/**
+ * 명함을 받은 사람이 보는 프로필(GET /v1/profiles/{handle}에 토큰을 붙임, card-exchange.md "명함을 받은 사람이 보는 프로필"):
+ * 그 사람에게서 받은(거두지 않은) 명함이 있으면 participatingActivities · pastActivities가 온다. 없으면 그 칸이 없다
+ */
+export function useHeldProfile(handle: string) {
+  const userId = useUserId();
+  return useQuery({
+    queryKey: ['held-profile', handle, userId],
+    queryFn: () =>
+      authorizedFetch<Partial<ReceivedCard['profile']>>(
+        `/v1/profiles/${encodeURIComponent(handle)}`,
+      ),
+    enabled: userId !== null,
+  });
+}
+
 /** 건넨 명함(GET /v1/given-cards, 마지막으로 건넨 때가 최근인 순, 거둔 기록도 남는다) */
 export function useGivenCards() {
   const userId = useUserId();
