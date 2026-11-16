@@ -49,6 +49,8 @@ export type ExchangeCodeStatus = {
   status: 'ACTIVE' | 'USED' | 'EXPIRED' | 'NONE';
   expiresAt: string | null;
   redeemedBy: CardPerson | null;
+  /** 가입하지 않은 사람(게스트)이 받았는지. 그 게스트가 가입해 옮기면 false가 되고 redeemedBy에 그 사람이 온다 */
+  redeemedByGuest?: boolean;
   receivedCardId: string | null;
   givenCardId: string | null;
 };
@@ -104,3 +106,12 @@ export type ReceivedCardSummary = ReceivedCardBase & {
     | 'currentJobs'
   >;
 };
+
+/** 게스트(가입하지 않은 사람)의 받은 명함: 회원의 받은 명함에서 회원만 갖는 칸(메모, 건넨 내 명함)을 뺀 모양 */
+export type GuestReceivedCard = Omit<ReceivedCard, 'memo' | 'givenCard'>;
+
+/** 게스트의 받은 명함 목록의 한 줄 */
+export type GuestReceivedCardSummary = Omit<
+  ReceivedCardSummary,
+  'memo' | 'givenCard'
+>;

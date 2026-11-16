@@ -21,6 +21,7 @@ const SCREENS: Record<string, PendingScreen> = {
   '/discover': { title: '발견', active: 'discover' },
   '/cards/mine': { title: '명함', active: 'cards' },
   '/cards/manage': { title: '내 명함', active: 'cards' },
+  '/guest/cards': { title: '받아 둔 명함', active: 'cards' },
   '/profile': {
     title: '내 프로필',
     active: 'profile',

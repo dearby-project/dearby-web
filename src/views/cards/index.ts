@@ -1,6 +1,9 @@
 export { CardsPage } from './ui/CardsPage';
 export { EditCardPage } from './ui/EditCardPage';
+export { ClaimPage } from './ui/ClaimPage';
 export { ExchangeError } from './ui/ExchangeError';
+export { GuestCardPage } from './ui/GuestCardPage';
+export { GuestCardsPage } from './ui/GuestCardsPage';
 export { ExchangePage } from './ui/ExchangePage';
 export { ManageCardsPage } from './ui/ManageCardsPage';
 export { ReceivedCardPage } from './ui/ReceivedCardPage';

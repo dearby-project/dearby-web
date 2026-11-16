@@ -10,7 +10,6 @@ import {
   toast,
 } from '@dearby/design-system';
 import { useSession } from '@/entities/session';
-import { openLogin } from '@/features/auth';
 import { openCreateProfile } from '@/features/create-profile';
 import { ReceiveCard, useScannedCode } from '@/features/exchange-card';
 import { startNavigation, useDelayed } from '@/shared/lib';
@@ -26,7 +25,7 @@ const SLOW_MS = 6_000;
  * 읽자마자 주소에서 지운다(features/exchange-card). 웹에서 카메라로 찍는 기능은 없다.
  * - 로그인했으면 코드를 읽자마자 QR을 띄운 사람의 명함을 받는다(고르거나 확인하는 단계가 없다). 되면 받은 명함 화면으로 간다.
  *   내 명함은 저절로 건네지지 않고, 받은 명함 화면의 "나도 명함 주기"로 건넨다
- * - 로그인하지 않았으면 가입 · 로그인 안내(받으려면 회원이어야 한다). 로그인하면 이 화면에 그대로 남아 이어서 받는다(코드는 1분만 쓸 수 있다)
+ * - 로그인하지 않았으면 가입 없이 게스트로 받는다(이 브라우저에 게스트 세션이 생긴다). 되면 게스트의 받은 명함 화면(/guest/cards/{id})으로 간다
  * - 코드 없이 열었으면 안내만 한다
  * - 어떤 경우에도 빈 화면으로 두지 않는다: 기다리는 동안 "명함을 받을 준비를 하고 있어요", 오래 걸리면 새로 고침 안내, 그리다 오류가 나면 app/x/error.tsx
  */
@@ -82,25 +81,19 @@ export function ExchangePage() {
               </Link>
             </Button>
           </div>
-        ) : status === 'signedOut' ? (
-          <div className="flex flex-col items-start gap-3 py-6">
-            <Text variant="body">
-              명함을 받으려면 Dearby 회원이어야 해요. 로그인하거나 가입하면 바로
-              받아요
-            </Text>
-            <Text variant="caption" tone="muted">
-              QR은 1분 동안만 쓸 수 있어요. 시간이 지났으면 상대의 QR을 다시
-              찍어 주세요
-            </Text>
-            <Button onClick={() => openLogin()}>로그인</Button>
-          </div>
         ) : (
+          // 로그인했으면 회원으로, 아니면 가입 없이 게스트로 받는다
           <ReceiveCard
             code={code}
+            guest={status === 'signedOut'}
             onCreateProfile={openCreateProfile}
             onDone={(card) => {
               toast(`${card.profile.name}님의 명함을 받았어요`);
-              router.replace(`/cards/received/${card.id}`);
+              router.replace(
+                status === 'signedOut'
+                  ? `/guest/cards/${card.id}`
+                  : `/cards/received/${card.id}`,
+              );
             }}
           />
         )}
