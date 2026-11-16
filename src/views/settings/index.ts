@@ -7,3 +7,4 @@ export { NotificationSettingsPage } from './ui/NotificationSettingsPage';
 export { SettingsPage } from './ui/SettingsPage';
 export { AccountSettingsSkeleton, ProfileCardSkeleton } from './ui/skeletons';
 export { ThemeSettingsPage } from './ui/ThemeSettingsPage';
+export { AffiliationSettingsPage } from './ui/AffiliationSettingsPage';

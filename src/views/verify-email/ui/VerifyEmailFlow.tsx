@@ -40,8 +40,13 @@ function Step({ title, children }: { title: string; children?: ReactNode }) {
  * 이메일 인증 링크 페이지의 화면(잎 클라이언트 컴포넌트). 단계와 동작은 model/use-verify-email.ts에 있고 여기는 그리기와 입력 전달만 한다.
  * 이동 링크는 문서를 새로 연다(<a href>): 이 문서의 Referrer-Policy가 탭에 남지 않게
  */
-export function VerifyEmailFlow() {
-  const flow = useVerifyEmail();
+export function VerifyEmailFlow({
+  affiliation = false,
+}: {
+  /** 소속 인증 링크(/verify-affiliation)인지 */
+  affiliation?: boolean;
+}) {
+  const flow = useVerifyEmail(affiliation);
   return (
     <>
       <FlowStep flow={flow} />
@@ -59,6 +64,10 @@ function FlowStep({ flow }: { flow: ReturnType<typeof useVerifyEmail> }) {
     if (address.trim()) flow.submitAddress(address);
   };
 
+  // 돌아갈 곳: 프로필 인증은 프로필 수정, 소속 인증은 설정 › 소속
+  const back = flow.affiliation
+    ? { href: '/settings/affiliations', label: '소속 설정으로' }
+    : { href: '/profile/edit', label: '프로필 수정으로' };
   switch (flow.kind) {
     case 'checking':
     case 'working':
@@ -74,7 +83,7 @@ function FlowStep({ flow }: { flow: ReturnType<typeof useVerifyEmail> }) {
             메일에 있는 링크를 그대로 열어 주세요
           </Text>
           <Button asChild size="lg" block variant="mint">
-            <a href="/profile/edit">프로필 수정으로</a>
+            <a href={back.href}>{back.label}</a>
           </Button>
         </Step>
       );
@@ -84,7 +93,7 @@ function FlowStep({ flow }: { flow: ReturnType<typeof useVerifyEmail> }) {
           <Text variant="body" tone="muted">
             Dearby에 로그인하면 이어서 인증해요
           </Text>
-          <Button size="lg" block onClick={() => openLogin('/verify-email')}>
+          <Button size="lg" block onClick={() => openLogin(flow.path)}>
             로그인
           </Button>
         </Step>
@@ -102,11 +111,12 @@ function FlowStep({ flow }: { flow: ReturnType<typeof useVerifyEmail> }) {
       );
     case 'ask':
       return (
-        <Step title="이메일 인증">
+        <Step title={flow.affiliation ? '소속 인증' : '이메일 인증'}>
           <form onSubmit={submit} className="flex flex-col gap-3 text-left">
             <Text variant="body" tone="muted" className="text-center">
-              메일을 받은 주소를 입력해 주세요. 인증하면 내 프로필의 이메일이 그
-              주소로 바뀌어요
+              {flow.affiliation
+                ? '메일을 받은 기관 주소를 입력해 주세요. 주소는 저장하지 않고 도메인만 남아요'
+                : '메일을 받은 주소를 입력해 주세요. 인증하면 내 프로필의 이메일이 그 주소로 바뀌어요'}
             </Text>
             <FieldGroup>
               <Field className="flex-row items-center gap-3">
@@ -143,6 +153,19 @@ function FlowStep({ flow }: { flow: ReturnType<typeof useVerifyEmail> }) {
         </Step>
       );
     case 'done':
+      if (flow.affiliation)
+        return (
+          <Step title="소속을 인증했어요">
+            <Text variant="body" tone="muted" className="break-all">
+              {flow.email
+                ? `${flow.email} 주소로 소속을 인증했어요. 1년 뒤에 다시 인증해요`
+                : '소속을 인증했어요. 1년 뒤에 다시 인증해요'}
+            </Text>
+            <Button asChild size="lg" block variant="mint">
+              <a href="/settings/affiliations">내 소속 보기</a>
+            </Button>
+          </Step>
+        );
       return (
         <Step title="인증했어요">
           <Text variant="body" tone="muted" className="break-all">
@@ -172,7 +195,7 @@ function FlowStep({ flow }: { flow: ReturnType<typeof useVerifyEmail> }) {
             block
             variant={flow.retry ? 'ghost' : 'mint'}
           >
-            <a href="/profile/edit">프로필 수정으로</a>
+            <a href={back.href}>{back.label}</a>
           </Button>
         </Step>
       );

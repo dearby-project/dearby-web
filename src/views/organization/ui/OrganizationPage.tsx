@@ -7,8 +7,10 @@ import {
   Card,
   CardTitle,
   RowList,
+  Text,
   TextSkeleton,
 } from '@dearby/design-system';
+import { useRegisteredPrograms } from '@/entities/affiliation';
 import { dayKeyAt, nowMinute, selectActivity } from '@/entities/activity';
 import {
   OrganizationPath,
@@ -101,6 +103,43 @@ function Programs({
           onMore={() => void list.fetchNextPage()}
         />
       )}
+    </ListCard>
+  );
+}
+
+/**
+ * "이 조직에 등록된 활동"(계약 02 "조직 페이지", 서버 GET /v1/organizations/{id}/registered-programs, #264): 소속 회원이 이 조직과 하위 조직에
+ * 등록한 공개 프로그램(등록 순). 조직이 연 프로그램과 섞지 않는다. 비면 카드가 없다
+ */
+function RegisteredPrograms({ id, today }: { id: string; today: string }) {
+  const list = useRegisteredPrograms(id);
+  const title = '이 조직에 등록된 활동';
+  if (list.isPending)
+    return (
+      <ListCard title={title}>
+        <RowsSkeleton />
+      </ListCard>
+    );
+  if (list.isError)
+    return (
+      <ListCard title={title}>
+        <LoadError
+          message="등록된 활동을 불러오지 못했어요"
+          onRetry={() => void list.refetch()}
+        />
+      </ListCard>
+    );
+  if (list.data.items.length === 0) return null;
+  return (
+    <ListCard title={title}>
+      <Text as="p" variant="caption" tone="muted" className="-mt-1 mb-2">
+        소속 회원이 연 활동이에요. 기관이 공식으로 연 것은 아니에요
+      </Text>
+      <RowList>
+        {list.data.items.map((program) => (
+          <ProgramListRow key={program.id} program={program} today={today} />
+        ))}
+      </RowList>
     </ListCard>
   );
 }
@@ -206,6 +245,7 @@ export function OrganizationPage({
         </EntityHead>
         <div className="mt-7 flex flex-col gap-7">
           <Programs list={programs} today={today} />
+          <RegisteredPrograms id={organization.id} today={today} />
           <Children id={organization.id} />
         </div>
       </article>

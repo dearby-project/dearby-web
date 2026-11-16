@@ -56,6 +56,15 @@
 - 프로그램 목록과 하위 조직 목록은 20개씩 받고 "프로그램 더 보기" · "하위 조직 더 보기"로 잇는다
 - 하위 조직의 프로그램은 세지 않는다(서버 규칙: 그 조직에 바로 딸린 것만)
 
+## 소속 회원이 연 활동(서버 #264)
+
+계약 02 "활동 등록" · "조직 페이지". 서버 [소속 인증과 활동 등록 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/affiliation.md).
+
+- 조직 화면: "프로그램" 카드 아래 **이 조직에 등록된 활동** 카드(`GET /v1/organizations/{id}/registered-programs`, 이 조직과 모든 하위 조직, 등록 순). 위에 "소속 회원이 연 활동이에요. 기관이 공식으로 연 것은 아니에요", 줄은 프로그램 행과 같다. 비면 카드가 없다. 진행 중 · 예정 · 지난 나누기와 하위 조직 거르기는 아직 없다
+- 프로그램 화면: 사용자가 연 프로그램이 등록돼 있으면 여는 사람 줄 아래 "소속 회원이 연 활동 · {조직} ›"(누르면 조직 화면, `GET /v1/programs/{id}/registration`)
+- 개설자 보기 ⋯ › **조직에 등록**(사용자가 연 프로그램의 `program.edit`): 시트에 "등록하면 조직 페이지에 “소속 회원이 연 활동”으로 보여요 …", 고를 조직은 기한이 남은 내 인증 소속(@도메인)과 내 동아리, 지금 등록한 조직에 체크. 줄을 누르면 바로 `PUT {organizationId}`, "등록 떼기"는 `DELETE`. 소속이 없으면 "인증한 소속이 없어요"와 "소속 인증하러 가기"(설정 › 소속). 실패: `REGISTRATION_LOCKED` "신청이나 담기가 생긴 뒤에는 등록한 조직을 바꾸거나 뗄 수 없어요", `NOT_AFFILIATED` "지금 소속된 조직에만 등록할 수 있어요 …", `ORGANIZATION_NOT_LEAF`, 403
+- 웹 구현: `features/affiliation`의 `RegistrationSheet` · `RegistrationLine`, `entities/affiliation`
+
 ## 상태
 
 | 상태 | 프로그램 화면 | 조직 화면 |

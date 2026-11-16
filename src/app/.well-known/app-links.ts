@@ -28,6 +28,8 @@ export const APP_PATHS = [
   // 게스트가 받아 둔 명함을 앱에서 이어받는 주소(/claim#이관 코드)
   '/claim',
   '/claim/',
+  // 소속 인증 메일의 링크(Firebase 이메일 링크가 돌아오는 곳, 서버 #264). 앱이 없으면 웹 페이지가 인증을 마친다
+  '/verify-affiliation',
 ];
 
 /** Android 앱의 패키지 이름 */
