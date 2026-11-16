@@ -70,7 +70,8 @@ src/
               recruitment-alert: 열리면 알림 버튼과 행동 타일, activity-timeline: 활동 상세의 선발 과정 카드 · 일정 카드 · 트랙 고르기,
               open-program: 프로그램 만들기 · 수정 폼과 개설자 보기, open-activity: 활동(회차) 만들기 폼 · 일정 시트와 새 회차 열기 시트 · 회차 개설자 ⋯,
               join-activity: 앱 참여 막대와 확인 시트 · 지원서, manage-participants: 개설자 참여자 목록과 결정 시트,
-              edit-questions: 호스트의 지원서 질문 편집, block-user: 다른 사람의 ⋯ 신고하기 · 차단하기)
+              edit-questions: 호스트의 지원서 질문 편집, block-user: 다른 사람의 ⋯ 신고하기 · 차단하기,
+              manage-teams: 호스트의 팀 나누기)
   entities/   업무 개체(session: 로그인 상태와 refresh·로그인·로그아웃·토큰 붙인 API 호출,
               profile: 프로필 API·핸들 규칙·링크 주소·프로필 머리, project: 프로젝트 API·행·상세,
               program: 서버 프로그램 모양·썸네일·조직 줄·종류 라벨·프로그램 조회·조직 화면의 프로그램 행·활동 상세의 프로그램 줄 링크,
@@ -82,7 +83,8 @@ src/
               timetable: 시간표 · 내 일정 · 담기 · 내 시간표 · 오늘 API와 시각 글자,
               notification: 내 알림 · 안 읽은 수 · 읽음 · 알림 설정 API와 행의 종류 배지 · 열 곳,
               card: 명함 · 교환 코드 · 받은 명함 API와 담을 항목 목록 · 명함 화면 주소 · 내 프로필의 "내 명함" 줄,
-              block: 회원 차단 · 프로필 신고 API와 USER_BLOCKED 문장)
+              block: 회원 차단 · 프로필 신고 API와 USER_BLOCKED 문장,
+              team: 팀 설정 · 팀 · 초대 · 팀 지원 · 팀 나누기 API와 팀 오류 문장)
   shared/     공용(api: fetch 감싼 함수·API 주소·오류 문장, lib: 미디어 쿼리·PKCE 값·지금 시각,
               ui: 제공자 로고·반응형 시트·확인 대화상자·불러오기 오류,
               core: 공용 코어(dearby-core)를 부르는 진입점)

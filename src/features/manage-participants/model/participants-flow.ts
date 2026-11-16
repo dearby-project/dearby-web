@@ -8,7 +8,9 @@ import {
   type ApprovalStatus,
   type Participant,
 } from '@/entities/participation';
+import { useActivityTeams, useDecideTeam, type Team } from '@/entities/team';
 import { ApiError, errorMessage } from '@/shared/api';
+import { toast } from '@dearby/design-system';
 
 /** 결정 실패 문장 */
 function decideMessage(error: unknown) {
@@ -16,8 +18,12 @@ function decideMessage(error: unknown) {
     switch (error.code) {
       case 'FULL':
         return '정원이 찼어요';
+      case 'TEAM_NOT_APPLIED':
+        return '지원하지 않은 팀이에요';
       case 'TRACK_FULL':
         return '이 사람의 트랙 정원이 찼어요. 트랙 정원을 늘리거나 트랙을 바꿔 주세요';
+      case 'DECIDE_AS_TEAM':
+        return '팀으로 지원한 사람은 팀 단위로 정해요. 목록의 팀 줄에서 정해 주세요';
       case 'APPLICATION_NOT_FOUND':
         return '신청을 찾지 못했어요. 취소했거나 탈퇴했어요';
     }
@@ -31,6 +37,11 @@ function decideMessage(error: unknown) {
 export function useParticipantsFlow(activityId: string) {
   const list = useParticipants(activityId);
   const decide = useDecide(activityId);
+  // 팀으로 지원한 신청이 있을 때만 팀 이름 · 팀장을 받는다(서버 team.md "팀의 선발")
+  const hasTeams = (list.data ?? []).some((participant) => participant.teamId);
+  const teams = useActivityTeams(activityId, { enabled: hasTeams });
+  const decideTeam = useDecideTeam();
+  const [teamRejecting, setTeamRejecting] = useState<Team | null>(null);
   const [tab, setTab] = useState<ApprovalStatus>('PENDING');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const items = list.data ?? [];
@@ -65,6 +76,39 @@ export function useParticipantsFlow(activityId: string) {
     },
     deciding: decide.isPending,
     decideError: decide.error ? decideMessage(decide.error) : undefined,
+    /** 팀 id → 팀(이름 · 팀원 · 팀장) */
+    teams: new Map((teams.data ?? []).map((team) => [team.id, team])),
+    decidingTeam: decideTeam.isPending,
+    decideTeamError: decideTeam.error
+      ? decideMessage(decideTeam.error)
+      : undefined,
+    /** 팀 승인은 바로, 거절은 확인 창에서 묻는다 */
+    approveTeam: (team: Team) => {
+      decideTeam.reset();
+      decideTeam.mutate(
+        { teamId: team.id, status: 'APPROVED' },
+        {
+          onSuccess: () => toast(`${team.name} 팀을 승인했어요`),
+          onError: (error) => toast.error(decideMessage(error)),
+        },
+      );
+    },
+    teamRejecting,
+    openTeamReject: (team: Team | null) => {
+      decideTeam.reset();
+      setTeamRejecting(team);
+    },
+    rejectTeam: () =>
+      teamRejecting &&
+      decideTeam.mutate(
+        { teamId: teamRejecting.id, status: 'REJECTED' },
+        {
+          onSuccess: () => {
+            toast(`${teamRejecting.name} 팀을 거절했어요`);
+            setTeamRejecting(null);
+          },
+        },
+      ),
     decide: (status: 'APPROVED' | 'REJECTED') =>
       selected &&
       decide.mutate(

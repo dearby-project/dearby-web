@@ -34,6 +34,7 @@ export function useActivityHost(activity: ActivityRecord | undefined) {
   const setShare = useSetContactShare(id);
   const [relating, setRelating] = useState(false);
   const [trackSetting, setTrackSetting] = useState(false);
+  const [teamSetting, setTeamSetting] = useState(false);
   return {
     contactShareOn: share.data?.enabled ?? false,
     toggleContactShare: () =>
@@ -53,6 +54,15 @@ export function useActivityHost(activity: ActivityRecord | undefined) {
     /** 트랙 정원 · 가리기 시트(서버 #272). 참가자가 트랙에 속하는 구분(지원할 때 고름 · 호스트가 배정)이 있어야 둔다 */
     trackSetting,
     setTrackSetting,
+    /** 팀 설정 시트(서버 team.md "팀 설정"). 앱에서 신청받는 활동만 팀을 받는다 */
+    teamSetting,
+    setTeamSetting,
+    canSetTeams: activity !== undefined && joinsInApp(activity) && canEdit,
+    /** 팀 나누기 화면(participant.decide) */
+    canManageTeams:
+      activity !== undefined &&
+      joinsInApp(activity) &&
+      permissions.includes('participant.decide'),
     canSetTracks:
       canEdit &&
       (activity?.trackGroups ?? []).some(

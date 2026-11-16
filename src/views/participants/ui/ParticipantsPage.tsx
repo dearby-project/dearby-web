@@ -98,6 +98,17 @@ export function ParticipantsPage({ id }: { id: string }) {
       <ParticipantSheet flow={flow} selection={selection} />
       <AnnounceSheet selection={selection} />
       <ConfirmDialog
+        open={flow.teamRejecting !== null}
+        onOpenChange={(open) => !open && flow.openTeamReject(null)}
+        title={`${flow.teamRejecting?.name ?? ''} 팀을 거절할까요`}
+        message="팀원 모두의 신청이 거절되고 지원자에게 알려요"
+        action="거절하기"
+        variant="destructive-fill"
+        pending={flow.decidingTeam}
+        error={flow.decideTeamError}
+        onConfirm={flow.rejectTeam}
+      />
+      <ConfirmDialog
         open={selection.completingAll}
         onOpenChange={selection.setCompletingAll}
         title="모두 수료로 표시할까요"
