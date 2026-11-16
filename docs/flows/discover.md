@@ -33,7 +33,9 @@
 
 ## 열리면 알림
 
-- 모집 예정인 줄 아래와 모집 예정인 활동의 화면(본문 위 오른쪽)에 민트 작은 버튼 "열리면 알림"이 있다. 걸려 있으면 "알림 받는 중"(채운 종)이고 다시 누르면 푼다
+- 발견의 모집 예정인 줄 아래에는 민트 작은 버튼 "열리면 알림"이 있다. 걸려 있으면 "알림 받는 중"(채운 종)이고 다시 누르면 푼다
+- 활동 상세(좁은 화면의 활동 화면과 홈 넓은 화면의 상세 칸)에서는 "내 활동에 추가"와 같은 계층의 행동 타일이다(2026-11-16 사용자 결정). 메타 줄 아래 · 일정 카드 위의 행동 타일 줄에 두 칸 격자로 놓는다(타일은 같은 너비, 셋째부터 다음 줄). 모양은 디자인 시스템 `ActionTile`(높이 66, 아이콘 22 위 · 글자 아래)이고, 꺼져 있으면 카드 면에 종 아이콘과 "열리면 알림", 걸려 있으면 민트 면에 채운 종과 "알림 받는 중"이다. 모집 예정(`UPCOMING`)일 때만 있다
+- 행동 타일의 순서는 "내 활동에 추가" → "열리면 알림" → "캘린더 구독"이다. 웹은 앞뒤 둘이 아직 동작하지 않아 "열리면 알림" 하나만 있다
 - 걸기 `PUT` · 풀기 `DELETE /v1/recruitment-alerts/{activityId}`. 목록은 줄의 `recruitmentAlert`, 활동 화면은 `GET /v1/recruitment-alerts/{activityId}`로 걸었는지를 안다
 - 로그인하지 않았으면 누를 때 로그인 시트를 연다
 - 되면 토스트("모집이 시작되면 알려 드려요" · "알림을 껐어요"), 그 사이 모집이 시작됐으면(409 `RECRUITMENT_NOT_UPCOMING`) "이미 모집이 시작됐거나 끝난 활동이에요"
@@ -92,7 +94,7 @@
 | 발견 목록 · 활동 검색 · 열리면 알림 조회와 걸기 | `src/entities/activity/api/activity.ts`(`useDiscoverList` · `useActivitySearch` · `useRecruitmentAlert` · `useSetRecruitmentAlert`) |
 | 분야 · 프로그램 검색 | `src/entities/program/api/search.ts` |
 | 발견의 조직 | `src/entities/organization/api/organization.ts`의 `useDiscoverOrganizations` |
-| 열리면 알림 버튼 | `src/features/recruitment-alert/` |
+| 열리면 알림(발견 줄의 버튼, 활동 상세의 행동 타일) | `src/features/recruitment-alert/`, 타일 줄은 `src/entities/activity/ui/ActivityDetailView.tsx`의 `actions` |
 | 행 | `src/entities/activity/ui/FeedRow.tsx`(홈과 같다), `src/entities/organization/ui/OrganizationRow.tsx` |
 | 묶음 제목 · 빈 묶음 | `src/shared/ui/section.tsx`(홈과 같다) |
 | 대기열 카드 | `src/features/match-queue/ui/QueueEntry.tsx` |

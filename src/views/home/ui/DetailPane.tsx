@@ -84,8 +84,18 @@ export function DetailPane({
         <LoadingRegion loading={!activity && !error}>
           {activity ? (
             <div className="animate-in fade-in-0 duration-300">
-              <ActivityAlert activity={activity} onSignIn={() => openLogin()} />
-              <ActivityDetailView activity={activity} />
+              <ActivityDetailView
+                activity={activity}
+                // 모집 예정인 활동의 행동 타일: "열리면 알림"(활동 화면과 같다)
+                actions={
+                  activity.recruitmentStatus === 'UPCOMING' && (
+                    <ActivityAlert
+                      activity={activity}
+                      onSignIn={() => openLogin()}
+                    />
+                  )
+                }
+              />
             </div>
           ) : isActivityMissing(error) ? (
             <Empty>
