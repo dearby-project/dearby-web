@@ -12,6 +12,7 @@ export {
   useChangeGivenCard,
   useGiveCard,
   useGivenCards,
+  useHeldProfile,
   useReceiveCard,
   useReceivedCard,
   useReceivedCards,

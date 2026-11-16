@@ -8,6 +8,12 @@ import {
   useMyProfile,
 } from '@/entities/profile';
 import { MyCardsRow, useMyCards } from '@/entities/card';
+import {
+  ActivityHistory,
+  historySubtitle,
+  useProfileActivities,
+  type MyActivity,
+} from '@/entities/participation';
 import { ProjectRow, useMyProjects } from '@/entities/project';
 import { openCreateProfile } from '@/features/create-profile';
 import { startNavigation } from '@/shared/lib';
@@ -21,7 +27,7 @@ import {
 
 /**
  * 내 프로필(시안 ㉗-a, 로그인해야 열린다): 프로필 머리 아래 "내 명함"으로 가는 줄 하나(계약 "QR 교환": QR 탭 오른쪽 위와 내 프로필에서 들어간다), 프로젝트 목록, 우상단 수정.
- * 활동·팔로우 분할 전환은 서버에 아직 없어 프로젝트만 제목을 달아 둔다. 프로필이 아직 없으면 처음 로그인 모달(프로필 만들기)이 뜨고,
+ * 그 아래 활동 이력(참여 중 · 지난 활동, 수료와 본인이 기록함), 프로젝트. 팔로우 분할 전환은 서버에 아직 없다. 프로필이 아직 없으면 처음 로그인 모달(프로필 만들기)이 뜨고,
  * 닫으면 그 자리에 다시 여는 버튼을 둔다.
  * 불러오는 동안은 프로필 머리·프로젝트 행 스켈레톤을 그린다(로그인 상태를 되찾는 동안도 같다).
  */
@@ -58,6 +64,7 @@ export function ProfilePage() {
           <>
             <ProfileSummary profile={profile} joinedAt={profile.joinedAt} />
             <MyCards />
+            <MyActivityHistory />
             <MyProjects />
           </>
         ) : missing ? (
@@ -77,6 +84,30 @@ export function ProfilePage() {
         )}
       </LoadingRegion>
     </AppShell>
+  );
+}
+
+/**
+ * 내 활동 이력(GET /v1/profiles/me/activities): "참여 중"(참여 중 · 시작 전)과 "지난 활동", 줄마다 상태 · 수료 · 본인이 기록함.
+ * 참가자인 활동만이라(선발 중 · 찜은 없다) 둘 다 비면 묶음이 없다
+ */
+function MyActivityHistory() {
+  const { data } = useProfileActivities();
+  if (!data) return null;
+  const items = (list: MyActivity[]) =>
+    list.map((mine) => ({
+      id: mine.activity.id,
+      name: mine.activity.name,
+      subtitle: historySubtitle(mine),
+    }));
+  return (
+    <ActivityHistory
+      groups={[
+        { title: '참여 중', items: items(data.participating) },
+        { title: '지난 활동', items: items(data.past) },
+      ]}
+      onNavigate={startNavigation}
+    />
   );
 }
 

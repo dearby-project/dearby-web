@@ -182,3 +182,16 @@ export function useSaveMyActivity(activityId: string) {
     },
   });
 }
+
+/** 내 프로필의 활동 섹션(GET /v1/profiles/me/activities): 참여 중(참여 중 · 대기 중)과 지난 활동. 둘 다 참가자인 활동만이다 */
+export function useProfileActivities() {
+  const userId = useUserId();
+  return useQuery({
+    queryKey: ['my-activities', 'profile', userId],
+    queryFn: () =>
+      authorizedFetch<{ participating: MyActivity[]; past: MyActivity[] }>(
+        '/v1/profiles/me/activities',
+      ),
+    enabled: userId !== null,
+  });
+}

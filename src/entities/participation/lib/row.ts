@@ -72,3 +72,28 @@ export function myRow(mine: MyActivity, nowMin: number): Activity {
     ],
   };
 }
+
+const HISTORY_STATUS = {
+  PARTICIPATING: '참여 중',
+  WAITING: '시작 전',
+  ENDED: '끝남',
+} as const;
+
+/** 활동 이력 한 줄의 보조 줄: 상태 · 수료(본인이 남겼으면 "본인이 기록함") */
+export function historySubtitle(mine: MyActivity) {
+  const status =
+    mine.status === 'PARTICIPATING' ||
+    mine.status === 'WAITING' ||
+    mine.status === 'ENDED'
+      ? HISTORY_STATUS[mine.status]
+      : null;
+  return (
+    [
+      status,
+      mine.completion && '수료',
+      mine.completion?.recordedBy === 'SELF' && '본인이 기록함',
+    ]
+      .filter(Boolean)
+      .join(' · ') || undefined
+  );
+}
