@@ -69,14 +69,15 @@ src/
               claim-guest-cards: 게스트로 받아 둔 명함을 로그인 직후 계정으로 옮기기,
               recruitment-alert: 열리면 알림 버튼과 행동 타일, activity-timeline: 활동 상세의 선발 과정 카드 · 일정 카드 · 트랙 고르기,
               open-program: 프로그램 만들기 · 수정 폼과 개설자 보기, open-activity: 활동(회차) 만들기 폼 · 일정 시트와 새 회차 열기 시트 · 회차 개설자 ⋯,
-              join-activity: 앱 참여 막대와 확인 시트, manage-participants: 개설자 참여자 목록과 결정 시트)
+              join-activity: 앱 참여 막대와 확인 시트 · 지원서, manage-participants: 개설자 참여자 목록과 결정 시트,
+              edit-questions: 호스트의 지원서 질문 편집)
   entities/   업무 개체(session: 로그인 상태와 refresh·로그인·로그아웃·토큰 붙인 API 호출,
               profile: 프로필 API·핸들 규칙·링크 주소·프로필 머리, project: 프로젝트 API·행·상세,
               program: 서버 프로그램 모양·썸네일·조직 줄·종류 라벨·프로그램 조회·조직 화면의 프로그램 행·활동 상세의 프로그램 줄 링크,
               organization: 서버 조직 모양·조직 조회·프로그램 화면의 조직 줄(상위 조직 드롭다운)·조직 경로 줄·하위 조직 행,
               activity: 서버 활동 API·날짜 표기·구분 안내·상세 본문·모집 행·맞춤 대기열 예시 데이터,
               upload: 파일 올리기(올릴 주소 받기 → 저장소 PUT),
-              participation: 내 활동 기록 · 앱 참여 신청 · 취소 · 신청자 목록 · 결정,
+              participation: 내 활동 기록 · 앱 참여 신청 · 취소 · 신청자 목록 · 결정 · 지원서 질문과 답,
               card: 명함 · 교환 코드 · 받은 명함 API와 담을 항목 목록 · 명함 화면 주소 · 내 프로필의 "내 명함" 줄)
   shared/     공용(api: fetch 감싼 함수·API 주소·오류 문장, lib: 미디어 쿼리·PKCE 값·지금 시각,
               ui: 제공자 로고·반응형 시트·확인 대화상자·불러오기 오류,

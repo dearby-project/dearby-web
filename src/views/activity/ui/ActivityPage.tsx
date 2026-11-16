@@ -62,7 +62,7 @@ export function ActivityPage({ id }: { id: string }) {
           router.push('/');
         },
       }}
-      // 머리 오른쪽: 개설자(activity.edit · participant.view)는 ⋯(공유 · 참여자 · 모집 닫기), 그 밖에는 공유
+      // 머리 오른쪽: 개설자(activity.edit · participant.view)는 ⋯(공유 · 참여자 · 지원서 질문 · 모집 닫기), 그 밖에는 공유
       actions={
         activity &&
         (host.canEdit || host.canViewParticipants ? (
@@ -71,6 +71,11 @@ export function ActivityPage({ id }: { id: string }) {
             host={host}
             onParticipants={() => {
               const href = `/open/activities/${activity.id}/participants`;
+              startNavigation(href);
+              router.push(href);
+            }}
+            onQuestions={() => {
+              const href = `/open/activities/${activity.id}/questions`;
               startNavigation(href);
               router.push(href);
             }}

@@ -40,3 +40,53 @@ export type Participant = {
   appliedAt: string;
   decidedAt: string | null;
 };
+
+/** 지원서 질문 종류(docs/api/participation.md "지원서 질문과 답변") */
+export type QuestionKind =
+  'SHORT_TEXT' | 'LONG_TEXT' | 'SINGLE_CHOICE' | 'MULTIPLE_CHOICE' | 'LINK';
+
+/** 지원서 질문 하나. 고르는 질문만 선택지(2~20개)가 있다 */
+export type Question = {
+  id: string;
+  kind: QuestionKind;
+  title: string;
+  description: string | null;
+  required: boolean;
+  options: string[];
+};
+
+/** 활동의 지원서(GET · PUT /v1/activities/{id}/questions). 신청이 하나라도 있으면 locked */
+export type QuestionSet = { questions: Question[]; locked: boolean };
+
+/** 질문 바꾸기 본문의 질문 하나. id가 없으면 새 질문이다 */
+export type QuestionInput = Omit<Question, 'id'> & { id?: string };
+
+/** 신청할 때 보내는 답 하나: 글 질문은 text, 고르는 질문은 choices */
+export type AnswerInput =
+  | { questionId: string; text: string }
+  | { questionId: string; choices: string[] };
+
+/** 낸 답 하나(질문 순서). title · kind는 그 질문의 지금 값이다 */
+export type Answer = {
+  questionId: string;
+  kind: QuestionKind;
+  title: string;
+  text: string | null;
+  choices: string[];
+};
+
+/** 내 신청과 답(GET /v1/my-applications/{activityId}) */
+export type MyApplication = {
+  activityId: string;
+  approvalStatus: ApprovalStatus;
+  appliedAt: string;
+  decidedAt: string | null;
+  trackIds: string[];
+  answers: Answer[];
+};
+
+/** 신청자 한 사람과 답(GET /v1/activities/{id}/participants/{userId}) */
+export type ParticipantDetail = Participant & {
+  trackIds: string[];
+  answers: Answer[];
+};

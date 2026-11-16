@@ -1,8 +1,80 @@
 'use client';
 
-import { Button, ButtonGroup, Sheet, Text } from '@dearby/design-system';
+import {
+  Button,
+  ButtonGroup,
+  FieldError,
+  FormAnswerInput,
+  ItemGroup,
+  ListRow,
+  Sheet,
+  Text,
+  type FormQuestion,
+} from '@dearby/design-system';
+import {
+  answerText,
+  type AnswerValue,
+  type Question,
+  type QuestionKind,
+} from '@/entities/participation';
 import { AdaptiveSheetContent, ConfirmDialog } from '@/shared/ui';
 import type { JoinFlow } from '../model/join-flow';
+
+/** 서버 질문 종류 → 디자인 시스템 답 칸 종류 */
+const FORM_KIND: Record<QuestionKind, FormQuestion['kind']> = {
+  SHORT_TEXT: 'short',
+  LONG_TEXT: 'long',
+  SINGLE_CHOICE: 'one',
+  MULTIPLE_CHOICE: 'many',
+  LINK: 'link',
+};
+
+/** 질문 하나의 답 칸(디자인 시스템 FormAnswerInput): 질문 글 · 필수, 설명(있으면), 답 칸, 칸의 문제 한 줄 */
+function AnswerField({
+  question,
+  value,
+  error,
+  onChange,
+}: {
+  question: Question;
+  value: AnswerValue;
+  error?: string;
+  onChange: (value: AnswerValue) => void;
+}) {
+  const errorId = `answer-${question.id}-error`;
+  return (
+    <div role="group" aria-describedby={error ? errorId : undefined}>
+      <FormAnswerInput
+        question={{
+          text: question.title,
+          kind: FORM_KIND[question.kind],
+          required: question.required,
+          options: question.options,
+        }}
+        value={value}
+        onChange={(next) => onChange(next as AnswerValue)}
+      >
+        <FormAnswerInput.Label />
+        {question.description && (
+          <Text
+            as="p"
+            variant="caption"
+            tone="muted"
+            className="-mt-1.5 mx-1 mb-2.5 whitespace-pre-line"
+          >
+            {question.description}
+          </Text>
+        )}
+        <FormAnswerInput.Answer />
+      </FormAnswerInput>
+      {error && (
+        <FieldError id={errorId} className="mx-1 mt-1.5">
+          {error}
+        </FieldError>
+      )}
+    </div>
+  );
+}
 
 /** 내 상태 글 */
 const STATE = {
@@ -13,7 +85,8 @@ const STATE = {
 
 /**
  * 회차 상세의 참여 막대(시안 ㉙-d 하단 CTA, 탭 막대 위 · 넓은 화면 홈은 칸 바닥): 참여 전에는 참여하기 · 참여 신청(확인 시트 ㉙-e),
- * 모집 중이 아니면 누를 수 없는 모집 예정 · 마감, 신청한 뒤에는 상태 글과 취소(다시 신청할 수 있으면 다시 신청).
+ * 모집 중이 아니면 누를 수 없는 모집 예정 · 마감, 신청한 뒤에는 상태 글 · "지원서"(낸 답 보기, 대기 중이면 답 고치기) · 취소(다시 신청할 수 있으면 다시 신청).
+ * 지원서 질문이 있는 활동은 확인 시트가 지원서다(질문마다 디자인 시스템 FormAnswerInput, 설명은 질문 아래, 칸의 문제는 칸 바로 아래).
  * 누를 수 없는 버튼은 반투명이라 내용 위에 떠 있어도 뒤가 비치지 않게 바탕색 면을 깐다(ApplyButton과 같다).
  * 그릴 것이 없으면(view none) 부르는 쪽이 막대 자리째 비운다(셸의 floating이 아래 여백을 잡는다)
  */
@@ -46,6 +119,15 @@ export function JoinBar({ flow }: { flow: JoinFlow }) {
           >
             {STATE[view.type]}
           </Text>
+          {flow.hasApplication && (
+            <Button
+              variant="plain"
+              className="rounded-full"
+              onClick={() => flow.setViewing(true)}
+            >
+              지원서
+            </Button>
+          )}
           {view.type === 'rejected' ? (
             view.retry && (
               <Button className="rounded-full" onClick={flow.start}>
@@ -65,11 +147,38 @@ export function JoinBar({ flow }: { flow: JoinFlow }) {
       )}
       <Sheet open={flow.confirming} onOpenChange={flow.setConfirming}>
         <AdaptiveSheetContent
-          title={flow.instant ? '참여할까요' : '참여를 신청할까요'}
+          title={
+            flow.revising
+              ? '지원서 고치기'
+              : flow.questions.length > 0
+                ? '지원서'
+                : flow.instant
+                  ? '참여할까요'
+                  : '참여를 신청할까요'
+          }
+          size={flow.questions.length > 0 ? 'large' : 'default'}
         >
-          <div className="flex flex-col gap-4 pb-1 pt-2">
+          <form
+            noValidate
+            className="flex flex-col gap-4 pb-1 pt-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              flow.confirm();
+            }}
+          >
+            {flow.questions.map((question) => (
+              <AnswerField
+                key={question.id}
+                question={question}
+                value={flow.values[question.id] ?? null}
+                error={flow.fieldError(question.id)}
+                onChange={(value) => flow.setValue(question.id, value)}
+              />
+            ))}
             <Text as="p" variant="body" tone="muted">
-              개설자에게 이름 · 핸들 · 사진이 보여요
+              {flow.questions.length > 0
+                ? '개설자에게 이름 · 핸들 · 사진과 답이 보여요'
+                : '개설자에게 이름 · 핸들 · 사진이 보여요'}
             </Text>
             {flow.applyError && (
               <Text variant="caption" tone="destructive" role="alert">
@@ -77,14 +186,44 @@ export function JoinBar({ flow }: { flow: JoinFlow }) {
               </Text>
             )}
             <Button
+              type="submit"
               size="lg"
               block
               disabled={flow.applying}
               aria-busy={flow.applying || undefined}
-              onClick={flow.confirm}
             >
-              {flow.instant ? '참여' : '신청'}
+              {flow.revising ? '저장' : flow.instant ? '참여' : '신청'}
             </Button>
+          </form>
+        </AdaptiveSheetContent>
+      </Sheet>
+      <Sheet open={flow.viewing} onOpenChange={flow.setViewing}>
+        <AdaptiveSheetContent title="내 지원서">
+          <div className="flex flex-col gap-4 pb-1 pt-2">
+            {flow.answers.length > 0 ? (
+              <ItemGroup aria-label="낸 답">
+                {flow.answers.map((answer) => (
+                  <ListRow
+                    key={answer.questionId}
+                    title={answer.title}
+                    subtitle={
+                      <span className="whitespace-pre-line break-words">
+                        {answerText(answer)}
+                      </span>
+                    }
+                  />
+                ))}
+              </ItemGroup>
+            ) : (
+              <Text as="p" variant="body" tone="muted">
+                낸 답이 없어요
+              </Text>
+            )}
+            {flow.canRevise && (
+              <Button size="lg" variant="outline" block onClick={flow.revise}>
+                답 고치기
+              </Button>
+            )}
           </div>
         </AdaptiveSheetContent>
       </Sheet>

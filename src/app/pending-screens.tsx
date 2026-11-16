@@ -11,6 +11,7 @@ import { ProgramPageSkeleton } from '@/views/program';
 import { ProgramFormSkeleton } from '@/views/program-form';
 import { ActivityFormSkeleton } from '@/views/activity-form';
 import { ParticipantsSkeleton } from '@/views/participants';
+import { QuestionsSkeleton } from '@/views/questions';
 import { AccountSettingsSkeleton, ProfileCardSkeleton } from '@/views/settings';
 import type { PendingScreen } from '@/widgets/app-shell';
 
@@ -72,6 +73,11 @@ const PARTICIPANTS: PendingScreen = {
   skeleton: <ParticipantsSkeleton />,
 };
 
+const QUESTIONS: PendingScreen = {
+  title: '지원서 질문',
+  skeleton: <QuestionsSkeleton />,
+};
+
 const ACTIVITY_NEW: PendingScreen = {
   title: '활동 만들기',
   skeleton: <ActivityFormSkeleton />,
@@ -117,20 +123,22 @@ export const pendingScreenOf = (href: string): PendingScreen | null =>
   SCREENS[href] ??
   (/^\/open\/activities\/[^/]+\/participants/.test(href)
     ? PARTICIPANTS
-    : /^\/open\/programs\/[^/]+\/activity/.test(href)
-      ? ACTIVITY_NEW
-      : href.startsWith('/open/programs/')
-        ? PROGRAM_EDIT
-        : href.startsWith('/contacts/')
-          ? RECEIVED_CARD
-          : href.startsWith('/cards/')
-            ? CARD
-            : href.startsWith('/projects/')
-              ? PROJECT
-              : href.startsWith('/activities/')
-                ? ACTIVITY
-                : href.startsWith('/programs/')
-                  ? PROGRAM
-                  : href.startsWith('/organizations/')
-                    ? ORGANIZATION
-                    : null);
+    : /^\/open\/activities\/[^/]+\/questions/.test(href)
+      ? QUESTIONS
+      : /^\/open\/programs\/[^/]+\/activity/.test(href)
+        ? ACTIVITY_NEW
+        : href.startsWith('/open/programs/')
+          ? PROGRAM_EDIT
+          : href.startsWith('/contacts/')
+            ? RECEIVED_CARD
+            : href.startsWith('/cards/')
+              ? CARD
+              : href.startsWith('/projects/')
+                ? PROJECT
+                : href.startsWith('/activities/')
+                  ? ACTIVITY
+                  : href.startsWith('/programs/')
+                    ? PROGRAM
+                    : href.startsWith('/organizations/')
+                      ? ORGANIZATION
+                      : null);

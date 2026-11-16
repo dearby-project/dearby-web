@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import {
   useDecide,
+  useParticipant,
   useParticipants,
   type ApprovalStatus,
   type Participant,
@@ -36,6 +37,8 @@ export function useParticipantsFlow(activityId: string) {
   const selected = items.find(
     (participant) => participant.userId === selectedId,
   );
+  // 고른 사람의 지원서 답(GET …/participants/{userId}). 시트를 열 때만 받는다
+  const detail = useParticipant(activityId, selected ? selectedId : null);
   return {
     loading: list.isPending,
     failed: list.isError && !list.data,
@@ -50,6 +53,9 @@ export function useParticipantsFlow(activityId: string) {
     },
     shown: items.filter((participant) => participant.approvalStatus === tab),
     selected,
+    answers: detail.data?.answers,
+    answersLoading: detail.isPending && selected !== undefined,
+    answersFailed: detail.isError,
     select: (participant: Participant | null) => {
       decide.reset();
       setSelectedId(participant?.userId ?? null);

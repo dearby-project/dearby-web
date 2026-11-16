@@ -1,7 +1,15 @@
 'use client';
 
 import Link from 'next/link';
-import { Button, ItemGroup, ListRow, Sheet, Text } from '@dearby/design-system';
+import {
+  Button,
+  ItemGroup,
+  ListRow,
+  Sheet,
+  Skeleton,
+  Text,
+} from '@dearby/design-system';
+import { answerText } from '@/entities/participation';
 import { startNavigation } from '@/shared/lib';
 import { AdaptiveSheetContent } from '@/shared/ui';
 import type { ParticipantsFlow } from '../model/participants-flow';
@@ -19,9 +27,9 @@ const appliedText = (iso: string) =>
   }).format(new Date(iso));
 
 /**
- * 참여자 시트(시안 ㉙-k2 최소 정보): 기본 프로필(핸들이 있으면 공개 프로필로) · 신청한 때, 아래 결정 버튼.
+ * 참여자 시트(시안 ㉙-k2 최소 정보): 기본 프로필(핸들이 있으면 공개 프로필로) · 신청한 때 · 지원서 답(질문 순서, 답하지 않은 질문은 없다, 링크는 새 창), 아래 결정 버튼.
  * 대기는 거절 | 승인, 참여 중은 내보내기(서버의 거절), 거절은 승인. 내보내기 · 거절은 다시 승인할 수 있다.
- * 시안의 조건 근거 · 인증 이력 · 폼 답변 · 디스코드 이름과 거절 사유 시트(㉙-k3)는 서버에 없다(#187)
+ * 시안의 조건 근거 · 인증 이력 · 디스코드 이름과 거절 사유 시트(㉙-k3)는 서버에 없다(#187)
  */
 export function ParticipantSheet({ flow }: { flow: ParticipantsFlow }) {
   const participant = flow.selected;
@@ -55,6 +63,41 @@ export function ParticipantSheet({ flow }: { flow: ParticipantsFlow }) {
                 trailing={appliedText(participant.appliedAt)}
               />
             </ItemGroup>
+            {flow.answersLoading ? (
+              <Skeleton className="h-[64px] w-full rounded-xl" />
+            ) : flow.answersFailed ? (
+              <Text as="p" variant="caption" tone="muted" role="alert">
+                지원서를 불러오지 못했어요
+              </Text>
+            ) : (
+              flow.answers &&
+              flow.answers.length > 0 && (
+                <ItemGroup aria-label="지원서">
+                  {flow.answers.map((answer) => (
+                    <ListRow
+                      key={answer.questionId}
+                      title={answer.title}
+                      subtitle={
+                        answer.kind === 'LINK' && answer.text ? (
+                          <a
+                            href={answer.text}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="break-all text-primary underline-offset-2 hover:underline"
+                          >
+                            {answer.text}
+                          </a>
+                        ) : (
+                          <span className="whitespace-pre-line break-words">
+                            {answerText(answer)}
+                          </span>
+                        )
+                      }
+                    />
+                  ))}
+                </ItemGroup>
+              )
+            )}
             {flow.decideError && (
               <Text variant="caption" tone="destructive" role="alert">
                 {flow.decideError}
