@@ -67,3 +67,13 @@ export function AccountSettingsSkeleton() {
     </div>
   );
 }
+
+/** 불러오는 동안의 차단한 사람(안내 한 줄과 목록). 이 화면으로 가는 동안(AppShell의 도착 화면)도 쓴다 */
+export function BlockedUsersSkeleton() {
+  return (
+    <div aria-hidden className="flex flex-col gap-4 pt-2">
+      <TextSkeleton variant="body" className="w-64" />
+      <Skeleton className="h-[128px] w-full rounded-xl" />
+    </div>
+  );
+}

@@ -24,6 +24,7 @@ import {
   useSuggestedCard,
   type ReceivedCard,
 } from '@/entities/card';
+import { isUserBlocked, USER_BLOCKED_MESSAGE } from '@/entities/block';
 import { errorMessage } from '@/shared/api';
 import { startNavigation } from '@/shared/lib';
 import { AdaptiveSheetContent, ConfirmDialog } from '@/shared/ui';
@@ -57,8 +58,13 @@ export function GiveCard({ card }: { card: ReceivedCard }) {
     summary: cardSummary(item),
   }));
   const name = card.profile.name;
+  // 내가 차단한 사람에게 주기는 409 USER_BLOCKED(상대가 나를 차단했으면 서버가 없는 명함 404로 준다)
   const failed = (error: unknown, fallback: string) =>
-    toast.error(errorMessage(error, fallback));
+    toast.error(
+      isUserBlocked(error)
+        ? USER_BLOCKED_MESSAGE
+        : errorMessage(error, fallback),
+    );
 
   if (given)
     return (

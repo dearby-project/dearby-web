@@ -169,8 +169,14 @@ export function AppShell({
             <div className="flex items-center gap-3">
               {actions && !pending && (
                 <>
-                  {actions}
-                  <span aria-hidden className="h-5 w-px bg-border" />
+                  {/* 액션이 그릴 것이 없으면(로그인해야 보이는 ⋯ 등) 구분선도 숨긴다 */}
+                  <div className="peer flex items-center gap-3 empty:hidden">
+                    {actions}
+                  </div>
+                  <span
+                    aria-hidden
+                    className="h-5 w-px bg-border peer-empty:hidden"
+                  />
                 </>
               )}
               <AuthAction />
