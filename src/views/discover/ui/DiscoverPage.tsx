@@ -65,7 +65,7 @@ const PREVIEW = 5;
 
 /**
  * 발견(/discover, 계약 "발견", 흐름은 docs/flows/discover.md): 공개된 활동과 조직을 둘러본다. 로그인하지 않아도 열린다.
- * 위에서 아래로 검색 → 맞춤 대기열 카드(로그인한 회원만) → 지금 모집 중(마감이 가까운 순) → 분야로 찾기 → 곧 모집해요(시작이 가까운 순) → 조직.
+ * 위에서 아래로 검색 → 맞춤 대기열 카드(로그인한 회원만) → 분야로 찾기 → 곧 모집해요(시작이 가까운 순) → 조직. 지금 모집 중인 활동의 목록은 홈에 있다.
  * 보여 줄 것이 없는 묶음은 그리지 않는다. 한 줄은 프로그램(계약의 시리즈) 하나이고 대표 회차를 보여 준다(entities/activity의 lib/discover.ts).
  * 행 · 묶음 제목 · 빈 묶음 · 불러오지 못했을 때는 홈과 같은 부품이다. 줄을 누르면 대표 회차의 활동 화면으로 간다.
  * 서버에 발견 전용 목록 · 검색이 없어 모집 목록 둘(GET /v1/activities, 100개까지)을 받아 화면에서 묶고 거른다. "열리면 알림"은 서버에 없어 두지 않았다
@@ -126,7 +126,7 @@ export function DiscoverPage() {
             )}
             <LoadingRegion loading={loading}>
               {loading ? (
-                <Section id="discover-open" title="지금 모집 중">
+                <Section id="discover-upcoming" title="곧 모집해요">
                   <RowList>
                     <ActivityRowSkeleton />
                     <ActivityRowSkeleton />
@@ -201,7 +201,10 @@ function SearchField({
   );
 }
 
-/** 둘러보기: 지금 모집 중 → 분야로 찾기 → 곧 모집해요 → 조직. 분야를 고르면 그 분야의 활동과 조직만 남긴다 */
+/**
+ * 둘러보기: 분야로 찾기 → 곧 모집해요 → 조직. 지금 모집 중인 활동의 목록은 홈에 있어 여기에는 두지 않는다(계약 "발견").
+ * 분야를 고르면 "곧 모집해요" 자리에 그 분야의 활동(모집 중 먼저, 이어서 모집 예정)을 보여 주고 조직도 그 분야 것만 남긴다
+ */
 function Browse({
   lines,
   fieldId,
@@ -217,8 +220,7 @@ function Browse({
   // 고른 분야가 더는 없으면(그 분야의 모집이 끝남) 고르지 않은 것으로 본다
   const field = fields.find((item) => item.id === fieldId) ?? null;
   const shown = inField(lines, field?.id ?? null);
-  const opens = shown.filter((line) => line.status === 'OPEN');
-  const upcomings = shown.filter((line) => line.status === 'UPCOMING');
+  const upcomings = lines.filter((line) => line.status === 'UPCOMING');
   const organizations = organizationsOf(shown);
 
   if (lines.length === 0)
@@ -229,14 +231,6 @@ function Browse({
     );
   return (
     <>
-      <LineSection
-        id="discover-open"
-        title="지금 모집 중"
-        sub="마감이 가까운 순"
-        lines={opens}
-        nowMin={nowMin}
-        onSelect={onSelect}
-      />
       {fields.length > 0 && (
         <Section id="discover-fields" title="분야로 찾기">
           <ul role="list" className="flex flex-wrap gap-2 pt-1">
@@ -253,15 +247,31 @@ function Browse({
           </ul>
         </Section>
       )}
-      <LineSection
-        id="discover-upcoming"
-        title="곧 모집해요"
-        sub="시작이 가까운 순"
-        lines={upcomings}
-        nowMin={nowMin}
-        onSelect={onSelect}
+      {field ? (
+        <LineSection
+          // 분야를 바꾸면 펼친 것을 접고 처음 몇 개부터 다시 보여 준다
+          key={field.id}
+          id="discover-field-lines"
+          title={`${field.name} 활동`}
+          sub="모집 중, 모집 예정 순"
+          lines={shown}
+          nowMin={nowMin}
+          onSelect={onSelect}
+        />
+      ) : (
+        <LineSection
+          id="discover-upcoming"
+          title="곧 모집해요"
+          sub="시작이 가까운 순"
+          lines={upcomings}
+          nowMin={nowMin}
+          onSelect={onSelect}
+        />
+      )}
+      <OrganizationSection
+        key={field?.id ?? 'all'}
+        organizations={organizations}
       />
-      <OrganizationSection organizations={organizations} />
     </>
   );
 }
@@ -273,7 +283,7 @@ function Preview<T>({
   children,
 }: {
   items: T[];
-  /** 버튼 이름: "지금 모집 중 모두 보기" */
+  /** 버튼 이름: "곧 모집해요 모두 보기" */
   label: string;
   children: (items: T[]) => ReactNode;
 }) {
@@ -300,7 +310,7 @@ function Preview<T>({
   );
 }
 
-/** 활동 줄 묶음(지금 모집 중 · 곧 모집해요). 줄이 없으면 그리지 않는다 */
+/** 활동 줄 묶음(곧 모집해요 · 고른 분야의 활동 · 검색 결과). 줄이 없으면 그리지 않는다 */
 function LineSection({
   id,
   title,

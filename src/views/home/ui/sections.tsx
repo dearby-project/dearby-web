@@ -84,7 +84,7 @@ export function MyActivities({
 /**
  * 모집 목록 한 섹션(시안 틀 ①의 "지원할 수 있는 활동" · "모집 예정인 활동"): 서버가 정렬한 목록을 날짜 소제목으로 묶는다.
  * 불러오는 동안은 행 스켈레톤, 실패하면 다시 시도. 묶음은 늘 있고 비면 한 줄(empty, #192).
- * 목록이 길면 "활동 더 보기"로 다음 쪽을 이어 받는다
+ * 목록이 길면 "활동 더 보기"로 다음 쪽을 이어 받는다. preview를 주면 처음 몇 개만 보여 주고 "모두 보기"로 전체 목록 화면을 연다
  */
 export function FeedSection({
   id,
@@ -92,6 +92,7 @@ export function FeedSection({
   sub,
   status,
   empty,
+  preview,
   selectedId,
   onSelect,
 }: {
@@ -99,6 +100,8 @@ export function FeedSection({
   title: string;
   sub: string;
   status: Exclude<FeedStatus, 'CLOSED'>;
+  /** 처음 이만큼만 보여 주고 끝에 전체 목록(/activities)을 여는 "모두 보기"를 둔다(홈의 지원할 수 있는 활동). 없으면 "활동 더 보기"로 끝까지 이어 받는다 */
+  preview?: number;
   /** 비었을 때의 한 줄 */
   empty: string;
   selectedId?: string;
@@ -106,7 +109,9 @@ export function FeedSection({
 }) {
   const list = useActivityList(status);
   const nowMin = nowMinute(useNow(60_000));
-  const activities = flattenActivities(list.data);
+  const all = flattenActivities(list.data);
+  const activities = preview ? all.slice(0, preview) : all;
+  const more = preview !== undefined && all.length > preview;
   if (list.isPending)
     return (
       <Section id={id} title={title} sub={sub}>
@@ -157,7 +162,8 @@ export function FeedSection({
           </RowList>
         </Fragment>
       ))}
-      {list.hasNextPage && (
+      {more && <SeeAll />}
+      {preview === undefined && list.hasNextPage && (
         <div className="flex flex-col items-center text-center">
           {list.isFetchNextPageError && (
             <Text as="p" variant="caption" tone="muted" role="alert">
@@ -188,12 +194,19 @@ export function FeedSection({
   );
 }
 
-/** 목록 끝의 "발견에서 모두 보기"(시안 .more): 발견(/discover)으로 간다 */
-export function SeeAll() {
+/** 지원할 수 있는 활동의 전체 목록 화면 */
+export const OPEN_ACTIVITIES_HREF = '/activities';
+
+/** 묶음 끝의 "모두 보기"(시안 .more): 모집 중인 활동의 전체 목록(/activities)을 연다 */
+function SeeAll() {
   return (
     <Button asChild variant="mint" block className="mt-4.5">
-      <Link href="/discover" onNavigate={() => startNavigation('/discover')}>
-        발견에서 모두 보기
+      <Link
+        href={OPEN_ACTIVITIES_HREF}
+        aria-label="지원할 수 있는 활동 모두 보기"
+        onNavigate={() => startNavigation(OPEN_ACTIVITIES_HREF)}
+      >
+        모두 보기
         <Icon name="chevronRight" className="size-3.5!" />
       </Link>
     </Button>
