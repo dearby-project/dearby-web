@@ -101,7 +101,7 @@
 
 ## 행동 타일
 
-머리 아래 행동 타일 줄: **내 활동에 추가** → **열리면 알림**(모집 예정만) → **캘린더 구독**. 두 칸씩 놓고 셋째는 다음 줄.
+머리 아래 행동 타일 줄: **내 활동에 추가** → **열리면 알림**(모집 예정만) → **캘린더 구독** → **파일로 받기**. 두 칸씩 놓고 셋째는 다음 줄.
 
 - 내 활동에 추가(iOS `features/save-activity`와 같은 문구): 담지 않았으면 "내 활동에 추가"(⊕), 지원함이면 "지원했어요"(✓), 찜이면 "찜했어요"(채운 하트), 담겼으면 민트 면. 누르면 "내 활동에 담기" 시트: 지원함 "신청했어요" · 찜 "나중에 볼게요"(지금 담긴 쪽에 체크, 고르면 바로 `PUT /v1/my-activities/{id}` `{saveType, trackIds}`), 담겼으면 아래 "내 활동에서 빼기"(`DELETE`). 토스트 "지원함에 담았어요" · "찜했어요" · "내 활동에서 뺐어요"
   - 앱에서 참여하는 활동은 지원함이 참여 신청이라 찜만 있고 "앱에서 참여하는 활동은 아래 참여 신청으로 지원해요". 참여 신청한 기록은 "참여 신청한 활동이에요. 신청 취소는 아래 참여 막대에서 해요"만
@@ -110,6 +110,9 @@
   - 로그인하지 않았으면 로그인 시트(로그인 뒤 이 화면)
   - 409 `USE_APPLICATION` · `APPLICATION_EXISTS` 문장
 - 캘린더 구독: 설정 › 캘린더 구독(`/settings/calendar`)으로. 로그인하지 않았으면 로그인 뒤 그리로
+- 파일로 받기(계약 02 "캘린더로 내보내기", 서버 #263 `GET /v1/activities/{id}/calendar.ics?trackIds=`): 누르면 바로 ics 파일 하나를 내려받는다(이름은 서버의 `Content-Disposition`, 없으면 "활동 이름.ics"). 로그인했으면 토큰을 붙여 받아(`entities/session`의 `authorizedResponse`, 401이면 refresh 뒤 한 번 더) 확정된 참가자는 내 구분 · 바쁨 · 접속 링크로, 그 밖은 이 기기에 기억한 트랙(`trackIds`, 없으면 공통 일정만)으로 받는다. fetch → blob → 내려받기 링크. 받는 동안 이름이 "받는 중…"이고 다시 누르지 않는다
+  - 토스트: 받으면 "캘린더 파일을 받았어요. 바뀐 일정은 캘린더 구독에 들어가요", 409 `NOT_CONFIRMED` "참여가 확정된 뒤에 파일로 받을 수 있어요", 404 "파일로 받을 일정이 없어요", 그 밖은 서버 문장 또는 "파일을 받지 못했어요. 다시 시도해 주세요"
+  - 일정 하나만 받기(`GET /v1/schedules/{id}/calendar.ics`)는 아직 웹에 자리가 없다
 
 ## 참가자 목록(연락처 공유)
 
@@ -154,6 +157,7 @@
 | --- | --- |
 | 두 카드 · 고른 트랙 줄 | `src/features/activity-timeline/ui/TimelineCards.tsx` |
 | 바뀐 일정 줄 만들기 · 그리기, 쉬는 날 조회 | `src/entities/activity/lib/changes.ts` · `ui/ScheduleChangeList.tsx` · `api/holidays.ts` |
+| 파일로 받기 타일 · ics 받기 | `src/features/save-activity/ui/CalendarFileTile.tsx` · `src/entities/calendar-feed/api/calendar-file.ts` |
 | 내 기록 카드(단계 결과 · 수료) | `src/features/record-stages` |
 | 가로 진행 막대 | `src/features/activity-timeline/ui/ProgressBar.tsx` |
 | 트랙 고르기 시트 | `src/features/activity-timeline/ui/TrackSheet.tsx` |
