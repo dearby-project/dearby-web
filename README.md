@@ -313,9 +313,10 @@ src/
 
 | 주소 | 화면 | API |
 | --- | --- | --- |
-| `/settings` | 설정(㉗-h): 사진 · 이름 카드(누르면 프로필 수정, 프로필이 없으면 프로필 만들기) → 계정 설정 → 환경설정(알림 · 화면 모드, 지금 값) → 리소스(지원팀 문의하기: 문의 시트, 아래 "지원팀 문의") → 로그아웃 → 바닥 줄 버전과 이용약관(`/terms`) · 개인정보 처리방침(`/privacy`) · 오픈소스 라이선스(`/licenses`) 링크(페이지는 #40) | `GET /v1/profiles/me` (문의 시트: `POST /v1/inquiries`) |
+| `/settings` | 설정(㉗-h): 사진 · 이름 카드(누르면 프로필 수정, 프로필이 없으면 프로필 만들기) → 계정 설정 → 환경설정(알림 · 캘린더 구독 · 화면 모드, 지금 값) → 리소스(지원팀 문의하기: 문의 시트, 아래 "지원팀 문의") → 로그아웃 → 바닥 줄 버전과 이용약관(`/terms`) · 개인정보 처리방침(`/privacy`) · 오픈소스 라이선스(`/licenses`) 링크(페이지는 #40) | `GET /v1/profiles/me` (문의 시트: `POST /v1/inquiries`) |
 | `/settings/account` | 계정(㉗-c): 핸들(누르면 바꾸기 시트 ㉗-c2) → 연결된 로그인 → 계정 삭제 → 가입일(프로필을 만든 날) | `GET /v1/identities/me`, `POST /v1/identities/{apple\|google}`, `DELETE /v1/identities/{provider}`, `PATCH /v1/profiles/me`, `DELETE /v1/users/me` |
 | `/settings/theme` | 화면 모드(㉗-f): 시스템 · 라이트 · 다크 세 칸(미리 보기 · 이름 · 라디오, 디자인 시스템 `RadioGroup`). 고르면 바로 바뀌고 기억한다(위 "상태와 데이터") | 없음 |
+| `/settings/calendar` | 캘린더 구독: 구독 주소 칸(읽기만) · "주소 복사" · "캘린더 앱에서 열기"(`webcalUrl`), "주소를 아는 사람은 내 일정을 볼 수 있어요", Google 캘린더 "URL로 추가" 세 걸음(그 화면 링크), 들어가는 일정(확정 활동의 일정 · 선발 중의 지금 단계와 발표 예정일 · 찜의 지원 마감일), 아래 "새 주소 만들기"(빨강 채움 확인 "지금 주소는 바로 못 쓰게 돼요…"). 활동 상세 일정 카드의 "합격하면 일정이 내 캘린더에 자동으로 들어가요"도 이 화면으로 가는 링크다 | `GET · POST /v1/calendar-feeds/me` |
 | `/settings/notifications` | 알림(㉗-d): 종류마다 앱 푸시 스위치(모집 › 새 모집 알림 `newRecruitment`, 내 활동 › 선발 결과 묻기 `stageQuestion`, 바로 바뀌고 실패하면 되돌림)와 이 브라우저의 알림 권한 상태(허용됨 · 차단됨 · 아직 묻지 않음 · 지원하지 않음). 행사 진행 중 표시(`eventInProgress`)는 Android 앱 것이라 두지 않는다 | `GET · PATCH /v1/notification-settings/me` |
 
 - 웹에 두지 않는 것(사용자 결정): 권한(캘린더 · 사용 통계 · 광고 데이터) · 스토어 리뷰는 앱 기능. 패스키는 서버에 없습니다.

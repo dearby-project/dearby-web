@@ -13,7 +13,11 @@ import { ActivityFormSkeleton } from '@/views/activity-form';
 import { ParticipantsSkeleton } from '@/views/participants';
 import { QuestionsSkeleton } from '@/views/questions';
 import { NotificationsSkeleton } from '@/views/notifications';
-import { AccountSettingsSkeleton, ProfileCardSkeleton } from '@/views/settings';
+import {
+  AccountSettingsSkeleton,
+  CalendarSettingsSkeleton,
+  ProfileCardSkeleton,
+} from '@/views/settings';
 import type { PendingScreen } from '@/widgets/app-shell';
 
 // 화면 안 이동으로 가는 화면(#50): 각 화면의 AppShell과 같은 제목 · 고른 탭, 불러오는 동안의 모양.
@@ -57,6 +61,11 @@ const SCREENS: Record<string, PendingScreen> = {
   },
   '/settings/notifications': { title: '알림', active: 'profile' },
   '/settings/theme': { title: '화면 모드', active: 'profile' },
+  '/settings/calendar': {
+    title: '캘린더 구독',
+    active: 'profile',
+    skeleton: <CalendarSettingsSkeleton />,
+  },
   '/notifications': { title: '알림', skeleton: <NotificationsSkeleton /> },
   '/open': { title: '활동 만들기' },
   '/open/program': {
