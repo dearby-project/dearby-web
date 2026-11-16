@@ -12,6 +12,14 @@ export {
   useSaveQuestions,
 } from './api/questions';
 export {
+  useAnnounce,
+  useCompleteAll,
+  useMarkStage,
+  useSetCompletion,
+  useSelectionSetting,
+  useSetResultNotice,
+} from './api/selection';
+export {
   answerProblem,
   answerText,
   answersBody,
@@ -23,6 +31,11 @@ export {
 } from './lib/questions';
 export { myRow } from './lib/row';
 export type {
+  AnnounceResult,
+  Completion,
+  ResultNotice,
+  SelectionSetting,
+  StageMark,
   Answer,
   AnswerInput,
   ApprovalStatus,

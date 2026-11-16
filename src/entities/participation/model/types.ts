@@ -30,6 +30,12 @@ export type MyActivity = {
   activity: ActivitySummary;
 };
 
+/** 선발 단계 표시(발표 전). 결과를 알리는 방식이 바로 알림이면 표시가 곧 발표다 */
+export type StageMark = 'PASSED' | 'FAILED';
+
+/** 선발 단계(GET …/selection의 stages). 단계를 적지 않은 활동은 단계가 하나이고 id · name이 null이다 */
+export type SelectionStageRef = { id: string | null; name: string | null };
+
 /** 신청자(GET /v1/activities/{id}/participants의 항목). 기본 프로필만 오고, 프로필이 없으면 셋이 null이다 */
 export type Participant = {
   userId: string;
@@ -39,6 +45,32 @@ export type Participant = {
   approvalStatus: ApprovalStatus;
   appliedAt: string;
   decidedAt: string | null;
+  /** 호스트가 수료로 표시한 시각(V61). 없으면 null */
+  completedAt?: string | null;
+  /** 지금 구분 항목(V60). 옛 서버에는 없다 */
+  trackIds?: string[];
+  /** 선발 진행(V60): 대기 중일 때 지금 단계와 발표 전 표시, 단계 발표로 거절됐으면 그 단계 */
+  selection?: {
+    currentStage: SelectionStageRef | null;
+    mark: StageMark | null;
+    failedStage: SelectionStageRef | null;
+  } | null;
+};
+
+/** 결과를 알리는 방식: 바로 알림(기본) · 한꺼번에 발표 */
+export type ResultNotice = 'IMMEDIATE' | 'BATCH';
+
+/** 활동의 선발 설정(GET /v1/activities/{id}/selection) */
+export type SelectionSetting = {
+  resultNotice: ResultNotice;
+  stages: { id: string; name: string }[];
+};
+
+/** 발표 결과(POST …/selection-announcements): 다음 단계로 · 확정 · 거절된 수 */
+export type AnnounceResult = {
+  advanced: number;
+  confirmed: number;
+  rejected: number;
 };
 
 /** 지원서 질문 종류(docs/api/participation.md "지원서 질문과 답변") */
@@ -90,3 +122,6 @@ export type ParticipantDetail = Participant & {
   trackIds: string[];
   answers: Answer[];
 };
+
+/** 수료(V61). recordedBy가 SELF면 본인이 남긴 기록이다("본인이 기록함") */
+export type Completion = { completedAt: string; recordedBy: 'HOST' | 'SELF' };
