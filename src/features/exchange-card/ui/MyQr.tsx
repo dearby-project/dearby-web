@@ -19,6 +19,7 @@ import {
 import { dayKeyAt, nowMinute } from '@/entities/activity';
 import {
   useMyCards,
+  useReceivedCards,
   useRevokeGivenCard,
   useSuggestedCard,
   type ExchangeCodeStatus,
@@ -31,12 +32,15 @@ import { useExchangeCode } from '../model/use-exchange-code';
 import { exchangeUrl } from '../lib/url';
 import { QrSvg } from './QrSvg';
 
+// 상대가 명함을 줬는지 다시 묻는 간격(찍혔다는 알림이 떠 있는 동안만)
+const GIVEN_POLL_MS = 4_000;
+
 /**
  * 내 QR(계약 "QR 교환", 명함 탭 맨 위): 건넬 명함 고르기(위 알약) → QR → 닉네임 · @핸들 → 만난 곳(오늘 진행 중인 내 활동, 있을 때만) → 남은 시간.
  * 모양은 디자인 시스템 CardQr이고 QR 그림만 여기서 그린다(shared/lib/qr.ts). QR을 누르면 크게 보여 준다.
  * 먼저 골라 둘 명함은 서버가 정한다(GET /v1/cards/suggested: 마지막으로 건넨 명함, 없으면 기본 명함). 명함이나 만난 곳을 바꾸면 새 코드를 받는다.
  * 코드는 탭이 보이는 동안에만 만들고 60초마다, 찍힐 때마다 새 코드로 바뀐다(model/use-exchange-code.ts).
- * 찍히면 "○○님과 명함을 교환했어요"와 받은 명함으로 가는 길, 거두기를 보여 준다.
+ * 찍히면 "○○님이 내 명함을 받았어요"와 거두기를 보여 주고, 상대가 명함을 주면 "○○님이 명함을 줬어요"와 받은 명함으로 가는 길을 보여 준다.
  * 화면 밝기 올리기와 "찍기"(카메라)는 웹에서 하지 않는다
  */
 export function MyQr({ name, handle }: { name: string; handle: string }) {
@@ -165,8 +169,8 @@ export function MyQr({ name, handle }: { name: string; handle: string }) {
         )}
       </div>
       <Text as="p" variant="caption" tone="muted" className="mt-1 text-center">
-        상대가 이 QR을 찍으면 서로의 명함이 교환돼요. 한 번 찍히면 바로 새
-        코드로 바뀌어요
+        상대가 이 QR을 찍으면 내 명함을 받아요. 한 번 찍히면 바로 새 코드로
+        바뀌어요
       </Text>
       <Dialog open={large && code.phase === 'ready'} onOpenChange={setLarge}>
         <DialogContent
@@ -190,7 +194,9 @@ export function MyQr({ name, handle }: { name: string; handle: string }) {
 }
 
 /**
- * 방금 찍혀 교환이 이뤄졌다는 알림(계약 "명함 건네기"): 찍은 사람과 받은 명함으로 가는 길, 모르는 사람이면 그 자리에서 거두기.
+ * 방금 찍혀 내 명함이 건네졌다는 알림(계약 "QR 교환"): "○○님이 내 명함을 받았어요"와 거두기(모르는 사람이면 그 자리에서 거둔다).
+ * 상대가 "나도 명함 주기"를 하면 "○○님이 명함을 줬어요"로 바뀌고 줄을 누르면 받은 명함으로 간다. 줬는지는 코드 상태의 receivedCardId로,
+ * 아직이면 받은 명함 목록을 몇 초마다 다시 받아 그 사람의 명함이 생겼는지로 안다(알림이 떠 있는 동안만).
  * 찍은 사람이 그 사이 탈퇴했으면 이름 없이 알린다
  */
 function Exchanged({
@@ -202,11 +208,19 @@ function Exchanged({
 }) {
   const revoke = useRevokeGivenCard();
   const [asking, setAsking] = useState(false);
-  const { redeemedBy, receivedCardId, givenCardId } = status;
+  const { redeemedBy, givenCardId } = status;
+  const waiting = status.receivedCardId === null && redeemedBy !== null;
+  const received = useReceivedCards({
+    enabled: waiting,
+    refetchInterval: GIVEN_POLL_MS,
+  });
+  const receivedCardId =
+    status.receivedCardId ??
+    received.data?.find((card) => card.profile.handle === redeemedBy?.handle)
+      ?.id ??
+    null;
   const href = receivedCardId ? `/cards/received/${receivedCardId}` : null;
-  const title = redeemedBy
-    ? `${redeemedBy.name}님과 명함을 교환했어요`
-    : '명함을 교환했어요';
+  const who = redeemedBy ? `${redeemedBy.name}님이` : '누군가';
   const row = {
     media: redeemedBy && (
       <Avatar
@@ -216,7 +230,7 @@ function Exchanged({
         fallback={Array.from(redeemedBy.name)[0] ?? ''}
       />
     ),
-    title,
+    title: href ? `${who} 명함을 줬어요` : `${who} 내 명함을 받았어요`,
     subtitle: redeemedBy
       ? `@${redeemedBy.handle}${href ? ' · 받은 명함 보기' : ''}`
       : undefined,

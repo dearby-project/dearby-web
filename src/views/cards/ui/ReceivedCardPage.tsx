@@ -27,6 +27,7 @@ import {
 } from '@/entities/card';
 import { ProfileSummary, ProfileSummarySkeleton } from '@/entities/profile';
 import { period } from '@/entities/project';
+import { GiveCard } from '@/features/exchange-card';
 import { ApiError, errorMessage } from '@/shared/api';
 import { cameFromApp, startNavigation } from '@/shared/lib';
 import { ConfirmDialog, LoadError, LoadingRegion } from '@/shared/ui';
@@ -39,7 +40,7 @@ const chevron = <Icon name="chevronRight" className="size-4" />;
 
 /**
  * 받은 명함(/cards/received/{id}, GET /v1/received-cards/{id}): 건넨 사람의 지금 프로필에서 나에게 보이는 것.
- * 프로필 머리(다른 사람 프로필과 같은 부품: 연락처 · SNS · 링크는 한 번 눌러 연다) → 실명 · 만난 날 · 만난 활동 → 활동 기록 → 프로젝트 → 메모(나만 본다, 300자) → 빼기.
+ * 프로필 머리(다른 사람 프로필과 같은 부품: 연락처 · SNS · 링크는 한 번 눌러 연다) → 나도 명함 주기(줬으면 건넨 명함 · 바꾸기 · 거두기) → 실명 · 만난 날 · 만난 활동 → 활동 기록 → 프로젝트 → 메모(나만 본다, 300자) → 빼기.
  * 받지 못한 항목은 없는 것과 똑같이 그리지 않는다(계약 "상대에게 드러나지 않는 것"). 없는 기록(뺐거나 건넨 사람이 탈퇴)이면 안내
  */
 export function ReceivedCardPage({ id }: { id: string }) {
@@ -102,6 +103,7 @@ function Received({
   return (
     <div className="flex flex-col">
       <ProfileSummary profile={profile} />
+      <GiveCard card={card} />
       <ListGroup className="mt-6">
         {profile.realName && (
           <ListRow title="실명" trailing={profile.realName} />

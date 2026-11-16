@@ -40,26 +40,30 @@ export const revokeExchangeCode = () =>
   });
 
 /**
- * 교환(POST /v1/card-exchanges): QR에서 읽은 코드와 내가 건넬 명함. 두 사람의 명함이 서로 건네지고 내가 받은 명함이 온다.
- * 코드는 주소가 아니라 본문으로만 보낸다
+ * 찍기(POST /v1/card-exchanges): QR에서 읽은 코드로 QR을 띄운 사람의 명함을 받는다. 내 명함은 건네지지 않는다
+ * (받은 명함의 페이지에서 "나도 명함 주기"로 건넨다). 내가 받은 명함이 온다. 코드는 주소가 아니라 본문으로만 보낸다
  */
-export function useExchangeCards() {
+export function useReceiveCard() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (body: { code: string; cardId: string | null }) =>
+    mutationFn: (code: string) =>
       authorizedFetch<ReceivedCard>('/v1/card-exchanges', {
         method: 'POST',
-        body,
+        body: { code },
       }),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: ['received-cards'] }),
   });
 }
 
-/** 받은 명함 목록(GET /v1/received-cards): 최근에 처음 만난 순 */
-export function useReceivedCards({ enabled = true } = {}) {
+/** 받은 명함 목록(GET /v1/received-cards): 최근에 처음 만난 순. refetchInterval을 주면 그 간격으로 다시 받는다(상대가 명함을 줬는지 기다릴 때) */
+export function useReceivedCards({
+  enabled = true,
+  refetchInterval,
+}: { enabled?: boolean; refetchInterval?: number } = {}) {
   const userId = useUserId();
   return useQuery({
+    refetchInterval,
     queryKey: receivedKey(userId),
     queryFn: async () =>
       (
@@ -112,13 +116,53 @@ export function useRemoveReceivedCard(id: string) {
   });
 }
 
-/** 건넨 명함 거두기(DELETE /v1/given-cards/{id}): 상대에게는 공개 프로필만 보인다. 이미 거뒀어도 204 */
+const givenPath = (id: string) =>
+  `/v1/given-cards/${encodeURIComponent(id)}` as const;
+
+/**
+ * 나도 명함 주기(PUT /v1/received-cards/{id}/given-card): 내가 받은 명함을 건넨 사람에게 내 명함을 건넨다.
+ * cardId를 빼면 서버가 먼저 골라 둘 명함(GET /v1/cards/suggested)을 건넨다. 받은 명함이 givenCard와 함께 온다
+ */
+export function useGiveCard(receivedId: string) {
+  const userId = useUserId();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (cardId?: string) =>
+      authorizedFetch<ReceivedCard>(`${receivedPath(receivedId)}/given-card`, {
+        method: 'PUT',
+        ...(cardId && { body: { cardId } }),
+      }),
+    onSuccess: (card) => {
+      queryClient.setQueryData([...receivedKey(userId), receivedId], card);
+      // 먼저 골라 둘 명함은 마지막으로 건넨 명함이라 달라진다
+      return queryClient.invalidateQueries({
+        queryKey: ['cards', 'suggested'],
+      });
+    },
+  });
+}
+
+/** 건넨 명함 바꾸기(PATCH /v1/given-cards/{id} {cardId}): 그 사람에게 건넨 명함을 내 다른 명함으로. 상대에게 알리지 않는다 */
+export function useChangeGivenCard() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, cardId }: { id: string; cardId: string }) =>
+      authorizedFetch<unknown>(givenPath(id), {
+        method: 'PATCH',
+        body: { cardId },
+      }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ['received-cards'] }),
+  });
+}
+
+/** 건넨 명함 거두기(DELETE /v1/given-cards/{id}): 상대에게는 공개 프로필만 보인다. 이미 거뒀어도 204. 받은 명함의 givenCard가 null로 돌아간다 */
 export function useRevokeGivenCard() {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) =>
-      authorizedFetch<void>(
-        `/v1/given-cards/${encodeURIComponent(id)}` as const,
-        { method: 'DELETE' },
-      ),
+      authorizedFetch<void>(givenPath(id), { method: 'DELETE' }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ['received-cards'] }),
   });
 }

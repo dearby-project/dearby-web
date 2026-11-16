@@ -29,7 +29,7 @@ function take() {
   } else if (scanned === undefined) publish(null);
 }
 
-/** 다 쓴 코드(교환했거나 못 쓰는 코드)를 버린다 */
+/** 다 쓴 코드(받았거나 못 쓰는 코드)를 버린다 */
 export const forgetScannedCode = () => publish(null);
 
 /**
