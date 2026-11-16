@@ -1,11 +1,9 @@
 'use client';
 
-import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Button, ListGroup, ListRow, Text, toast } from '@dearby/design-system';
+import { ListGroup, ListRow, Text } from '@dearby/design-system';
 import {
-  createGuestClaimCode,
   isGuestSessionMissing,
   useGuestReceivedCard,
   useGuestReceivedCards,
@@ -14,6 +12,7 @@ import {
 import { ProfileSummary, ProfileSummarySkeleton } from '@/entities/profile';
 import { useSession } from '@/entities/session';
 import { openLogin } from '@/features/auth';
+import { OpenInApp } from '@/features/claim-guest-cards';
 import { ApiError } from '@/shared/api';
 import { cameFromApp, startNavigation } from '@/shared/lib';
 import { LoadError, LoadingRegion } from '@/shared/ui';
@@ -77,43 +76,12 @@ export function GuestCardPage({ id }: { id: string }) {
 }
 
 /**
- * "앱에서 이어받기"와 가입 안내(회원의 화면에서 "나도 명함 주기"가 있는 자리).
- * 이어받기를 누르면 이관 코드(10분)를 받아 앱 링크 `/claim#코드`로 보낸다: 앱이 깔려 있으면 앱이 열려 로그인한 계정으로 옮기고,
- * 없으면 웹의 /claim이 열려 안내한다. 코드는 주소의 조각에 넣어 서버 기록에 남지 않게 한다
+ * "앱에서 이어받기"와 가입 안내(회원의 화면에서 "나도 명함 주기"가 있는 자리). 이어받기는 앱 전용 주소로 앱을 연다(features/claim-guest-cards의 OpenInApp)
  */
 function GuestActions({ card }: { card: GuestReceivedCard }) {
-  const [opening, setOpening] = useState(false);
-  const openInApp = () => {
-    setOpening(true);
-    createGuestClaimCode().then(
-      ({ code }) => window.location.assign(`/claim#${code}`),
-      (error: unknown) => {
-        setOpening(false);
-        toast.error(
-          isGuestSessionMissing(error)
-            ? '받아 둔 명함을 찾을 수 없어요. 30일이 지났거나 이미 계정으로 옮겼어요'
-            : error instanceof ApiError && error.status === 429
-              ? '너무 여러 번 시도했어요. 잠시 뒤에 다시 눌러 주세요'
-              : '이어받을 준비를 하지 못했어요. 다시 시도해 주세요',
-        );
-      },
-    );
-  };
   return (
     <div className="mt-6 flex flex-col gap-3">
-      <Button
-        type="button"
-        size="lg"
-        block
-        disabled={opening}
-        onClick={openInApp}
-      >
-        앱에서 이어받기
-      </Button>
-      <Text as="p" variant="caption" tone="muted" className="px-1">
-        앱을 먼저 설치한 뒤 눌러 주세요. 앱에서 10분 안에 가입하거나 로그인하면
-        받아 둔 명함이 내 연락처함으로 옮겨져요
-      </Text>
+      <OpenInApp onSignUp={() => openLogin()} />
       <ListGroup className="mt-0">
         <ListRow
           icon="profile"
