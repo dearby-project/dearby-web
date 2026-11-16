@@ -7,7 +7,9 @@ export type ApprovalStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
 
 export type MyActivity = {
   activityId: string;
-  saveType: 'APPLIED' | 'BOOKMARKED' | 'CALENDAR';
+  saveType: 'APPLIED' | 'BOOKMARKED' | 'CALENDAR_ONLY';
+  /** 고른 구분 항목(묶음 순서) */
+  trackIds?: string[];
   status:
     'PARTICIPATING' | 'WAITING' | 'SELECTING' | 'BOOKMARKED' | 'ENDED' | null;
   approvalStatus: ApprovalStatus | null;

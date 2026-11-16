@@ -5,6 +5,7 @@ export {
   useMyActivity,
   useRecordCompletion,
   useRecordStage,
+  useSaveMyActivity,
 } from './api/my-activity';
 export { useDecide, useParticipants } from './api/participants';
 export {
