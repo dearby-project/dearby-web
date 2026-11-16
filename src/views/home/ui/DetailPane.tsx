@@ -19,6 +19,7 @@ import {
 import { TimelineCards } from '@/features/activity-timeline';
 import { openLogin } from '@/features/auth';
 import { MyRecordCard } from '@/features/record-stages';
+import { TimetableSummary } from '@/features/timetable';
 import { JoinBar, useJoinFlow } from '@/features/join-activity';
 import { ActivityAlert } from '@/features/recruitment-alert';
 import { LoadError, LoadingRegion } from '@/shared/ui';
@@ -92,6 +93,7 @@ export function DetailPane({
                 timeline={(fallback) => (
                   <>
                     <TimelineCards activity={activity} fallback={fallback} />
+                    <TimetableSummary activity={activity} />
                     <MyRecordCard activity={activity} />
                   </>
                 )}
