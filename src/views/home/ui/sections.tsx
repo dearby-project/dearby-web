@@ -6,7 +6,6 @@ import {
   ActivityRow,
   ActivityRowSkeleton,
   Button,
-  DateHeader,
   Icon,
   RowList,
   Text,
@@ -14,8 +13,7 @@ import {
 } from '@dearby/design-system';
 import {
   bundlesOf,
-  dayKeyAt,
-  dayOf,
+  DayHeader,
   FeedRow,
   feedRow,
   flattenDiscover,
@@ -143,18 +141,17 @@ export function FeedSection({
         </EmptyState>
       </Section>
     );
-  const today = dayOf(dayKeyAt(nowMin));
   return (
     <Section id={id} title={title} sub={sub}>
       {groupByDay(activities, status).map((group, index) => (
         // 쪽 사이 이동으로 같은 날짜가 떨어져 두 번 나올 수 있어 순서를 key에 더한다
         <Fragment key={`${group.day}-${index}`}>
-          {group.day && <DateHeader date={dayOf(group.day)} today={today} />}
+          {group.day && <DayHeader day={group.day} nowMin={nowMin} />}
           <RowList>
             {group.items.map((activity) => (
               <FeedRow
                 key={activity.id}
-                row={feedRow(activity, status)}
+                row={feedRow(activity, status, nowMin)}
                 bundles={bundlesOf(activity)}
                 selected={activity.id === selectedId}
                 onSelect={onSelect}

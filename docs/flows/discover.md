@@ -27,7 +27,7 @@
 - 한 줄은 프로그램 하나다. 계약의 "시리즈"가 웹 · 서버의 프로그램이고 "회차"가 활동이다
 - 줄에는 대표 회차를 보여 준다: 모집 중인 회차 가운데 마감이 가장 가까운 것, 없으면 모집 예정인 회차 가운데 시작이 가장 가까운 것. 서버가 묶어 준다(`GET /v1/discover/activities`)
 - 줄의 모양은 홈의 모집 목록 행과 같다: 조직 줄 "여는 쪽 · 프로그램 이름", 제목은 대표 회차 이름, 일정 줄, 장소 줄, 구분 줄
-- 일정 줄: 모집 중은 "모집 마감 `D-3`"(마감이 없으면 "모집 중"), 모집 예정은 "모집 시작 `D-15`". 24시간 이하로 남으면 "4시간 19분 후"(홈의 내 활동과 같은 규칙)
+- 일정 줄: 모집 중은 "모집 마감 `D-3`"(마감을 모르면 "모집 중"), 모집 예정은 "모집 시작 12월 1일 (화) `D-15`"(시작을 모르면 "모집 예정"). 24시간 이하로 남으면 "4시간 19분 후", 분이 0이면 "4시간 후". 글자는 공용 코어가 정하고(`discoverLine`) 웹은 받은 그대로 놓는다. 화면 읽기에는 코어의 읽는 글("모집 시작 12월 1일 (화), 시작까지 15일")을 넘긴다
 - 줄을 누르면 대표 회차의 활동 화면(`/activities/{id}`)으로 간다. 다른 회차는 그 화면의 프로그램 줄로 들어가 본다
 - 모집 중인 회차가 있는 프로그램은 "곧 모집해요"에 다시 나오지 않는다
 
@@ -88,7 +88,7 @@
 | --- | --- |
 | 화면 | `src/views/discover/ui/DiscoverPage.tsx`(경로 `src/app/discover/page.tsx`) |
 | 검색어 · 고른 분야 | `src/views/discover/model/store.ts` |
-| 줄의 행(남은 날) | `src/entities/activity/lib/discover.ts` |
+| 줄의 행(일정 줄은 공용 코어의 `discoverLine`) | `src/entities/activity/lib/rows.ts`의 `discoverRow` |
 | 발견 목록 · 활동 검색 · 열리면 알림 조회와 걸기 | `src/entities/activity/api/activity.ts`(`useDiscoverList` · `useActivitySearch` · `useRecruitmentAlert` · `useSetRecruitmentAlert`) |
 | 분야 · 프로그램 검색 | `src/entities/program/api/search.ts` |
 | 발견의 조직 | `src/entities/organization/api/organization.ts`의 `useDiscoverOrganizations` |

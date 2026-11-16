@@ -23,6 +23,9 @@
     "paths": {
       "@/*": [
         "./src/*"
+      ],
+      "@dearby/core": [
+        "./vendor/dearby-core"
       ]
     },
     "allowJs": true,

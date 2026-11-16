@@ -77,7 +77,8 @@ src/
               participation: 내 활동 기록 · 앱 참여 신청 · 취소 · 신청자 목록 · 결정,
               card: 명함 · 교환 코드 · 받은 명함 API와 담을 항목 목록)
   shared/     공용(api: fetch 감싼 함수·API 주소·오류 문장, lib: 미디어 쿼리·PKCE 값·지금 시각,
-              ui: 제공자 로고·반응형 시트·확인 대화상자·불러오기 오류)
+              ui: 제공자 로고·반응형 시트·확인 대화상자·불러오기 오류,
+              core: 공용 코어(dearby-core)를 부르는 진입점)
 ```
 
 - 계층은 아래로만 참조합니다: shared < entities < features < widgets < views < app. 위 계층을 `@/`로 부르면 Oxlint가 막습니다. 같은 계층은 막지 않으며, 지금은 `entities/profile` · `entities/project`가 토큰 붙인 호출을 위해 `entities/session`을 부릅니다.
@@ -368,6 +369,19 @@ src/
 - 개인정보 처리방침 8번은 Vercel 함수가 서울(icn1)에서 실행된다고 적습니다. `vercel.json`의 `regions`(#50)를 바꾸면 8번도 고칩니다.
 - 오픈소스 라이선스는 서버 컴포넌트가 프리렌더 때 읽습니다. 싣는 패키지는 lock에서 `dev` · `devOptional` · `optional`이 아닌 런타임 의존성 전부이고(브라우저 번들에 들어가지 않는 Next 빌드 도구도 실린다), 디자인 시스템(`@dearby`)은 뺍니다. 라이선스 본문은 각 패키지의 `LICENSE` · `LICENCE` · `COPYING` 파일이고, 본문이 같은 패키지끼리 묶습니다. 글꼴은 디자인 시스템의 `static/fonts/pretendard/LICENSE.txt`를 그대로 싣습니다.
 - 이 페이지는 `dynamic = 'error'`라 요청 때 그리게 바뀌면 빌드가 실패합니다(배포된 함수에는 `node_modules`가 없다). 의존성을 바꾸면 다음 빌드에 저절로 반영됩니다.
+
+## 공용 코어
+
+웹 · iOS · Android가 같은 규칙과 같은 글자를 쓰게 [dearby-core](https://github.com/fixabley/dearby-core)(Rust → WebAssembly)가 정한 것을 부릅니다. 받는 법과 약속은 코어 저장소의 `docs/clients.md`에 있습니다.
+
+- 묶음은 `vendor/dearby-core/`에 넣어 커밋합니다(127KB). 손으로 고치지 않고 코어 저장소에서 `scripts/vendor.sh web <이 저장소>`로 다시 만듭니다. 어느 코어 커밋인지는 `vendor/dearby-core/CORE_VERSION`에 남습니다. 이 저장소에는 Rust가 필요 없습니다.
+- 연결: `tsconfig.json`의 `paths`에 `@dearby/core`(폴더를 가리킨다). Prettier(`.prettierignore`)와 Oxlint(`ignorePatterns`)는 `vendor/`를 보지 않습니다.
+- 부르는 곳은 `src/shared/core` 하나입니다. 코어의 함수를 이름 공간으로 받아 감싸 부릅니다. `export { … } from '@dearby/core'`로 다시 내보내면 Next 16.4(Turbopack) 운영 빌드의 서버 컴포넌트 묶음이 준비되지 않은 WebAssembly를 불러 죽습니다(`/users/{핸들}`에서 확인). 코어 함수는 모듈 최상위가 아니라 함수 안(그릴 때)에서 부릅니다.
+- 코어가 정하는 것: 목록 행의 일정 줄(`feedLine` · `discoverLine`: `entities/activity/lib/rows.ts`), 날짜 소제목(`dayHeading`: `entities/activity/ui/DayHeader.tsx`), 날짜 글자와 남은 시간(`dateText` · `countdownText`: `entities/activity/lib/moment.ts` · `date.ts`), 명함 교환 주소 만들기와 읽기(`exchangeUrl` · `exchangeCodeFromFragment`: `features/exchange-card/lib/url.ts`), 핸들 형식과 안내(`isHandleFormat` · `handleHint`: `entities/profile/lib/handle.ts`).
+- 일정 줄은 코어가 준 `label`(굵게) · `value` · `remaining`(강조)을 받은 그대로 차례로 놓고, 화면 읽기에는 `spoken`을 넘깁니다(`entities/activity/ui/FeedRow.tsx`). 글자를 잘라 내거나 다시 만들지 않습니다.
+- 시각: 코어의 `now`는 1970-01-01T00:00:00Z부터의 초입니다. 웹의 서울 벽시계 분(`nowMinute`)에서는 `coreSeconds(nowMin)`(= `nowMin * 60 - 9 * 3600`)로 바꿉니다.
+- 크기: 코어를 부르는 화면의 첫 화면 자바스크립트가 gzip 약 43KB 늘어납니다(홈 336 → 379KB, 발견 305 → 347KB. 핸들 검사를 쓰는 프로필 쪽 화면과 `/x`도 같습니다).
+- Edge 런타임(`proxy.ts`, `runtime = 'edge'`)에서는 부르지 않습니다.
 
 ## 디자인 시스템
 

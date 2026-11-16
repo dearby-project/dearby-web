@@ -1,9 +1,14 @@
-import type { Activity } from '@dearby/design-system';
+import type { Activity, ActivityMeta } from '@dearby/design-system';
 import { hostOf, thumbOf } from '@/entities/program';
+import {
+  coreSeconds,
+  discoverLine,
+  feedLine,
+  type ScheduleLine,
+} from '@/shared/core';
 import type { ActivitySummary } from '../model/activity';
 import type { RowBundle } from '../ui/FeedRow';
 import { placeLine } from './detail';
-import { timeOf } from './moment';
 
 /** 모집 목록 셋: 지금 모집 중(마감순) · 모집 예정(시작순) · 지난 활동(기준일 최근 순). 홈은 앞의 둘, 프로그램 화면은 셋 */
 export type FeedStatus = 'OPEN' | 'UPCOMING' | 'CLOSED';
@@ -38,16 +43,32 @@ function placeOf(activity: ActivitySummary) {
 }
 
 /**
- * 모집 목록 행(디자인 시스템 Activity 모양). 날짜 소제목 아래라 일정 줄은 시각만 쓴다:
- * 모집 중은 "17:00 마감", 모집 예정은 "00:00 시작"(시각이 없는 마감은 23:59, 시작은 00:00으로 본다).
- * 내 활동의 상태 글리프는 내 활동이 서버에 생긴 뒤에(#104) 붙인다
+ * 일정 줄: 공용 코어가 정한 글자를 받은 그대로 놓는다(label 굵게 · value · dday 자리의 남은 시간). 글자를 잘라 내거나 다시 만들지 않는다.
+ * spoken은 화면 읽기에 넘기는 한 줄이다(FeedRow가 보이는 글자 대신 읽게 한다)
  */
-export function feedRow(
+export type ScheduleMeta = ActivityMeta & { spoken?: string };
+
+/** 목록 행(디자인 시스템 Activity 모양에 일정 줄의 읽는 글을 더한 것) */
+export type FeedActivity = Omit<Activity, 'metas'> & { metas: ScheduleMeta[] };
+
+/** 코어의 일정 줄을 행의 메타 줄로. 줄이 없으면 빈 목록 */
+const scheduleMetas = (line: ScheduleLine | undefined): ScheduleMeta[] =>
+  line
+    ? [
+        {
+          label: line.label,
+          value: line.value,
+          dday: line.remaining,
+          spoken: line.spoken,
+        },
+      ]
+    : [];
+
+/** 행의 일정 줄 밖의 칸(종류 · 썸네일 · 조직 줄 · 이름 · 장소 줄) */
+function rowOf(
   activity: ActivitySummary,
-  status: FeedStatus,
-  today?: string,
-): Activity {
-  const { from, to } = activity.recruitment;
+  schedule: ScheduleMeta[],
+): FeedActivity {
   const place = placeOf(activity);
   return {
     id: activity.id,
@@ -56,13 +77,7 @@ export function feedRow(
     host: hostOf(activity.program),
     title: activity.name,
     metas: [
-      ...(status === 'OPEN' && to
-        ? [{ label: '모집', value: `${timeOf(to, 'end')} 마감` }]
-        : status === 'UPCOMING' && from
-          ? [{ label: '모집', value: `${timeOf(from, 'start')} 시작` }]
-          : status === 'CLOSED'
-            ? closedMetas(activity, today)
-            : []),
+      ...schedule,
       ...(place
         ? [{ icon: 'place' as const, label: '장소', value: place }]
         : []),
@@ -71,15 +86,49 @@ export function feedRow(
 }
 
 /**
- * 지난 활동 행의 상태 줄. 서버의 지난 활동 묶음에는 모집이 끝났어도 활동이 진행 중이거나 앞둔 기수가 들어오므로
- * "활동 종료"는 활동 기간의 끝이 오늘(서울) 전일 때만 쓰고, 아니면 모집이 끝났다는 사실만 "모집 마감"으로 쓴다. 둘 다 모르면 줄을 두지 않는다
+ * 모집 목록 행(홈 · 전체 목록 · 프로그램 화면). 날짜 소제목 아래라 일정 줄은 시각만 쓴다: 모집 중은 "모집 17:00 마감", 모집 예정은 "모집 00:00 시작"
+ * (시각이 없는 마감은 23:59, 시작은 00:00으로 본다), 지난 활동은 "활동 종료"(활동 기간의 끝이 오늘 전) 또는 "모집 마감". 줄을 두지 않는 경우도 있다.
+ * 글자는 공용 코어가 정한다(feedLine). status는 그 행이 놓인 묶음이고 nowMin은 지금의 서울 벽시계 분이다
  */
-function closedMetas(activity: ActivitySummary, today?: string) {
-  const end = activity.period.to?.date;
-  if (end && today && end < today) return [{ label: '활동 종료' }];
-  if (activity.recruitment.to) return [{ label: '모집 마감' }];
-  return [];
-}
+export const feedRow = (
+  activity: ActivitySummary,
+  status: FeedStatus,
+  nowMin: number,
+): FeedActivity =>
+  rowOf(
+    activity,
+    scheduleMetas(
+      feedLine(
+        status,
+        activity.recruitment.from,
+        activity.recruitment.to,
+        activity.period.to?.date,
+        coreSeconds(nowMin),
+      ),
+    ),
+  );
+
+/**
+ * 날짜 소제목이 없는 목록의 행(발견의 줄과 검색 결과의 활동). 일정 줄에 남은 날을 쓴다: 모집 중은 "모집 마감 D-3"(마감을 모르면 "모집 중"),
+ * 모집 예정은 "모집 시작 12월 1일 (화) D-15"(시작을 모르면 "모집 예정"), 모집이 끝났으면 "활동 종료" · "모집 마감".
+ * 글자는 공용 코어가 정한다(discoverLine)
+ */
+export const discoverRow = (
+  activity: ActivitySummary,
+  nowMin: number,
+): FeedActivity =>
+  rowOf(
+    activity,
+    scheduleMetas(
+      discoverLine(
+        activity.recruitmentStatus,
+        activity.recruitment.from,
+        activity.recruitment.to,
+        activity.period.to?.date,
+        coreSeconds(nowMin),
+      ),
+    ),
+  );
 
 /** 구분 줄: 묶음마다 이름과 항목 이름들(값은 줄이지 않는다) */
 export const bundlesOf = (activity: ActivitySummary): RowBundle[] =>

@@ -1,10 +1,9 @@
+import { coreSeconds, countdownText, dateText } from '@/shared/core';
 import type { Moment } from '../model/activity';
 
 // 서버의 날짜와 시각(서울 벽시계)을 "서울 벽시계 분"(UTC로 읽은 에포크 분) 정수로 세고 비교한다.
 // 기기 시간대와 상관없이 같은 글자가 나오고, 서버의 모집 상태(분 단위)와 어긋나지 않는다.
-const MIN_PER_DAY = 24 * 60;
 const SEOUL_OFFSET_MS = 9 * 60 * 60 * 1000;
-const WEEKDAYS = '일월화수목금토';
 const pad = (n: number) => String(n).padStart(2, '0');
 
 const ymd = (date: string) => date.split('-').map(Number);
@@ -38,24 +37,14 @@ export function dayKeyAt(minute: number) {
   return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
 }
 
-/** 'M월 d일 (요일)'. 지금과 해가 다르면 앞에 'yyyy년' */
-export function dateOf(moment: Moment, nowMin: number) {
-  const [y, m, d] = ymd(moment.date);
-  const text = `${m}월 ${d}일 (${WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]})`;
-  const thisYear = new Date(nowMin * 60_000).getUTCFullYear();
-  return y === thisYear ? text : `${y}년 ${text}`;
-}
+/** 'M월 d일 (요일)'. 지금과 해가 다르면 앞에 'yyyy년'. 글자는 공용 코어가 정한다(dateText). 읽을 수 없는 날짜면 빈 글 */
+export const dateOf = (moment: Moment, nowMin: number) =>
+  dateText(moment.date, coreSeconds(nowMin)) ?? '';
 
 /**
- * D-day 글자(시안 "24시간 이하라면 oo시 oo분 후"): 24시간 넘게 남으면 `D-6`(서울 날짜 차),
- * 24시간 이하면 `4시간 19분 후`, 1시간 미만이면 `35분 후`. 이미 지났으면 undefined.
+ * D-day 글자(시안 "24시간 이하라면 oo시 oo분 후"). 글자는 공용 코어가 정한다(countdownText): 24시간 넘게 남으면 `D-6`(서울 날짜 차),
+ * 24시간 이하면 `4시간 19분 후`(분이 0이면 `4시간 후`), 1시간 미만이면 `35분 후`. 이미 지났으면 undefined.
  * target은 그 분이 끝날 때까지 유효한 마감이면 `minuteAt(…, 'end')`, 시작이면 `'start'`다
  */
-export function ddayAt(target: number, nowMin: number) {
-  const left = target - nowMin;
-  if (left < 0) return undefined;
-  if (left > MIN_PER_DAY)
-    return `D-${Math.floor(target / MIN_PER_DAY) - Math.floor(nowMin / MIN_PER_DAY)}`;
-  const hours = Math.floor(left / 60);
-  return hours > 0 ? `${hours}시간 ${left % 60}분 후` : `${left}분 후`;
-}
+export const ddayAt = (target: number, nowMin: number) =>
+  countdownText(coreSeconds(nowMin), coreSeconds(target));

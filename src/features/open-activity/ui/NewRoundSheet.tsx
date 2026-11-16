@@ -32,14 +32,14 @@ export function NewRoundSheet({
   open,
   onOpenChange,
   round,
-  today,
+  nowMin,
   onOpenRound,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   round: NewRound;
-  /** 오늘의 서울 날짜 `yyyy-MM-dd`(미리 보기 행의 날짜 글) */
-  today: string;
+  /** 지금의 서울 벽시계 분(미리 보기 행의 일정 줄) */
+  nowMin: number;
   onOpenRound: (sourceId: string, include: CopyItems) => void;
 }) {
   const { source } = round;
@@ -80,7 +80,7 @@ export function NewRoundSheet({
                 <Card aria-label="복제할 회차 미리 보기">
                   <RowList>
                     <FeedRow
-                      row={feedRow(source, source.recruitmentStatus, today)}
+                      row={feedRow(source, source.recruitmentStatus, nowMin)}
                       bundles={bundlesOf(source)}
                     />
                   </RowList>
