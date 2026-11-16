@@ -44,6 +44,7 @@ export function useParticipantsFlow(activityId: string) {
     failed: list.isError && !list.data,
     forbidden: list.error instanceof ApiError && list.error.status === 403,
     retry: () => void list.refetch(),
+    items,
     tab,
     setTab,
     counts: {
