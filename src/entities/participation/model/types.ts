@@ -79,6 +79,10 @@ export type Participant = {
     currentStage: SelectionStageRef | null;
     mark: StageMark | null;
     failedStage: SelectionStageRef | null;
+    /** 지금 단계가 그 사람의 마지막 단계인지(합격을 발표하면 확정, #259). 대기가 아니거나 옛 서버면 없다 */
+    lastStage?: boolean | null;
+    /** 지금 단계 다음에 그 사람이 거칠 단계(#259) */
+    nextStage?: { id: string; name: string } | null;
   } | null;
 };
 
@@ -89,6 +93,13 @@ export type ResultNotice = 'IMMEDIATE' | 'BATCH';
 export type SelectionSetting = {
   resultNotice: ResultNotice;
   stages: { id: string; name: string }[];
+};
+
+/** 발표 미리 보기(GET …/selection-announcement-preview, #259): 발표와 같은 계산. 정원을 넘으면 발표가 409 FULL이다 */
+export type AnnouncePreview = AnnounceResult & {
+  overCapacity: boolean;
+  capacity: number | null;
+  approvedAfter: number;
 };
 
 /** 발표 결과(POST …/selection-announcements): 다음 단계로 · 확정 · 거절된 수 */

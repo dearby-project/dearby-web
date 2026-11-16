@@ -14,8 +14,8 @@ export const inTracks = (participant: Participant, trackIds: string[]) =>
   trackIds.every((id) => participant.trackIds?.includes(id) ?? false);
 
 /**
- * 발표하면 어떻게 되는지(누르기 전에 보이는 수). 통과는 마지막 단계면 확정, 아니면 다음 단계다.
- * 트랙에 따라 그 사람에게 남은 단계가 없을 수 있는데(다른 트랙에만 있는 단계) 그 경우는 서버만 알아 실제 수는 발표 뒤 응답이 정한다
+ * 발표하면 어떻게 되는지를 화면이 센 것(서버 미리 보기를 받지 못했을 때 쓴다). 통과는 그 사람의 마지막 단계면(selection.lastStage,
+ * 없는 옛 서버면 활동의 마지막 단계인지) 확정, 아니면 다음 단계다. 표시하지 않은 사람 수는 늘 화면이 센다
  */
 export function previewOf(group: StageGroup, trackIds: string[]) {
   const people = group.people.filter((participant) =>
@@ -23,15 +23,17 @@ export function previewOf(group: StageGroup, trackIds: string[]) {
   );
   const passed = people.filter(
     (participant) => participant.selection?.mark === 'PASSED',
-  ).length;
+  );
+  const last = (participant: Participant) =>
+    participant.selection?.lastStage ?? group.last;
   const failed = people.filter(
     (participant) => participant.selection?.mark === 'FAILED',
   ).length;
   return {
-    advanced: group.last ? 0 : passed,
-    confirmed: group.last ? passed : 0,
+    advanced: passed.filter((participant) => !last(participant)).length,
+    confirmed: passed.filter(last).length,
     rejected: failed,
-    unmarked: people.length - passed - failed,
+    unmarked: people.length - passed.length - failed,
   };
 }
 
