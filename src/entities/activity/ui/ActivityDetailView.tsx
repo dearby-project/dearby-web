@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import {
+  ActionTiles,
   ActivityDetail,
   Avatar,
   Card,
@@ -96,7 +97,7 @@ function Pending({ names }: { names: string[] }) {
 
 /**
  * 활동 상세 본문(시안 ③ · ④). 디자인 시스템 ActivityDetail의 부품을 다시 조립한다:
- * 머리의 구분 고르기(Picker)는 하드코딩된 목록이고 행동 타일(내 활동에 추가 · 캘린더 구독)은 아직 동작하지 않아 쓰지 않고,
+ * 머리의 구분 고르기(Picker)는 하드코딩된 목록이라 쓰지 않고, 행동 타일 줄은 동작하는 타일만 받아 놓는다(actions. 내 활동에 추가 · 캘린더 구독은 아직 동작하지 않아 없다).
  * 종류 라벨은 디자인 시스템 목록에 없는 종류에서 멈추지 않게 KindText로 그린다.
  * 서버가 준 것만 그린다: 소개 글은 서버에 아직 없다. 구분은 이름만 나열하고 고르지 않으며(#108),
  * 항목이 덮어쓰는 칸은 값 대신 "〈묶음〉을 선택하면 볼 수 있어요" 안내다(고르기 전의 표시 규칙).
@@ -104,10 +105,16 @@ function Pending({ names }: { names: string[] }) {
 export function ActivityDetailView({
   activity,
   approved,
+  actions,
 }: {
   activity: ActivityRecord;
   /** 승인된 참여자 수(개설자 보기에서만 안다) */
   approved?: number;
+  /**
+   * 행동 타일(디자인 시스템 ActionTile)들. 시안의 행동 타일 줄(내 활동에 추가 · 캘린더 구독이 놓이는 자리: 메타 줄 아래, 일정 카드 위)에
+   * 두 칸 격자로 놓는다. 지금 웹에서 동작하는 것은 모집 예정 활동의 "열리면 알림"뿐이다(features/recruitment-alert). 없으면 줄을 그리지 않는다
+   */
+  actions?: ReactNode;
 }) {
   const nowMin = nowMinute(useNow(60_000));
   const d = detailOf(activity, nowMin, approved);
@@ -146,6 +153,12 @@ export function ActivityDetailView({
         <DetailHeader.Badges />
       </DetailHeader>
       <ActivityDetail.Metas />
+      {actions && (
+        // 디자인 시스템 ActivityDetail.Actions와 같은 자리 · 간격(mt-6)이고 타일은 같은 너비로 나눈다(두 칸, 셋째부터 다음 줄)
+        <div className="mt-6">
+          <ActionTiles>{actions}</ActionTiles>
+        </div>
+      )}
       {(groups.length > 0 || note || links.length > 0) && (
         <div className="mt-7">
           <ScheduleCard groups={[]}>
