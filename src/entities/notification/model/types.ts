@@ -10,6 +10,8 @@ export type NotificationType =
   | 'CARD_EXCHANGED'
   | 'SELECTION_RESULT'
   | 'TIMETABLE_MORNING'
+  | 'ASSIGNMENT_POSTED'
+  | 'ASSIGNMENT_DUE'
   // 모르는 종류(웹이 오래됐을 때)
   | (string & {});
 

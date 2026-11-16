@@ -30,6 +30,11 @@ export function useActivityHost(activity: ActivityRecord | undefined) {
   return {
     canEdit,
     // 지원서 질문은 앱에서 신청받는 활동에만 둔다(바깥 링크 활동은 서버 409 NOT_APP_JOIN)
+    // 챕터와 과제는 프로그램에만(이벤트는 없다). 챕터는 activity.edit, 과제는 assignment.manage
+    canManageAssignments:
+      activity !== undefined &&
+      activity.program.mode !== 'EVENT' &&
+      (canEdit || permissions.includes('assignment.manage')),
     canEditQuestions: activity !== undefined && joinsInApp(activity) && canEdit,
     canViewParticipants: canView,
     approved: participants.data?.filter(

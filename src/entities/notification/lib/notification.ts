@@ -15,8 +15,10 @@ export function badgeOf(
       return 'result';
     case 'NEW_RECRUITMENT':
     case 'RECRUITMENT_OPENED':
+    case 'ASSIGNMENT_POSTED':
       return 'open';
     case 'RECRUITMENT_DEADLINE':
+    case 'ASSIGNMENT_DUE':
       return 'deadline';
     case 'EVENT_REMINDER':
     case 'TIMETABLE_MORNING':
@@ -39,7 +41,7 @@ export function splitMessage({ subject, message }: AppNotification) {
 /**
  * 누르면 열 곳. 명함 교환(CARD_EXCHANGED)은 받은 명함(receivedCardId)이 있으면 연락처의 그 명함,
  * 없으면 가입하지 않은 사람이 받은 것이면 내 QR, 아니면 상대 프로필(@핸들), 그것도 없으면 내 QR.
- * 그 밖은(선발 결과 · 열리면 알림 · 모르는 종류) activityId의 활동 상세. 열 곳이 없으면 null
+ * 과제(ASSIGNMENT_POSTED · ASSIGNMENT_DUE)는 활동 상세에서 그 과제(?assignment=), 그 밖은(선발 결과 · 열리면 알림 · 모르는 종류) activityId의 활동 상세. 열 곳이 없으면 null
  */
 export function targetOf(notification: AppNotification): string | null {
   const { data } = notification;
@@ -49,7 +51,12 @@ export function targetOf(notification: AppNotification): string | null {
     if (data.guest === 'true' || !data.handle) return '/qr';
     return `/users/${encodeURIComponent(data.handle)}`;
   }
-  return notification.activityId
-    ? `/activities/${encodeURIComponent(notification.activityId)}`
-    : null;
+  if (!notification.activityId) return null;
+  const activity = `/activities/${encodeURIComponent(notification.activityId)}`;
+  // 과제 알림은 활동 상세에서 그 과제를 띄운다
+  return (notification.type === 'ASSIGNMENT_POSTED' ||
+    notification.type === 'ASSIGNMENT_DUE') &&
+    data.assignmentId
+    ? `${activity}?assignment=${encodeURIComponent(data.assignmentId)}`
+    : activity;
 }
