@@ -15,6 +15,7 @@ import { QuestionsSkeleton } from '@/views/questions';
 import { NotificationsSkeleton } from '@/views/notifications';
 import { TimetableSkeleton, WeekTimetableSkeleton } from '@/features/timetable';
 import { ManageAssignmentsSkeleton } from '@/features/manage-assignments';
+import { ScheduleHostSkeleton } from '@/features/manage-schedule';
 import { PeopleSkeleton } from '@/features/contact-share';
 import {
   AccountSettingsSkeleton,
@@ -101,6 +102,11 @@ const ASSIGNMENTS: PendingScreen = {
   skeleton: <ManageAssignmentsSkeleton />,
 };
 
+const SCHEDULE: PendingScreen = {
+  title: '일정 바꾸기',
+  skeleton: <ScheduleHostSkeleton />,
+};
+
 const ACTIVITY_NEW: PendingScreen = {
   title: '활동 만들기',
   skeleton: <ActivityFormSkeleton />,
@@ -160,26 +166,28 @@ export const pendingScreenOf = (href: string): PendingScreen | null =>
     ? PARTICIPANTS
     : /^\/open\/activities\/[^/]+\/assignments/.test(href)
       ? ASSIGNMENTS
-      : /^\/open\/activities\/[^/]+\/questions/.test(href)
-        ? QUESTIONS
-        : /^\/open\/programs\/[^/]+\/activity/.test(href)
-          ? ACTIVITY_NEW
-          : href.startsWith('/open/programs/')
-            ? PROGRAM_EDIT
-            : href.startsWith('/contacts/')
-              ? RECEIVED_CARD
-              : href.startsWith('/cards/')
-                ? CARD
-                : href.startsWith('/projects/')
-                  ? PROJECT
-                  : /^\/activities\/[^/]+\/people/.test(href)
-                    ? PEOPLE
-                    : /^\/activities\/[^/]+\/timetable/.test(href)
-                      ? TIMETABLE
-                      : href.startsWith('/activities/')
-                        ? ACTIVITY
-                        : href.startsWith('/programs/')
-                          ? PROGRAM
-                          : href.startsWith('/organizations/')
-                            ? ORGANIZATION
-                            : null);
+      : /^\/open\/activities\/[^/]+\/schedule/.test(href)
+        ? SCHEDULE
+        : /^\/open\/activities\/[^/]+\/questions/.test(href)
+          ? QUESTIONS
+          : /^\/open\/programs\/[^/]+\/activity/.test(href)
+            ? ACTIVITY_NEW
+            : href.startsWith('/open/programs/')
+              ? PROGRAM_EDIT
+              : href.startsWith('/contacts/')
+                ? RECEIVED_CARD
+                : href.startsWith('/cards/')
+                  ? CARD
+                  : href.startsWith('/projects/')
+                    ? PROJECT
+                    : /^\/activities\/[^/]+\/people/.test(href)
+                      ? PEOPLE
+                      : /^\/activities\/[^/]+\/timetable/.test(href)
+                        ? TIMETABLE
+                        : href.startsWith('/activities/')
+                          ? ACTIVITY
+                          : href.startsWith('/programs/')
+                            ? PROGRAM
+                            : href.startsWith('/organizations/')
+                              ? ORGANIZATION
+                              : null);

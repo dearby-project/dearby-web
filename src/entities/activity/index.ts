@@ -69,6 +69,16 @@ export {
   timeOf,
 } from './lib/moment';
 export { programDetailOf } from './lib/queue';
+export {
+  useChangeOccurrence,
+  useHolidayCandidates,
+  useRestoreOccurrence,
+  useSaveHolidays,
+  useSetMakeup,
+  useSplitSchedule,
+  type HolidayInput,
+  type OccurrenceChangeInput,
+} from './api/schedule-changes';
 export type {
   ActivityBody,
   ActivityListPage,

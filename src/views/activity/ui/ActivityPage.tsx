@@ -104,6 +104,11 @@ export function ActivityPage({ id }: { id: string }) {
               startNavigation(href);
               router.push(href);
             }}
+            onSchedule={() => {
+              const href = `/open/activities/${activity.id}/schedule`;
+              startNavigation(href);
+              router.push(href);
+            }}
             onQuestions={() => {
               const href = `/open/activities/${activity.id}/questions`;
               startNavigation(href);
