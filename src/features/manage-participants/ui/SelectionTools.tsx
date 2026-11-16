@@ -128,9 +128,17 @@ export function PickBar({ selection }: { selection: SelectionFlow }) {
   );
 }
 
+/** 트랙 id의 이름(구분 이름과 함께 "캠퍼스 · 서울"). 모르는 id면 빈 이름 대신 "트랙" */
+function trackNameOf(selection: SelectionFlow, trackId: string) {
+  for (const group of selection.allTrackGroups)
+    for (const track of group.tracks)
+      if (track.id === trackId) return `${group.name} · ${track.name}`;
+  return '트랙';
+}
+
 /**
  * 발표 시트(한꺼번에 발표): 트랙이 갈리는 활동은 구분마다 "모두" 또는 트랙 하나를 고르고, 발표하면 어떻게 되는지(서버 미리 보기의 다음 단계 · 확정 · 탈락 수와 정원,
- * 표시하지 않은 사람은 이 단계에 남음)를 보인 뒤 "발표하기". 발표한 결과는 바꿀 수 없다
+ * 표시하지 않은 사람은 이 단계에 남음, 정원을 둔 트랙마다 발표 뒤 수)를 보인 뒤 "발표하기". 활동 정원이나 트랙 정원을 넘으면 막는다. 발표한 결과는 바꿀 수 없다
  */
 export function AnnounceSheet({ selection }: { selection: SelectionFlow }) {
   const group = selection.announcing;
@@ -193,6 +201,30 @@ export function AnnounceSheet({ selection }: { selection: SelectionFlow }) {
                 </Text>
               )
             )}
+            {/* 트랙 정원(서버 #272): 정원을 둔 트랙마다 발표 뒤 확정된 수, 넘는 트랙은 빨강 */}
+            {(preview.tracks ?? []).length > 0 && (
+              <ItemGroup aria-label="트랙 정원">
+                {(preview.tracks ?? []).map((track) => (
+                  <ListRow
+                    key={track.trackId}
+                    title={trackNameOf(selection, track.trackId)}
+                    trailing={
+                      <span
+                        className={track.over ? 'text-destructive' : undefined}
+                      >
+                        {track.approvedAfter} / {track.capacity}명
+                      </span>
+                    }
+                  />
+                ))}
+              </ItemGroup>
+            )}
+            {preview.overTrackCapacity && (
+              <Text as="p" variant="caption" tone="destructive" role="alert">
+                정원을 넘는 트랙이 있어요. 트랙 정원을 늘리거나 통과 표시를 줄여
+                주세요
+              </Text>
+            )}
             <Text as="p" variant="caption" tone="muted">
               {preview.unmarked > 0
                 ? `표시하지 않은 ${preview.unmarked}명은 이 단계에 남아요. `
@@ -210,6 +242,7 @@ export function AnnounceSheet({ selection }: { selection: SelectionFlow }) {
               disabled={
                 selection.announcingNow ||
                 preview.overCapacity ||
+                preview.overTrackCapacity === true ||
                 preview.advanced + preview.confirmed + preview.rejected === 0
               }
               aria-busy={selection.announcingNow || undefined}

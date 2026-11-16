@@ -77,17 +77,33 @@ export function useMyActivity(activityId: string, { enabled = true } = {}) {
 
 /**
  * 앱 참여 신청(POST /v1/activities/{id}/applications). 바로 참여는 정원 안이면 바로 승인, 개설자 승인은 대기다.
- * answers는 지원서 질문의 답이다: 빼면 저장된 답 그대로(질문이 없는 활동 · 거절 뒤 다시), 대기 중인 신청에 보내면 답을 통째로 바꾼다.
+ * answers는 지원서 질문의 답이다: 빼면 저장된 답 그대로(질문이 없는 활동 · 거절 뒤 다시 · 트랙만 바꾸기), 대기 중인 신청에 보내면 답을 통째로 바꾼다.
+ * trackIds는 고른 구분 항목(묶음마다 하나): 지원할 때 고른 트랙이고, 대기 · 승인된 신청에 다시 보내면 구분만 바꾼다. 정원이 찬 트랙이면 409 TRACK_FULL(detail 끝에 그 트랙 id).
  * 응답이 내 활동이라 그대로 캐시에 넣고 홈의 내 활동 목록과 내 신청(답)은 다시 받는다
  */
 export function useApply(activityId: string) {
   const userId = useUserId();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (answers?: AnswerInput[]) =>
+    mutationFn: ({
+      answers,
+      trackIds,
+    }: {
+      answers?: AnswerInput[];
+      trackIds?: string[];
+    }) =>
       authorizedFetch<MyActivity>(
         `/v1/activities/${encodeURIComponent(activityId)}/applications`,
-        { method: 'POST', body: answers ? { answers } : undefined },
+        {
+          method: 'POST',
+          body:
+            answers || trackIds
+              ? {
+                  ...(trackIds && { trackIds }),
+                  ...(answers && { answers }),
+                }
+              : undefined,
+        },
       ),
     onSuccess: (mine) => {
       queryClient.setQueryData(myActivityKey(activityId, userId), mine);

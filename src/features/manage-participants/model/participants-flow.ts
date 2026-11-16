@@ -16,6 +16,8 @@ function decideMessage(error: unknown) {
     switch (error.code) {
       case 'FULL':
         return '정원이 찼어요';
+      case 'TRACK_FULL':
+        return '이 사람의 트랙 정원이 찼어요. 트랙 정원을 늘리거나 트랙을 바꿔 주세요';
       case 'APPLICATION_NOT_FOUND':
         return '신청을 찾지 못했어요. 취소했거나 탈퇴했어요';
     }

@@ -17,6 +17,7 @@ import type {
   ActivityRecord,
   DiscoverPage,
   RelatingActivity,
+  TrackSettingsBody,
 } from '../model/activity';
 import type { ActivityTimeline } from '../model/timeline';
 
@@ -366,5 +367,23 @@ export function useSetRelated(activityId: string) {
       }),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: activityKey(activityId) }),
+  });
+}
+
+/**
+ * 트랙 설정 바꾸기(PUT /v1/activities/{id}/track-settings, activity.edit, 서버 #272): 구분마다 다른 트랙의 일정 가리기,
+ * "지원할 때 고름" 구분의 항목마다 정원. 통째로 바꾸기라 모든 묶음을 보낸다. 응답은 활동 한 건이라 캐시를 바로 바꾼다
+ */
+export function useUpdateTrackSettings(activityId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: TrackSettingsBody) =>
+      authorizedFetch<ActivityRecord>(
+        `${activityPath(activityId)}/track-settings`,
+        { method: 'PUT', body },
+      ),
+    // 가리기는 호스트에게 걸리지 않아 이 화면의 시간표 · 타임라인은 그대로다
+    onSuccess: (activity) =>
+      queryClient.setQueryData(activityKey(activityId), activity),
   });
 }

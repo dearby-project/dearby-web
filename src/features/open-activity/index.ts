@@ -5,3 +5,4 @@ export { ActivityForm } from './ui/ActivityForm';
 export { NewRoundSheet } from './ui/NewRoundSheet';
 export { ActivityHostMenu } from './ui/ActivityHostMenu';
 export { RelatedSheet } from './ui/RelatedSheet';
+export { TrackSettingsSheet } from './ui/TrackSettingsSheet';

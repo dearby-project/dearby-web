@@ -27,6 +27,8 @@ function selectionMessage(error: unknown) {
     switch (error.code) {
       case 'FULL':
         return '확정되는 사람이 정원보다 많아요. 정원을 늘리거나 통과 표시를 줄여 주세요';
+      case 'TRACK_FULL':
+        return '확정되는 사람이 트랙 정원보다 많아요. 트랙 정원을 늘리거나 통과 표시를 줄여 주세요';
       case 'NOT_AT_STAGE':
         return '그 사이 단계가 바뀐 지원자가 있어요. 목록을 다시 불러왔어요';
       case 'NOT_CONFIRMED':
@@ -127,6 +129,8 @@ export function useSelectionFlow(
     hasStages: stages.length > 0,
     groups,
     trackGroups,
+    /** 트랙 정원 줄의 이름을 찾는 모든 구분(항목 하나뿐인 구분 포함) */
+    allTrackGroups: activity?.trackGroups ?? [],
 
     picking,
     startPick: (stageId: string | null) => {
@@ -244,6 +248,8 @@ export function useSelectionFlow(
         : {
             ...localPreview,
             overCapacity: false,
+            overTrackCapacity: false,
+            tracks: [],
             capacity: null,
             approvedAfter: null,
           }),

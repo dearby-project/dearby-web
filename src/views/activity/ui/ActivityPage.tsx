@@ -29,6 +29,7 @@ import { JoinBar, useJoinFlow } from '@/features/join-activity';
 import {
   ActivityHostMenu,
   RelatedSheet,
+  TrackSettingsSheet,
   useActivityHost,
 } from '@/features/open-activity';
 import { ActivityAlert } from '@/features/recruitment-alert';
@@ -186,6 +187,9 @@ export function ActivityPage({ id }: { id: string }) {
       </LoadingRegion>
       {activity && host.canEdit && (
         <RelatedSheet activity={activity} host={host} />
+      )}
+      {activity && host.canSetTracks && (
+        <TrackSettingsSheet activity={activity} host={host} />
       )}
     </AppShell>
   );

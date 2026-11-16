@@ -132,7 +132,27 @@ type TrackGroupBase = {
 
 /** 상세의 구분 묶음 */
 export type TrackGroup = TrackGroupBase & {
-  tracks: { id: string; name: string; overrides: TrackOverrides }[];
+  /**
+   * 다른 트랙의 일정 가리기(서버 #272 V71, activity.md "트랙 설정"): 켜면 확정된 참가자(호스트 제외)에게 공통과 자기 트랙의 것만 보인다.
+   * 골라 담기(PICK)에는 없다. 옛 응답에는 없고 그때는 꺼짐이다
+   */
+  hideOtherTracks?: boolean;
+  tracks: {
+    id: string;
+    name: string;
+    overrides: TrackOverrides;
+    /** 트랙 정원("지원할 때 고름" 구분의 항목만, 확정된 수로 센다). 없으면 null, 옛 응답에는 없다 */
+    capacity?: number | null;
+  }[];
+};
+
+/** 트랙 설정 바꾸기 본문(PUT …/track-settings, 통째로 바꾸기): 빠진 묶음은 가리기를 끄고 빠진 항목은 정원을 비운다 */
+export type TrackSettingsBody = {
+  trackGroups: {
+    id: string;
+    hideOtherTracks: boolean;
+    tracks?: { id: string; capacity: number | null }[];
+  }[];
 };
 
 /** 목록의 구분 묶음: 항목은 이름과 덮어쓴 장소뿐이다 */
