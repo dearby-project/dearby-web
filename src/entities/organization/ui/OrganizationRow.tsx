@@ -25,7 +25,8 @@ export function OrganizationRow({
     <Item
       asChild
       size="row"
-      className="-mx-3 w-[calc(100%+24px)] px-3 pressable"
+      // 썸네일과 이름은 세로 가운데로 맞춘다(2026-11-17 사용자 결정, 활동 행과 같다)
+      className="-mx-3 w-[calc(100%+24px)] items-center px-3 pressable"
     >
       <Link href={href} onNavigate={() => startNavigation(href)}>
         <ItemMedia className="w-16">
