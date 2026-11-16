@@ -16,6 +16,7 @@ import {
 import { TimelineCards } from '@/features/activity-timeline';
 import { openLogin } from '@/features/auth';
 import { MyRecordCard } from '@/features/record-stages';
+import { TimetableSummary } from '@/features/timetable';
 import { JoinBar, useJoinFlow } from '@/features/join-activity';
 import { ActivityHostMenu, useActivityHost } from '@/features/open-activity';
 import { ActivityAlert } from '@/features/recruitment-alert';
@@ -102,6 +103,7 @@ export function ActivityPage({ id }: { id: string }) {
             timeline={(fallback) => (
               <>
                 <TimelineCards activity={activity} fallback={fallback} />
+                <TimetableSummary activity={activity} />
                 <MyRecordCard activity={activity} />
               </>
             )}

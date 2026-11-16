@@ -13,6 +13,7 @@ import { ActivityFormSkeleton } from '@/views/activity-form';
 import { ParticipantsSkeleton } from '@/views/participants';
 import { QuestionsSkeleton } from '@/views/questions';
 import { NotificationsSkeleton } from '@/views/notifications';
+import { TimetableSkeleton, WeekTimetableSkeleton } from '@/features/timetable';
 import {
   AccountSettingsSkeleton,
   CalendarSettingsSkeleton,
@@ -66,6 +67,11 @@ const SCREENS: Record<string, PendingScreen> = {
     active: 'profile',
     skeleton: <CalendarSettingsSkeleton />,
   },
+  '/timetable': {
+    title: '내 시간표',
+    active: 'home',
+    skeleton: <WeekTimetableSkeleton />,
+  },
   '/notifications': { title: '알림', skeleton: <NotificationsSkeleton /> },
   '/open': { title: '활동 만들기' },
   '/open/program': {
@@ -111,6 +117,12 @@ const PROJECT: PendingScreen = {
   skeleton: <ProjectDetailSkeleton />,
 };
 
+const TIMETABLE: PendingScreen = {
+  title: '시간표',
+  active: 'home',
+  skeleton: <TimetableSkeleton />,
+};
+
 const ACTIVITY: PendingScreen = {
   title: '활동',
   active: 'home',
@@ -145,10 +157,12 @@ export const pendingScreenOf = (href: string): PendingScreen | null =>
               ? CARD
               : href.startsWith('/projects/')
                 ? PROJECT
-                : href.startsWith('/activities/')
-                  ? ACTIVITY
-                  : href.startsWith('/programs/')
-                    ? PROGRAM
-                    : href.startsWith('/organizations/')
-                      ? ORGANIZATION
-                      : null);
+                : /^\/activities\/[^/]+\/timetable/.test(href)
+                  ? TIMETABLE
+                  : href.startsWith('/activities/')
+                    ? ACTIVITY
+                    : href.startsWith('/programs/')
+                      ? PROGRAM
+                      : href.startsWith('/organizations/')
+                        ? ORGANIZATION
+                        : null);

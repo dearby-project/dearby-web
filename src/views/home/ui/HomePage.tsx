@@ -32,6 +32,7 @@ import {
 import { AppShell } from '@/widgets/app-shell';
 import { DetailClose, DetailPane } from './DetailPane';
 import { FeedSection, MyActivities } from './sections';
+import { TodaySection } from '@/features/timetable';
 
 // 홈의 지원할 수 있는 활동이 처음 보여 주는 수. 더 있으면 "모두 보기"로 전체 목록(/activities)을 연다(계약 "홈의 오늘과 내 활동")
 const OPEN_PREVIEW = 5;
@@ -187,6 +188,8 @@ export function HomePage() {
         className="md:grid md:min-h-0 md:flex-1 md:grid-cols-2 md:gap-12"
       >
         <Pane detail={detail('left')}>
+          {/* 오늘(계약 02 "홈의 오늘과 내 활동"): 빠른 단추 "오늘 시간표"와 오늘 카드. 오늘 칸이 없으면 둘 다 없다 */}
+          {status === 'signedIn' && <TodaySection />}
           {showQueue && (
             <div className="mb-4">
               <QueueEntry

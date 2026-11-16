@@ -1,0 +1,222 @@
+'use client';
+
+import { useState } from 'react';
+import Link from 'next/link';
+import { Badge, Button, Card, Skeleton, Text } from '@dearby/design-system';
+import {
+  addDays,
+  dateText,
+  entryRange,
+  mondayOf,
+  placeText,
+  seoulToday,
+  spanText,
+  useMyTimetable,
+  type MineBlock,
+} from '@/entities/timetable';
+import { startNavigation } from '@/shared/lib';
+import { LoadError, LoadingRegion } from '@/shared/ui';
+import { timetableHref } from './TimetableSummary';
+
+/** 칸이 걸친 날들(yyyy-MM-dd). 날짜를 모르는 칸은 없다(서버가 날짜 있는 칸만 준다) */
+function daysOf(block: MineBlock, from: string, to: string) {
+  const start = block.from?.date ?? from;
+  const end = block.to?.date ?? start;
+  const days: string[] = [];
+  for (let day = start; day <= end && days.length < 31; day = addDays(day, 1))
+    if (day >= from && day <= to) days.push(day);
+  return days;
+}
+
+/** 내 시간표 화면의 자리 */
+export function WeekTimetableSkeleton() {
+  return (
+    <div className="flex flex-col gap-4 pt-2">
+      <Skeleton className="h-9 w-1/2" />
+      <Skeleton className="h-[120px] w-full rounded-xl" />
+      <Skeleton className="h-[120px] w-full rounded-xl" />
+    </div>
+  );
+}
+
+/**
+ * 내 시간표(계약 02 "내 시간표", GET /v1/timetables/me?from=&to=): 확정된 모든 활동의 칸을 한 주(월~일)씩 날짜별 목록으로.
+ * 칸은 활동 이름 · 일정 제목, 전체 시간과 장소, 겹치면 "겹쳐요", 안의 내 항목과 고를 것이 남은 시간대("고를 항목 n개 · 고르기").
+ * 누르면 그 활동의 시간표. 주는 ‹ › 로 넘기고 "이번 주"로 돌아온다. 주간 격자는 아직 없다
+ */
+export function WeekTimetable() {
+  const today = seoulToday();
+  const [monday, setMonday] = useState(() => mondayOf(today));
+  const sunday = addDays(monday, 6);
+  const { data, isPending, isError, refetch } = useMyTimetable(monday, sunday);
+  const days = Array.from({ length: 7 }, (_, index) => addDays(monday, index));
+  const byDay = days.map((day) => ({
+    day,
+    blocks: (data?.blocks ?? []).filter((block) =>
+      daysOf(block, monday, sunday).includes(day),
+    ),
+  }));
+  const thisWeek = monday === mondayOf(today);
+  return (
+    <div className="flex flex-col gap-4 pt-2">
+      <div className="flex items-center gap-1">
+        <Button
+          variant="plain"
+          size="icon-sm"
+          icon="back"
+          aria-label="지난주"
+          onClick={() => setMonday(addDays(monday, -7))}
+        />
+        <Text
+          as="p"
+          variant="innerTitle"
+          className="tabular-nums"
+          aria-live="polite"
+        >
+          {dateText(monday)} ~ {dateText(sunday)}
+        </Text>
+        <Button
+          variant="plain"
+          size="icon-sm"
+          icon="chevronRight"
+          aria-label="다음 주"
+          onClick={() => setMonday(addDays(monday, 7))}
+        />
+        <span className="flex-1" />
+        {!thisWeek && (
+          <Button
+            variant="mint"
+            size="sm"
+            onClick={() => setMonday(mondayOf(today))}
+          >
+            이번 주
+          </Button>
+        )}
+      </div>
+      <LoadingRegion loading={isPending}>
+        {isError && !data ? (
+          <LoadError
+            message="내 시간표를 불러오지 못했어요"
+            onRetry={() => void refetch()}
+          />
+        ) : isPending ? (
+          <WeekTimetableSkeleton />
+        ) : byDay.every(({ blocks }) => blocks.length === 0) ? (
+          <Text
+            as="p"
+            variant="body"
+            tone="muted"
+            className="py-10 text-center"
+          >
+            이번 주에는 일정이 없어요
+          </Text>
+        ) : (
+          <div className="flex flex-col gap-5">
+            {byDay
+              .filter(({ blocks }) => blocks.length > 0)
+              .map(({ day, blocks }) => (
+                <section
+                  key={day}
+                  aria-label={dateText(day)}
+                  className="flex flex-col gap-2.5"
+                >
+                  <Text as="h2" variant="rowTitle">
+                    {dateText(day)}
+                    {day === today && (
+                      <Badge
+                        variant="mint"
+                        size="sm"
+                        className="ml-1.5 align-[2px]"
+                      >
+                        오늘
+                      </Badge>
+                    )}
+                  </Text>
+                  {blocks.map((block) => (
+                    <BlockCard
+                      key={`${block.activityId}:${block.scheduleId ?? ''}:${block.from?.date ?? ''}`}
+                      block={block}
+                      day={day}
+                    />
+                  ))}
+                </section>
+              ))}
+          </div>
+        )}
+      </LoadingRegion>
+    </div>
+  );
+}
+
+function BlockCard({ block, day }: { block: MineBlock; day: string }) {
+  const href = timetableHref(block.activityId);
+  const entries = block.entries.filter(
+    (entry) =>
+      (entry.startAt?.date ?? day) === day && entry.item?.kind !== 'BREAK',
+  );
+  const place = placeText(block.place);
+  return (
+    <Card className="relative">
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <Text as="p" variant="innerTitle">
+            <Link
+              href={href}
+              onNavigate={() => startNavigation(href)}
+              className="outline-none after:absolute after:inset-0 after:rounded-[inherit] focus-visible:after:ring-2 focus-visible:after:ring-ring"
+            >
+              {block.activityName}
+              {block.title ? ` · ${block.title}` : ''}
+            </Link>
+          </Text>
+          <Text as="p" variant="caption" tone="muted">
+            {[spanText(block.from, block.to), place]
+              .filter(Boolean)
+              .join(' · ')}
+          </Text>
+        </div>
+        {block.overlapping && (
+          <Badge variant="destructive" size="sm">
+            겹쳐요
+          </Badge>
+        )}
+      </div>
+      {entries.length > 0 && (
+        <ul className="mt-3 flex flex-col gap-1.5">
+          {entries.map((entry, index) => (
+            <li
+              // 같은 시간대의 고르기와 항목이 섞여 시각과 자리로 둔다
+              key={`${entry.item?.id ?? 'choice'}-${entry.start.time}-${index}`}
+              className="flex gap-3"
+            >
+              <Text
+                as="span"
+                variant="caption"
+                tone="muted"
+                className="w-11 shrink-0 tabular-nums"
+              >
+                {entry.start.time}
+              </Text>
+              <Text as="span" variant="caption" className="min-w-0 flex-1">
+                {entry.type === 'CHOICE' ? (
+                  <>
+                    고를 항목 {entry.count}개 ·{' '}
+                    <span className="font-semibold text-primary">고르기</span>
+                  </>
+                ) : (
+                  <>
+                    {entry.item?.title}
+                    <span className="text-muted-foreground">
+                      {' '}
+                      · {entryRange(entry)}
+                    </span>
+                  </>
+                )}
+              </Text>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
