@@ -87,9 +87,12 @@ export function RedeemCard({
   const list = cards.data ?? [];
   const card =
     list.find((item) => item.id === picked) ??
-    list.find((item) => item.id === suggested.data?.id) ??
-    // 먼저 골라 둘 명함을 받지 못했으면 기본 명함
-    (suggested.isError ? list.find((item) => item.default) : undefined);
+    // 서버가 먼저 골라 둔 명함. 그것을 받지 못했거나 내 목록에 없으면(그 사이 지운 명함) 기본 명함, 그것도 없으면 첫 명함
+    (suggested.isPending
+      ? undefined
+      : (list.find((item) => item.id === suggested.data?.id) ??
+        list.find((item) => item.default) ??
+        list[0]));
   const dead = exchange.isError && !retriable(exchange.error);
   const submit = () =>
     card &&

@@ -9,11 +9,36 @@ import {
 
 // 세션을 바꾸는 요청(refresh·로그인·로그아웃)은 같은 브라우저의 모든 탭에서 하나씩 돈다.
 // refresh token은 쓸 때마다 바뀌어서, 두 요청이 같은 쿠키로 동시에 가면 늦은 쪽이 401을 받고 쿠키를 지운다.
+// 다만 잠금을 쥔 탭이 멈춰 있으면(iOS Safari는 뒤에 있는 탭을 얼린다) 잠금이 풀리지 않아 새 탭이 끝없이 기다린다:
+// 로그인 상태를 되찾지 못해 로그인해야 그리는 화면(명함 교환 등)이 비어 보인다. 그래서 LOCK_WAIT_MS를 넘기면 잠금 없이 한다.
+// 정상인 탭은 refresh를 1초 안에 끝내므로 이 시간까지 기다리게 하는 것은 멈춘 탭뿐이다
+const LOCK_WAIT_MS = 5_000;
+
 async function exclusive<T>(task: () => Promise<T>): Promise<T> {
-  return navigator.locks
-    ? navigator.locks.request('dearby-session', task)
-    : task();
+  if (!navigator.locks) return task();
+  const waiting = new AbortController();
+  const timer = setTimeout(() => waiting.abort(), LOCK_WAIT_MS);
+  try {
+    return await navigator.locks.request(
+      'dearby-session',
+      { signal: waiting.signal },
+      () => {
+        // 잠금을 얻었으면 더 기다리는 것이 아니다(일하는 동안 끊지 않는다)
+        clearTimeout(timer);
+        return task();
+      },
+    );
+  } catch (error) {
+    // 잠금을 얻지 못하고 시간이 다 됐을 때만 잠금 없이 한다. 일(task)이 던진 오류는 그대로 올린다
+    if (waiting.signal.aborted && isAbort(error)) return task();
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
 }
+
+const isAbort = (error: unknown) =>
+  error instanceof DOMException && error.name === 'AbortError';
 
 /**
  * 쿠키의 refresh token으로 새 access token을 받는다.
