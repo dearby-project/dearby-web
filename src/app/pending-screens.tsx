@@ -2,6 +2,7 @@
 
 import { Wordmark } from '@dearby/design-system';
 import { ActivityDetailSkeleton } from '@/entities/activity';
+import { ContactsSkeleton, QrPageSkeleton } from '@/views/cards';
 import { ProjectDetailSkeleton } from '@/entities/project';
 import { EditProfileFormSkeleton } from '@/features/edit-profile';
 import { OrganizationPageSkeleton } from '@/views/organization';
@@ -14,14 +15,19 @@ import { AccountSettingsSkeleton, ProfileCardSkeleton } from '@/views/settings';
 import type { PendingScreen } from '@/widgets/app-shell';
 
 // 화면 안 이동으로 가는 화면(#50): 각 화면의 AppShell과 같은 제목 · 고른 탭, 불러오는 동안의 모양.
-// 홈 · 발견은 목록마다 자기 스켈레톤을 그려 제목과 탭만 바꾸고, 불러올 데이터가 없는 화면(명함 · 알림 · 설정의 알림 · 화면 모드)도 같다
+// 홈 · 발견은 목록마다 자기 스켈레톤을 그려 제목과 탭만 바꾸고, 불러올 데이터가 없는 화면(내 명함 · 알림 · 설정의 알림 · 화면 모드)도 같다
 const SCREENS: Record<string, PendingScreen> = {
   '/': { title: <Wordmark />, active: 'home' },
   '/activities': { title: '지원할 수 있는 활동', active: 'home' },
   '/discover': { title: '발견', active: 'discover' },
-  '/cards/mine': { title: '명함', active: 'cards' },
-  '/cards/manage': { title: '내 명함', active: 'cards' },
-  '/guest/cards': { title: '받아 둔 명함', active: 'cards' },
+  '/qr': { title: 'QR', active: 'qr', skeleton: <QrPageSkeleton /> },
+  '/contacts': {
+    title: '연락처',
+    active: 'contacts',
+    skeleton: <ContactsSkeleton />,
+  },
+  '/cards': { title: '내 명함', active: 'qr' },
+  '/guest/cards': { title: '받아 둔 명함', active: 'contacts' },
   '/profile': {
     title: '내 프로필',
     active: 'profile',
@@ -76,9 +82,12 @@ const PROGRAM_EDIT: PendingScreen = {
   skeleton: <ProgramFormSkeleton />,
 };
 
-const RECEIVED_CARD: PendingScreen = { title: '받은 명함', active: 'cards' };
+const RECEIVED_CARD: PendingScreen = {
+  title: '받은 명함',
+  active: 'contacts',
+};
 
-const CARD: PendingScreen = { title: '명함', active: 'cards' };
+const CARD: PendingScreen = { title: '명함', active: 'qr' };
 
 const PROJECT: PendingScreen = {
   title: '프로젝트',
@@ -112,9 +121,9 @@ export const pendingScreenOf = (href: string): PendingScreen | null =>
       ? ACTIVITY_NEW
       : href.startsWith('/open/programs/')
         ? PROGRAM_EDIT
-        : href.startsWith('/cards/received/')
+        : href.startsWith('/contacts/')
           ? RECEIVED_CARD
-          : href.startsWith('/cards/manage/')
+          : href.startsWith('/cards/')
             ? CARD
             : href.startsWith('/projects/')
               ? PROJECT

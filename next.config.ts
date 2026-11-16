@@ -12,6 +12,26 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return [{ source: '/v1/:path*', destination: `${apiOrigin}/v1/:path*` }];
   },
+  // 옛 명함 주소를 새 주소로(2026-11-17 계약 "QR 교환": 명함 탭을 QR · 연락처로 나눴다, docs/flows/cards.md "주소").
+  // 앱 · 알림 · 이력에 남은 옛 주소가 계속 열리게 둔다. 구조가 또 바뀔 수 있어 브라우저가 오래 기억하는 308이 아니라 307로 넘긴다.
+  // 주소의 조각(#)은 브라우저가 넘긴 주소에 그대로 붙인다
+  async redirects() {
+    return [
+      { source: '/cards/mine', destination: '/qr', permanent: false },
+      { source: '/cards/manage', destination: '/cards', permanent: false },
+      {
+        source: '/cards/manage/:id',
+        destination: '/cards/:id',
+        permanent: false,
+      },
+      {
+        source: '/cards/received/:id',
+        destination: '/contacts/:id',
+        permanent: false,
+      },
+      { source: '/cards/received', destination: '/contacts', permanent: false },
+    ];
+  },
   async headers() {
     return [
       {

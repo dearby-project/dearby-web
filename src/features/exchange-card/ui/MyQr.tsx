@@ -18,6 +18,7 @@ import {
 } from '@dearby/design-system';
 import { dayKeyAt, nowMinute } from '@/entities/activity';
 import {
+  contactPath,
   useMyCards,
   useReceivedCards,
   useRevokeGivenCard,
@@ -36,7 +37,7 @@ import { QrSvg } from './QrSvg';
 const GIVEN_POLL_MS = 4_000;
 
 /**
- * 내 QR(계약 "QR 교환", 명함 탭 맨 위): 건넬 명함 고르기(위 알약) → QR → 닉네임 · @핸들 → 만난 곳(오늘 진행 중인 내 활동, 있을 때만) → 남은 시간.
+ * 내 QR(계약 "QR 교환", QR 탭): 건넬 명함 고르기(위 알약) → QR → 닉네임 · @핸들 → 만난 곳(오늘 진행 중인 내 활동, 있을 때만) → 남은 시간.
  * 모양은 디자인 시스템 CardQr이고 QR 그림만 여기서 그린다(shared/lib/qr.ts). QR을 누르면 크게 보여 준다.
  * 먼저 골라 둘 명함은 서버가 정한다(GET /v1/cards/suggested: 마지막으로 건넨 명함, 없으면 기본 명함). 명함이나 만난 곳을 바꾸면 새 코드를 받는다.
  * 코드는 탭이 보이는 동안에만 만들고 60초마다, 찍힐 때마다 새 코드로 바뀐다(model/use-exchange-code.ts).
@@ -222,7 +223,7 @@ function Exchanged({
     : (received.data?.find((card) => card.profile.handle === redeemedBy?.handle)
         ?.id ?? null);
   const receivedCardId = status.receivedCardId ?? givenBackId;
-  const href = receivedCardId ? `/cards/received/${receivedCardId}` : null;
+  const href = receivedCardId ? contactPath(receivedCardId) : null;
   const who = redeemedBy
     ? `${redeemedBy.name}님이`
     : status.redeemedByGuest

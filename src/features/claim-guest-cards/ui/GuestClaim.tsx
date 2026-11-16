@@ -4,7 +4,12 @@ import { useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from '@dearby/design-system';
-import { claimGuestCards, hasGuestSession } from '@/entities/card';
+import {
+  claimGuestCards,
+  CONTACTS_PATH,
+  contactPath,
+  hasGuestSession,
+} from '@/entities/card';
 import { useMyProfile } from '@/entities/profile';
 import { useSession } from '@/entities/session';
 
@@ -40,7 +45,7 @@ export function GuestClaim() {
         queryClient.removeQueries({ queryKey: ['guest-cards'] });
         if (pathname.startsWith('/guest/') || pathname === '/claim')
           router.replace(
-            ids.length === 1 ? `/cards/received/${ids[0]}` : '/cards/mine',
+            ids.length === 1 ? contactPath(ids[0]) : CONTACTS_PATH,
           );
       },
       // 옮길 수 없는 세션(이미 옮겼거나 지남)은 서버 쪽이 쿠키를 버린다. 그 밖의 실패는 다음에 로그인할 때 다시 한다

@@ -42,7 +42,7 @@ export function GuestCardPage({ id }: { id: string }) {
       (error.status === 404 || error.status === 400));
   return (
     <AppShell
-      active="cards"
+      active="contacts"
       title="받은 명함"
       back={{ onClick: () => (cameFromApp() ? router.back() : go(LIST_HREF)) }}
     >

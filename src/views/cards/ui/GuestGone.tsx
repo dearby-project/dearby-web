@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { Button, Text } from '@dearby/design-system';
+import { CONTACTS_PATH } from '@/entities/card';
 import { useSession } from '@/entities/session';
 import { openLogin } from '@/features/auth';
 import { startNavigation } from '@/shared/lib';
@@ -23,14 +24,14 @@ export function GuestGone() {
         {status === 'signedIn' ? (
           <Button asChild size="sm">
             <Link
-              href="/cards/mine"
-              onNavigate={() => startNavigation('/cards/mine')}
+              href={CONTACTS_PATH}
+              onNavigate={() => startNavigation(CONTACTS_PATH)}
             >
-              연락처함 보기
+              연락처 보기
             </Link>
           </Button>
         ) : (
-          <Button size="sm" onClick={() => openLogin('/cards/mine')}>
+          <Button size="sm" onClick={() => openLogin(CONTACTS_PATH)}>
             로그인
           </Button>
         )}

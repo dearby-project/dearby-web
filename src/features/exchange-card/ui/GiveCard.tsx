@@ -16,6 +16,7 @@ import {
 } from '@dearby/design-system';
 import {
   cardSummary,
+  MY_CARDS_PATH,
   useChangeGivenCard,
   useGiveCard,
   useMyCards,
@@ -27,7 +28,7 @@ import { errorMessage } from '@/shared/api';
 import { startNavigation } from '@/shared/lib';
 import { AdaptiveSheetContent, ConfirmDialog } from '@/shared/ui';
 
-const MANAGE_HREF = '/cards/manage';
+const MANAGE_HREF = MY_CARDS_PATH;
 
 /**
  * 받은 명함 화면의 "나도 명함 주기"(계약 "QR 교환": 찍으면 받기만 하고, 찍은 사람은 받은 명함의 페이지에서 자기 명함을 건넨다. 받은 직후가 아니어도 된다).
