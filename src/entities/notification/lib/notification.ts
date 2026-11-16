@@ -1,0 +1,55 @@
+import type { AppNotification } from '../model/types';
+
+// 알림 행의 보일 것 고르기(docs/api/notification.md "클라이언트가 할 일")
+
+/** 디자인 시스템 NotificationRow의 종류 배지. 모르는 종류는 배지 없이(null) */
+export type NotificationBadge =
+  'result' | 'open' | 'deadline' | 'event' | 'card';
+
+export function badgeOf(
+  notification: AppNotification,
+): NotificationBadge | null {
+  switch (notification.type) {
+    case 'STAGE_QUESTION':
+    case 'SELECTION_RESULT':
+      return 'result';
+    case 'NEW_RECRUITMENT':
+    case 'RECRUITMENT_OPENED':
+      return 'open';
+    case 'RECRUITMENT_DEADLINE':
+      return 'deadline';
+    case 'EVENT_REMINDER':
+    case 'TIMETABLE_MORNING':
+      return 'event';
+    case 'CARD_EXCHANGED':
+    case 'CARD_EXCHANGE_REQUEST':
+      return 'card';
+    default:
+      return null;
+  }
+}
+
+/** 굵은 앞부분과 나머지. message가 subject로 시작하지 않으면(옛 알림) 굵은 곳 없이 글 전체 */
+export function splitMessage({ subject, message }: AppNotification) {
+  return subject && message.startsWith(subject)
+    ? { subject, rest: message.slice(subject.length) }
+    : { subject: '', rest: message };
+}
+
+/**
+ * 누르면 열 곳. 명함 교환(CARD_EXCHANGED)은 받은 명함(receivedCardId)이 있으면 연락처의 그 명함,
+ * 없으면 가입하지 않은 사람이 받은 것이면 내 QR, 아니면 상대 프로필(@핸들), 그것도 없으면 내 QR.
+ * 그 밖은(선발 결과 · 열리면 알림 · 모르는 종류) activityId의 활동 상세. 열 곳이 없으면 null
+ */
+export function targetOf(notification: AppNotification): string | null {
+  const { data } = notification;
+  if (notification.type === 'CARD_EXCHANGED') {
+    if (data.receivedCardId)
+      return `/contacts/${encodeURIComponent(data.receivedCardId)}`;
+    if (data.guest === 'true' || !data.handle) return '/qr';
+    return `/users/${encodeURIComponent(data.handle)}`;
+  }
+  return notification.activityId
+    ? `/activities/${encodeURIComponent(notification.activityId)}`
+    : null;
+}

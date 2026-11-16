@@ -12,6 +12,7 @@ import { ProgramFormSkeleton } from '@/views/program-form';
 import { ActivityFormSkeleton } from '@/views/activity-form';
 import { ParticipantsSkeleton } from '@/views/participants';
 import { QuestionsSkeleton } from '@/views/questions';
+import { NotificationsSkeleton } from '@/views/notifications';
 import { AccountSettingsSkeleton, ProfileCardSkeleton } from '@/views/settings';
 import type { PendingScreen } from '@/widgets/app-shell';
 
@@ -56,7 +57,7 @@ const SCREENS: Record<string, PendingScreen> = {
   },
   '/settings/notifications': { title: '알림', active: 'profile' },
   '/settings/theme': { title: '화면 모드', active: 'profile' },
-  '/notifications': { title: '알림' },
+  '/notifications': { title: '알림', skeleton: <NotificationsSkeleton /> },
   '/open': { title: '활동 만들기' },
   '/open/program': {
     title: '프로그램 만들기',

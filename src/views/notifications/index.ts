@@ -1,1 +1,4 @@
-export { NotificationsPage } from './ui/NotificationsPage';
+export {
+  NotificationsPage,
+  NotificationsSkeleton,
+} from './ui/NotificationsPage';
