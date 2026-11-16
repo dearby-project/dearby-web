@@ -3,6 +3,8 @@ export {
   useCancelMyActivity,
   useMyActivities,
   useMyActivity,
+  useRecordCompletion,
+  useRecordStage,
 } from './api/my-activity';
 export { useDecide, useParticipants } from './api/participants';
 export {
@@ -33,6 +35,8 @@ export { myRow } from './lib/row';
 export type {
   AnnounceResult,
   Completion,
+  ResolvedSchedule,
+  StatusOption,
   ResultNotice,
   SelectionSetting,
   StageMark,

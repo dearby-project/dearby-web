@@ -94,6 +94,18 @@
 | 불러오지 못함 | "일정을 불러오지 못했어요"와 다시 시도 |
 | 타임라인이 없는 서버(404) | 전의 "일정" 카드(선발 과정 / 활동 일정 목록)를 그대로 그린다 |
 
+## 내 기록(바깥에서 신청한 활동)
+
+- 계약 02 "외부에서 수집한 활동"(본인 기록), 서버 [참가 기록 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/participation.md) "단계 기록" · "수료"(#256)
+- 자리: 선발 과정 · 일정 카드 바로 아래. 바깥 신청 활동(`joinMode` `EXTERNAL`)을 지원함으로 담았고(`GET /v1/my-activities/{id}`의 `saveType` `APPLIED`) 남길 것이 있을 때만 카드가 있다
+- 제목 "내 기록", 아래 "결과는 내가 남겨요. 주최 측이 확인한 것은 아니에요"
+- 줄: 상태 선택지가 있는 선발 일정마다(해석된 `resolved.schedules`) 이름과 "합격 · 본인이 기록함"(남긴 선택지 이름), 없으면 "아직 몰라요". 누르면 "{일정} 결과" 시트: 그 일정의 선택지(합격 · 불합격 · 운영자가 더한 것)와 "아직 몰라요", 지금 것에 체크, 고르면 바로 남고(`PUT /v1/stage-records/{scheduleId}` · 아직 몰라요는 `DELETE`) 시트가 닫힌다. 아래 "고르면 바로 남아요. 다른 사람에게는 보이지 않아요"
+- 수료 줄: 참가자(대기 중 · 참여 중 · 기간이 끝남)이고 프로그램(이벤트가 아님)일 때. "11월 17일 · 본인이 기록함"(주최 측이면 "주최 측이 표시함", 그때는 스위치를 끌 수 없다), 없으면 "끝까지 마쳤으면 남겨요". 스위치(`PUT · DELETE /v1/my-activities/{id}/completion`), 토스트 "수료를 남겼어요" · "수료 기록을 지웠어요"
+- 남기면 응답(내 활동)으로 바꾸고 타임라인(선발 과정 카드의 진행 상태)과 홈의 내 활동을 다시 받는다
+- 실패: 409 `NOT_APPLIED` "지원함에 담은 활동만 결과를 남길 수 있어요", `STAGE_NOT_IN_MY_SCHEDULES` "지금 고른 트랙에 없는 단계예요", `NOT_PARTICIPANT` "모든 단계를 합격으로 남긴 뒤에 수료를 기록할 수 있어요", `NOT_PROGRAM` "이벤트에는 수료가 없어요"
+- 홈 내 활동 행: 수료면 "수료" 줄(본인 기록이면 "수료 본인이 기록함"). 앱 참여 활동의 참여 막대는 개설자가 수료로 표시하면 "참여 확정" 대신 "수료했어요"
+- 웹은 아직 "내 활동에 추가"(지원함으로 담기)가 없어 앱에서 담은 활동에만 카드가 나온다
+
 ## 웹에 아직 없는 것
 
 | 계약 · 시안 | 지금 |
@@ -108,6 +120,7 @@
 | 무엇 | 어디 |
 | --- | --- |
 | 두 카드 · 고른 트랙 줄 | `src/features/activity-timeline/ui/TimelineCards.tsx` |
+| 내 기록 카드(단계 결과 · 수료) | `src/features/record-stages` |
 | 가로 진행 막대 | `src/features/activity-timeline/ui/ProgressBar.tsx` |
 | 트랙 고르기 시트 | `src/features/activity-timeline/ui/TrackSheet.tsx` |
 | 어느 트랙으로 받는지 · 기기에 기억하기 | `src/features/activity-timeline/model/` |

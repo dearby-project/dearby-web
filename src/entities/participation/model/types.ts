@@ -11,6 +11,8 @@ export type MyActivity = {
   status:
     'PARTICIPATING' | 'WAITING' | 'SELECTING' | 'BOOKMARKED' | 'ENDED' | null;
   approvalStatus: ApprovalStatus | null;
+  /** 끝난 까닭: 탈락(FAILED) · 기간이 끝남(PERIOD_OVER). 끝나지 않았으면 null */
+  endReason?: 'FAILED' | 'PERIOD_OVER' | null;
   /** 지나지 않은 가장 이른 일정(끝났거나 없으면 null) */
   next: {
     type:
@@ -22,11 +24,13 @@ export type MyActivity = {
     scheduleId: string | null;
     at: Moment;
   } | null;
-  /** 고른 구분으로 해석한 값. 행에는 장소와 일정 제목만 쓴다 */
+  /** 고른 구분으로 해석한 값. 행에는 장소와 일정 제목, 단계 기록에는 선발 일정의 선택지와 내 기록을 쓴다 */
   resolved: {
     place: Place | null;
-    schedules: { id: string; title: string }[];
+    schedules: ResolvedSchedule[];
   };
+  /** 수료(V61). 참가자가 아니거나 수료가 아니면 null. 옛 서버에는 없다 */
+  completion?: Completion | null;
   activity: ActivitySummary;
 };
 
@@ -35,6 +39,27 @@ export type StageMark = 'PASSED' | 'FAILED';
 
 /** 선발 단계(GET …/selection의 stages). 단계를 적지 않은 활동은 단계가 하나이고 id · name이 null이다 */
 export type SelectionStageRef = { id: string | null; name: string | null };
+
+/** 상태 선택지(선발 과정의 일정에만): 통과 · 탈락 · 운영자가 더한 그 밖의 것(예비 합격 등) */
+export type StatusOption = {
+  id: string;
+  kind: 'PASSED' | 'FAILED' | 'OTHER';
+  label: string;
+};
+
+/** 고른 구분으로 해석한 일정 하나. record는 지원함일 때 내가 남긴 단계 기록 */
+export type ResolvedSchedule = {
+  id: string;
+  title: string;
+  phase?: 'SELECTION' | 'ACTIVITY';
+  statusOptions?: StatusOption[];
+  record?: {
+    statusOptionId: string;
+    kind: StatusOption['kind'];
+    label: string;
+    recordedAt: string;
+  } | null;
+};
 
 /** 신청자(GET /v1/activities/{id}/participants의 항목). 기본 프로필만 오고, 프로필이 없으면 셋이 null이다 */
 export type Participant = {

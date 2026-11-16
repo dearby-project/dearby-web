@@ -117,7 +117,9 @@ export function JoinBar({ flow }: { flow: JoinFlow }) {
             role="status"
             className="flex-1"
           >
-            {STATE[view.type]}
+            {view.type === 'approved' && flow.completed
+              ? '수료했어요'
+              : STATE[view.type]}
           </Text>
           {flow.hasApplication && (
             <Button
