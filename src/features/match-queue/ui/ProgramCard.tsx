@@ -45,7 +45,7 @@ export function ProgramCard({
       // 눌러서 프로그램 화면(시트)을 열었다 닫으면 초점이 카드로 돌아오게 초점을 받을 수 있게 둔다(Tab 순서에는 넣지 않는다)
       tabIndex={-1}
       aria-label={`${program.title}, ${program.organization}`}
-      className={`relative z-1 outline-none flex min-h-0 flex-1 touch-pan-x overflow-hidden rounded-xl text-white shadow-control ${leaving ? 'animate-queue-fly' : 'animate-in fade-in-0 duration-100'}`}
+      className={`relative z-1 outline-none flex min-h-0 flex-1 touch-pan-x overflow-hidden rounded-xl text-white shadow-card ${leaving ? 'animate-queue-fly' : 'animate-in fade-in-0 duration-100'}`}
       style={
         program.cover ? undefined : { background: program.color ?? '#007F80' }
       }
