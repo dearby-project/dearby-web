@@ -151,3 +151,34 @@ export function useRecordCompletion(activityId: string) {
     onSuccess: after,
   });
 }
+
+/**
+ * 내 활동에 담기 · 담은 방식 바꾸기(PUT /v1/my-activities/{id} {saveType, trackIds}, 통째로 바꾸기라 고른 구분을 함께 보낸다).
+ * 앱 참여 활동을 신청 없이 지원함으로 담으면 409 USE_APPLICATION, 신청한 기록의 담은 방식을 바꾸면 409 APPLICATION_EXISTS
+ */
+export function useSaveMyActivity(activityId: string) {
+  const userId = useUserId();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      saveType,
+      trackIds,
+    }: {
+      saveType: 'APPLIED' | 'BOOKMARKED';
+      trackIds: string[];
+    }) =>
+      authorizedFetch<MyActivity>(myActivityPath(activityId), {
+        method: 'PUT',
+        body: { saveType, trackIds },
+      }),
+    onSuccess: (mine) => {
+      queryClient.setQueryData(myActivityKey(activityId, userId), mine);
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['my-activities', 'list'] }),
+        queryClient.invalidateQueries({
+          queryKey: ['activity', activityId, 'timeline'],
+        }),
+      ]);
+    },
+  });
+}
