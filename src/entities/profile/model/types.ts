@@ -97,6 +97,8 @@ export type MyProfile = Omit<
   PublicProfile,
   'socialLinks' | 'links' | 'contacts'
 > & {
+  /** 실명(1~30자, 한 줄). 본인만 보고 명함에 담았을 때만 받은 사람에게 보인다. 없으면 null. 서버가 이 칸을 주기 전 응답에는 없다 */
+  realName?: string | null;
   jobPublic: boolean;
   bioPublic: boolean;
   socialLinks: (SocialLink & Visibility)[];

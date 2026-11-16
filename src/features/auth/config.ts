@@ -28,6 +28,8 @@ export const needsSignIn = (path: string) => {
     SIGNED_IN_ONLY.includes(pathname) ||
     pathname === '/open' ||
     pathname.startsWith('/open/') ||
+    // 명함: 내 QR(/cards/mine) · 내 명함(/cards/manage) · 받은 명함(/cards/received). 교환(/x)은 회원이 아닌 사람에게 안내를 보여야 해 막지 않는다
+    pathname.startsWith('/cards/') ||
     pathname.startsWith('/projects/')
   );
 };

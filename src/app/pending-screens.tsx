@@ -20,6 +20,7 @@ const SCREENS: Record<string, PendingScreen> = {
   '/activities': { title: '지원할 수 있는 활동', active: 'home' },
   '/discover': { title: '발견', active: 'discover' },
   '/cards/mine': { title: '명함', active: 'cards' },
+  '/cards/manage': { title: '내 명함', active: 'cards' },
   '/profile': {
     title: '내 프로필',
     active: 'profile',
@@ -74,6 +75,10 @@ const PROGRAM_EDIT: PendingScreen = {
   skeleton: <ProgramFormSkeleton />,
 };
 
+const RECEIVED_CARD: PendingScreen = { title: '받은 명함', active: 'cards' };
+
+const CARD: PendingScreen = { title: '명함', active: 'cards' };
+
 const PROJECT: PendingScreen = {
   title: '프로젝트',
   active: 'profile',
@@ -106,12 +111,16 @@ export const pendingScreenOf = (href: string): PendingScreen | null =>
       ? ACTIVITY_NEW
       : href.startsWith('/open/programs/')
         ? PROGRAM_EDIT
-        : href.startsWith('/projects/')
-          ? PROJECT
-          : href.startsWith('/activities/')
-            ? ACTIVITY
-            : href.startsWith('/programs/')
-              ? PROGRAM
-              : href.startsWith('/organizations/')
-                ? ORGANIZATION
-                : null);
+        : href.startsWith('/cards/received/')
+          ? RECEIVED_CARD
+          : href.startsWith('/cards/manage/')
+            ? CARD
+            : href.startsWith('/projects/')
+              ? PROJECT
+              : href.startsWith('/activities/')
+                ? ACTIVITY
+                : href.startsWith('/programs/')
+                  ? PROGRAM
+                  : href.startsWith('/organizations/')
+                    ? ORGANIZATION
+                    : null);
