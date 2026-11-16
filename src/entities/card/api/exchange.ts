@@ -5,6 +5,7 @@ import { authorizedFetch, useSession } from '@/entities/session';
 import type {
   ExchangeCode,
   ExchangeCodeStatus,
+  GivenCardRecord,
   ReceivedCard,
   ReceivedCardSummary,
 } from '../model/types';
@@ -116,6 +117,18 @@ export function useRemoveReceivedCard(id: string) {
   });
 }
 
+/** 건넨 명함(GET /v1/given-cards, 마지막으로 건넨 때가 최근인 순, 거둔 기록도 남는다) */
+export function useGivenCards() {
+  const userId = useUserId();
+  return useQuery({
+    queryKey: ['given-cards', userId],
+    queryFn: async () =>
+      (await authorizedFetch<{ items: GivenCardRecord[] }>('/v1/given-cards'))
+        .items,
+    enabled: userId !== null,
+  });
+}
+
 const givenPath = (id: string) =>
   `/v1/given-cards/${encodeURIComponent(id)}` as const;
 
@@ -152,7 +165,10 @@ export function useChangeGivenCard() {
         body: { cardId },
       }),
     onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: ['received-cards'] }),
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['received-cards'] }),
+        queryClient.invalidateQueries({ queryKey: ['given-cards'] }),
+      ]),
   });
 }
 
@@ -163,6 +179,9 @@ export function useRevokeGivenCard() {
     mutationFn: (id: string) =>
       authorizedFetch<void>(givenPath(id), { method: 'DELETE' }),
     onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: ['received-cards'] }),
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['received-cards'] }),
+        queryClient.invalidateQueries({ queryKey: ['given-cards'] }),
+      ]),
   });
 }

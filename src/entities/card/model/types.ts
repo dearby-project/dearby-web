@@ -115,3 +115,19 @@ export type GuestReceivedCardSummary = Omit<
   ReceivedCardSummary,
   'memo' | 'givenCard'
 >;
+
+/** 건넨 명함(GET /v1/given-cards의 항목). 거둔 기록은 cardId가 null이고, 가입하지 않은 사람이 받았으면 receiver가 null · guest가 true */
+export type GivenCardRecord = {
+  id: string;
+  receiver: {
+    handle: string;
+    name: string | null;
+    imageUrl: string | null;
+  } | null;
+  guest: boolean;
+  cardId: string | null;
+  metAt: string;
+  source: string;
+  activity: ActivitySummary | null;
+  givenAt: string;
+};
