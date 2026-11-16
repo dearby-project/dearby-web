@@ -74,6 +74,19 @@ type ReceivedCardBase = {
   activity: ActivitySummary | null;
   /** 내 메모(나만 본다). 없으면 null */
   memo: string | null;
+  /**
+   * 내가 이 사람에게 지금 건넨 내 명함. 건넨 적이 없거나 거뒀으면 null(화면이 "나도 명함 주기"를 보여 준다).
+   * 나에게만 나간다. 이 칸을 주기 전의 서버 응답에는 없다
+   */
+  givenCard?: GivenCard | null;
+};
+
+/** 내가 건넨 명함: id는 건넨 기록의 id(바꾸기 · 거두기에 쓴다), cardId · cardName은 건넨 내 명함 */
+export type GivenCard = {
+  id: string;
+  cardId: string;
+  cardName: string;
+  givenAt: string;
 };
 
 /** 받은 명함(GET /v1/received-cards/{id}) */
