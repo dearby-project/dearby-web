@@ -1,6 +1,7 @@
 'use client';
 
-import { Fragment, type ReactNode } from 'react';
+import { Fragment } from 'react';
+import Link from 'next/link';
 import {
   ActivityRow,
   ActivityRowSkeleton,
@@ -8,7 +9,6 @@ import {
   DateHeader,
   Icon,
   RowList,
-  Svg,
   Text,
   type Activity,
 } from '@dearby/design-system';
@@ -24,66 +24,17 @@ import {
   useActivityList,
   type FeedStatus,
 } from '@/entities/activity';
-import { useNow } from '@/shared/lib';
+import { startNavigation, useNow } from '@/shared/lib';
 import {
   CALENDAR_CLOCK_ICON,
   CARDS_ICON,
+  EmptyState,
+  emptyText,
   INBOX_ICON,
   LoadError,
   LoadingRegion,
+  Section,
 } from '@/shared/ui';
-
-/** 홈 섹션(시안 .h2 · .sub2): 섹션 제목 22/700과 그 아래 보조 줄(정렬 기준). 시안의 제목 꺾쇠는 갈 곳(전체 화면)이 생길 때 둔다 */
-function Section({
-  id,
-  title,
-  sub,
-  children,
-}: {
-  id: string;
-  title: string;
-  sub?: string;
-  children: ReactNode;
-}) {
-  return (
-    <section aria-labelledby={id} className="mt-4 first:mt-0">
-      <Text
-        id={id}
-        variant="section"
-        className="mb-2.5 flex items-center gap-1 [&_svg]:size-[17px] [&_svg]:text-muted-foreground"
-      >
-        {title}
-      </Text>
-      {sub && (
-        <Text as="p" variant="caption" tone="muted" className="-mt-1.5 mb-1">
-          {sub}
-        </Text>
-      )}
-      {children}
-    </section>
-  );
-}
-
-/**
- * 빈 묶음(#192 · #194 사용자 결정): 작은 보조색 아이콘(위)과 그 아래 한 줄 또는 버튼, 가운데 정렬. 설명 줄은 없다.
- * 아이콘 뜻은 앱과 같다: 내 활동 = 카드 묶음, 지원할 수 있는 활동 = 받은 편지함, 모집 예정인 활동 = 달력과 시계
- */
-function EmptyState({ icon, children }: { icon: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col items-center gap-2 py-4 text-center">
-      <span className="text-muted-foreground [&_svg]:size-7">
-        <Svg src={icon} />
-      </span>
-      {children}
-    </div>
-  );
-}
-
-const emptyText = (text: string) => (
-  <Text as="p" variant="body" tone="muted">
-    {text}
-  </Text>
-);
 
 /**
  * 내 활동(시안 틀 ①): 상태 순서(참여 중 → 대기 중 → 선발 중, 다섯 개까지), 같은 상태 안에서는 다음 일정이 가까운 순으로 이미 정렬한 행을 받는다.
@@ -237,12 +188,14 @@ export function FeedSection({
   );
 }
 
-/** 목록 끝의 "발견에서 모두 보기"(시안 .more). 발견 화면이 아직 없어 누를 곳이 없다 */
+/** 목록 끝의 "발견에서 모두 보기"(시안 .more): 발견(/discover)으로 간다 */
 export function SeeAll() {
   return (
-    <Button variant="mint" block className="mt-4.5">
-      발견에서 모두 보기
-      <Icon name="chevronRight" className="size-3.5!" />
+    <Button asChild variant="mint" block className="mt-4.5">
+      <Link href="/discover" onNavigate={() => startNavigation('/discover')}>
+        발견에서 모두 보기
+        <Icon name="chevronRight" className="size-3.5!" />
+      </Link>
     </Button>
   );
 }

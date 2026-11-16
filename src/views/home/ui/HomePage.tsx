@@ -7,7 +7,6 @@ import { Button, Wordmark, type Activity } from '@dearby/design-system';
 import {
   nowMinute,
   prefetchActivity,
-  QUEUE_PROGRAMS,
   selectActivity,
   useActivitySelection,
   type ActivitySelection,
@@ -19,7 +18,9 @@ import {
   closeQueue,
   MatchQueueModal,
   openQueue,
+  QUEUE_COVERS,
   QUEUE_TOTAL,
+  QueueEntry,
   useMatchQueue,
 } from '@/features/match-queue';
 import {
@@ -30,13 +31,7 @@ import {
 } from '@/shared/lib';
 import { AppShell } from '@/widgets/app-shell';
 import { DetailClose, DetailPane } from './DetailPane';
-import { QueueEntry } from './QueueEntry';
 import { FeedSection, MyActivities, SeeAll } from './sections';
-
-// 대기열 카드의 커버 더미: 커버가 있는 프로그램 앞에서부터 세 장
-const QUEUE_COVERS = QUEUE_PROGRAMS.flatMap((p) =>
-  p.cover ? [p.cover] : [],
-).slice(0, 3);
 
 // 개설 시작 화면(시안 ㉙-b, #122)
 const OPEN_HREF = '/open';
@@ -44,6 +39,7 @@ const OPEN_HREF = '/open';
 /**
  * 홈(#83, 흐름은 docs/flows/home.md). 좁은 화면은 시안 틀 ①의 한 열:
  * 맞춤 대기열 카드 → 내 활동(GET /v1/my-activities) → 지원할 수 있는 활동 → 모집 예정인 활동 → 발견에서 모두 보기. 세 묶음은 늘 있고 비면 묶음마다 한 줄(#192).
+ * 맞춤 대기열 카드는 내 활동이 하나도 없을 때만 둔다(계약 "맞춤 대기열의 자리": 발견 맨 위가 제자리다). 로그인하지 않았을 때의 로그인 안내 카드는 그대로다.
  * 넓은 화면(md, 768 이상. 시안 ⑮ · ⑱과 같은 규칙)은 두 칸이다: 왼쪽 = 대기열 카드(+ 내 활동), 오른쪽 = 모집 목록 둘과 모두 보기.
  * 칸은 이등분 · 열 사이 48 · 구분선 없이 따로 스크롤한다. 같은 DOM을 CSS로만 나눠, 서버가 그린 것과 브라우저가 그린 것이 폭에 따라 달라지지 않는다.
  * 행을 누르면 넓은 화면은 반대쪽 칸에 상세(DetailPane), 좁은 화면은 상세 화면(/activities/{id})으로 간다.
@@ -64,6 +60,10 @@ export function HomePage() {
   const mine = useMyActivities();
   const nowMin = nowMinute(useNow(60_000));
   const myRows = (mine.data ?? []).map((m) => myRow(m, nowMin));
+  // 내 활동을 받는 동안은 있을지 몰라 카드 자리를 스켈레톤으로 잡아 두고, 하나라도 있으면 카드를 두지 않는다
+  const mineLoading = status === 'signedIn' && mine.isPending;
+  const queueStatus = mineLoading ? 'loading' : status;
+  const showQueue = myRows.length === 0;
 
   // 좁은 화면에 고른 활동이 남아 있으면(상세 화면에서 뒤로 온 것) 지운다. 넓은 화면은 그 행이 보이게만 한다
   useEffect(() => {
@@ -184,21 +184,21 @@ export function HomePage() {
         className="md:grid md:min-h-0 md:flex-1 md:grid-cols-2 md:gap-12"
       >
         <Pane detail={detail('left')}>
-          <div className="mb-4">
-            <QueueEntry
-              status={status}
-              covers={QUEUE_COVERS}
-              seen={seen}
-              total={QUEUE_TOTAL}
-              onOpen={openQueue}
-              onLogin={() => openLogin()}
-            />
-          </div>
+          {showQueue && (
+            <div className="mb-4">
+              <QueueEntry
+                status={queueStatus}
+                covers={QUEUE_COVERS}
+                seen={seen}
+                total={QUEUE_TOTAL}
+                onOpen={openQueue}
+                onLogin={() => openLogin()}
+              />
+            </div>
+          )}
           <MyActivities
             rows={myRows}
-            loading={
-              status === 'loading' || (status === 'signedIn' && mine.isPending)
-            }
+            loading={status === 'loading' || mineLoading}
             selectedId={selection?.from === 'mine' ? selection.id : undefined}
             onSelect={(row) => select('mine', row)}
           />

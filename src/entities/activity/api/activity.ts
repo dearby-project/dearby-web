@@ -58,6 +58,26 @@ export function flattenActivities(
     .filter((item) => !seen.has(item.id) && seen.add(item.id));
 }
 
+/** 발견이 한 번에 받는 수. 서버가 받는 최대(1~100)다 */
+const DISCOVER_SIZE = 100;
+
+/**
+ * 발견의 목록(GET /v1/activities?recruitmentStatus=, 첫 쪽 100개). 발견은 받은 활동을 프로그램마다 한 줄로 묶고(lib/discover.ts)
+ * 분야 · 조직 · 이름 찾기를 받은 것 안에서 한다. 서버에 발견 전용 목록이 생기면 바꾼다(docs/flows/discover.md "서버에 없는 것").
+ * 활동 키라 로그인한 사용자가 바뀌어도 지우지 않는다
+ */
+export function useDiscoverActivities(status: 'OPEN' | 'UPCOMING') {
+  return useQuery({
+    queryKey: [...listKey(status), 'discover'],
+    queryFn: async () =>
+      (
+        await apiFetch<ActivityListPage>(
+          `/v1/activities?recruitmentStatus=${status}&page=0&size=${DISCOVER_SIZE}`,
+        )
+      ).items,
+  });
+}
+
 /** 프로그램 화면의 활동 한 쪽 크기. 서버가 받는 최대(1~100)다 */
 const PROGRAM_PAGE_SIZE = 100;
 
