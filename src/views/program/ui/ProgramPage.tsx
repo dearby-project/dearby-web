@@ -39,6 +39,7 @@ import {
   type Program,
 } from '@/entities/program';
 import { NewRoundSheet, useNewRound } from '@/features/open-activity';
+import { RegistrationLine, RegistrationSheet } from '@/features/affiliation';
 import { HostMenu, useHostView } from '@/features/open-program';
 import { cameFromApp, startNavigation, useNow } from '@/shared/lib';
 import {
@@ -219,6 +220,9 @@ export function ProgramPage({
   };
   const round = useNewRound(program.id);
   const [rounding, setRounding] = useState(false);
+  // 조직에 등록(사용자가 연 프로그램만, 서버 #264)
+  const [registering, setRegistering] = useState(false);
+  const registrable = hostView.canEdit && organization === null;
   const nowMin = nowMinute(useNow(60_000));
   const roundHref = `/open/programs/${program.id}/activity`;
   // 활동이 없으면 고를 회차가 없어 빈 폼으로, 있으면 새 회차 열기 시트(시안 ㉙-p3)
@@ -243,6 +247,7 @@ export function ProgramPage({
             title={program.name}
             host={hostView}
             onEdit={() => go(`/open/programs/${program.id}`)}
+            onRegister={registrable ? () => setRegistering(true) : undefined}
           />
         ) : (
           <ShareButton title={program.name} />
@@ -288,7 +293,12 @@ export function ProgramPage({
           {organization ? (
             <OrganizationLine organization={organization} />
           ) : (
-            host && <OpenerLine name={host.name} handle={host.handle} />
+            host && (
+              <>
+                <OpenerLine name={host.name} handle={host.handle} />
+                <RegistrationLine programId={program.id} />
+              </>
+            )
           )}
           <KindText kind={program.kind} className="mt-1 text-caption" />
           {program.tags.length > 0 && (
@@ -324,6 +334,13 @@ export function ProgramPage({
         </div>
         {program.websiteUrl && <WebsiteLink url={program.websiteUrl} />}
       </article>
+      {registrable && (
+        <RegistrationSheet
+          programId={program.id}
+          open={registering}
+          onOpenChange={setRegistering}
+        />
+      )}
       {hostView.canOpenRound && (
         <NewRoundSheet
           open={rounding}

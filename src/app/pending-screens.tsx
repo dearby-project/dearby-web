@@ -14,6 +14,7 @@ import { ParticipantsSkeleton } from '@/views/participants';
 import { QuestionsSkeleton } from '@/views/questions';
 import { NotificationsSkeleton } from '@/views/notifications';
 import { TimetableSkeleton, WeekTimetableSkeleton } from '@/features/timetable';
+import { AffiliationsSkeleton } from '@/features/affiliation';
 import { ManageAssignmentsSkeleton } from '@/features/manage-assignments';
 import { ScheduleHostSkeleton } from '@/features/manage-schedule';
 import { PeopleSkeleton } from '@/features/contact-share';
@@ -65,6 +66,11 @@ const SCREENS: Record<string, PendingScreen> = {
   },
   '/settings/notifications': { title: '알림', active: 'profile' },
   '/settings/theme': { title: '화면 모드', active: 'profile' },
+  '/settings/affiliations': {
+    title: '소속',
+    active: 'profile',
+    skeleton: <AffiliationsSkeleton />,
+  },
   '/settings/calendar': {
     title: '캘린더 구독',
     active: 'profile',

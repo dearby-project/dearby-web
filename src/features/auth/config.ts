@@ -21,6 +21,7 @@ const SIGNED_IN_ONLY = [
   '/settings/theme',
   '/settings/notifications',
   '/settings/calendar',
+  '/settings/affiliations',
   '/timetable',
   '/notifications',
 ];

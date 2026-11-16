@@ -17,6 +17,12 @@ import {
   usePendingEmail,
   verifyErrorMessage,
 } from '@/entities/profile';
+import {
+  affiliationErrorText,
+  clearPendingAffiliation,
+  readPendingAffiliation,
+  useVerifyAffiliation,
+} from '@/entities/affiliation';
 import { useSession } from '@/entities/session';
 import { openLogin } from '@/features/auth';
 import {
@@ -60,11 +66,20 @@ const noSubscription = () => () => {};
  * Dearby에 로그인하고 프로필이 있어야 링크를 쓴다(쓰고 나서 서버가 거절하면 링크를 다시 쓸 수 없다). 이 브라우저에서 링크를 보냈고 같은 계정이면
  * (보낸 주소가 저장돼 있다) 바로 이어 가고, 아니면 받은 주소를 입력받는다(Firebase 링크 로그인에는 주소가 필요하다).
  * 링크로 로그인한 뒤 ID 토큰을 서버에 보내고, 끝나면 보낸 주소를 지워 다른 탭의 연락처 시트가 알아채게 한다.
- * 연결 실패 · 502는 같은 인증으로 다시 시도할 수 있다
+ * 연결 실패 · 502는 같은 인증으로 다시 시도할 수 있다.
+ * organizationId를 주면 소속 인증(/verify-email/affiliation/{조직 id}, 서버 #264)이다: 프로필 대신 POST /v1/affiliations로 보내고,
+ * 프로필이 없어도 되며 보낸 주소는 소속 인증의 것(entities/affiliation의 pending)을 본다
  */
-export function useVerifyEmail(): Phase & {
+export function useVerifyEmail(organizationId?: string): Phase & {
   submitAddress: (address: string) => void;
+  /** 이 페이지의 주소(로그인 뒤 돌아올 곳) */
+  path: string;
+  affiliation: boolean;
 } {
+  const affiliation = organizationId !== undefined;
+  const path = affiliation
+    ? `/verify-email/affiliation/${encodeURIComponent(organizationId)}`
+    : '/verify-email';
   // 서버 렌더와 하이드레이션 첫 그림은 비워 두고(false) 그 뒤에 그린다
   const ready = useSyncExternalStore(
     noSubscription,
@@ -81,9 +96,47 @@ export function useVerifyEmail(): Phase & {
   const status = useSession((state) => state.status);
   const userId = useSession((state) => state.user?.id ?? '');
   const signedIn = status === 'signedIn';
-  const profile = useMyProfile({ enabled: signedIn && link !== null });
-  const pending = usePendingEmail();
+  const profile = useMyProfile({
+    enabled: !affiliation && signedIn && link !== null,
+  });
+  const profilePending = usePendingEmail();
+  const [affiliationPending] = useState(() =>
+    typeof window === 'undefined' || !affiliation
+      ? null
+      : readPendingAffiliation(),
+  );
+  // 소속 인증은 그 조직으로 보낸 주소만 잇는다
+  const pending = affiliation
+    ? affiliationPending?.organizationId === organizationId
+      ? affiliationPending
+      : null
+    : profilePending;
   const { finish } = useFinishVerification('email');
+  const verifyAffiliation = useVerifyAffiliation();
+  /** 소속 인증 끝내기: 토큰을 서버에 보내고, 끝난 일이면 Firebase 사용자를 지운다(useFinishVerification과 같은 규칙) */
+  const finishAffiliation = async (session: FirebaseSession) => {
+    try {
+      await verifyAffiliation.mutateAsync({
+        organizationId: organizationId ?? '',
+        idToken: session.token,
+      });
+      await session.dispose();
+    } catch (error) {
+      if (!isRetriableSubmit(error)) await session.dispose();
+      throw error;
+    }
+  };
+  const clearPending = affiliation
+    ? clearPendingAffiliation
+    : clearPendingEmail;
+  /** 실패 문장: 소속 인증의 서버 오류가 먼저, 링크가 다 쓰였으면 다시 받을 곳을 소속 설정으로 */
+  const failText = (error: unknown) =>
+    (affiliation &&
+      (affiliationErrorText(error) ??
+        (isLinkGone(error)
+          ? '링크가 만료됐거나 이미 쓰였어요. 설정 › 소속에서 인증 메일을 다시 받아 주세요'
+          : undefined))) ||
+    verifyErrorMessage('email', error);
   const [stage, setStage] = useState<Stage>(null);
   const started = useRef(false);
 
@@ -96,19 +149,24 @@ export function useVerifyEmail(): Phase & {
 
   const submit = async (session: FirebaseSession, address: string) => {
     try {
+      if (affiliation) {
+        await finishAffiliation(session);
+        clearPending();
+        return setStage({ kind: 'done', email: session.email ?? address });
+      }
       const updated = await finish(session);
       clearPendingEmail();
       const email = updated.contacts.find((c) => c.type === 'email')?.value;
       setStage({ kind: 'done', email: email ?? session.email ?? address });
     } catch (error) {
       // 앞서 서버가 받았는데 응답을 잃고 다시 보냈다면 이미 인증된 것이다
-      if (isAlreadyVerified(error, 'email')) {
+      if (!affiliation && isAlreadyVerified(error, 'email')) {
         clearPendingEmail();
         return setStage({ kind: 'done', email: session.email ?? address });
       }
       setStage({
         kind: 'failed',
-        message: verifyErrorMessage('email', error),
+        message: failText(error),
         retry: isRetriableSubmit(error)
           ? () => {
               setStage({ kind: 'working' });
@@ -143,15 +201,15 @@ export function useVerifyEmail(): Phase & {
         });
       if (isLinkGone(error)) {
         clearLink();
-        clearPendingEmail();
+        clearPending();
         return setStage({
           kind: 'failed',
-          message: verifyErrorMessage('email', error),
+          message: failText(error),
         });
       }
       return setStage({
         kind: 'failed',
-        message: verifyErrorMessage('email', error),
+        message: failText(error),
         retry: () => void run(email),
       });
     }
@@ -161,7 +219,8 @@ export function useVerifyEmail(): Phase & {
   const runEvent = useEffectEvent(run);
 
   const matching = pending && pending.userId === userId ? pending.email : null;
-  const loaded = signedIn && link !== null && profile.isSuccess;
+  const loaded =
+    signedIn && link !== null && (affiliation || profile.isSuccess);
 
   // 이 브라우저에서 같은 계정으로 보낸 링크면 바로 잇는다(strict mode에서 두 번 쓰지 않게 한 번만)
   useEffect(() => {
@@ -173,8 +232,8 @@ export function useVerifyEmail(): Phase & {
 
   const loginNeeded = ready && link !== null && status === 'signedOut';
   useEffect(() => {
-    if (loginNeeded) openLogin('/verify-email');
-  }, [loginNeeded]);
+    if (loginNeeded) openLogin(path);
+  }, [loginNeeded, path]);
 
   const submitAddress = (address: string) => void run(address.trim());
 
@@ -183,13 +242,22 @@ export function useVerifyEmail(): Phase & {
   else if (stage?.kind === 'done' || stage?.kind === 'failed') phase = stage;
   else if (link === null) phase = { kind: 'invalid' };
   else if (!firebaseConfigured())
-    phase = { kind: 'failed', message: '지금은 이메일을 인증할 수 없어요' };
+    phase = {
+      kind: 'failed',
+      message: affiliation
+        ? '지금은 소속을 인증할 수 없어요'
+        : '지금은 이메일을 인증할 수 없어요',
+    };
   else if (loginNeeded) phase = { kind: 'login' };
   else if (stage !== null) phase = stage;
-  else if (profile.isPending || (profile.isError && profile.isFetching))
+  else if (
+    !affiliation &&
+    (profile.isPending || (profile.isError && profile.isFetching))
+  )
     phase = { kind: 'checking' };
-  else if (isProfileMissing(profile.error)) phase = { kind: 'noprofile' };
-  else if (profile.isError)
+  else if (!affiliation && isProfileMissing(profile.error))
+    phase = { kind: 'noprofile' };
+  else if (!affiliation && profile.isError)
     phase = {
       kind: 'failed',
       message: '프로필을 불러오지 못했어요',
@@ -202,5 +270,5 @@ export function useVerifyEmail(): Phase & {
       message: pending ? '다른 계정으로 보낸 링크일 수 있어요' : null,
       error: false,
     };
-  return { ...phase, submitAddress };
+  return { ...phase, submitAddress, path, affiliation };
 }

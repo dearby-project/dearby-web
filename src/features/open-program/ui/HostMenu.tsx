@@ -17,16 +17,19 @@ import type { HostView } from '../model/host-view';
 
 /**
  * 개설자 보기의 화면 머리 ⋯(시안 ㉙-p2). 화면 액션이 둘 이상이면 ⋯ 하나의 드롭다운에 모은다(README #52):
- * 공유 · 수정(program.edit) · 지우기(개설자, 확인 대화상자로 한 번 묻는다). 시안의 "닫기"는 프로그램 단위 닫기가 서버에 없어 뺐다
+ * 공유 · 수정(program.edit) · 조직에 등록(사용자가 연 프로그램의 program.edit, 서버 #264) · 지우기(개설자, 확인 대화상자로 한 번 묻는다). 시안의 "닫기"는 프로그램 단위 닫기가 서버에 없어 뺐다
  */
 export function HostMenu({
   title,
   host,
   onEdit,
+  onRegister,
 }: {
   title: string;
   host: HostView;
   onEdit: () => void;
+  /** 있으면 "조직에 등록"(사용자가 연 프로그램만) */
+  onRegister?: () => void;
 }) {
   const trigger = useRef<HTMLButtonElement>(null);
   return (
@@ -54,6 +57,11 @@ export function HostMenu({
           </DropdownMenuItem>
           {host.canEdit && (
             <DropdownMenuItem onSelect={onEdit}>수정</DropdownMenuItem>
+          )}
+          {host.canEdit && onRegister && (
+            <DropdownMenuItem onSelect={onRegister}>
+              조직에 등록
+            </DropdownMenuItem>
           )}
           {host.canDelete && (
             <DropdownMenuItem
