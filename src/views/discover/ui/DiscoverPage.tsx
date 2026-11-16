@@ -226,7 +226,8 @@ function Browse({
           </ul>
         </Section>
       )}
-      <LoadingRegion loading={list.isPending}>
+      {/* 묶음 사이 간격(Section의 mt-4)은 감싼 영역 안에서 첫 요소라 먹지 않아 영역에 준다 */}
+      <LoadingRegion loading={list.isPending} className="mt-4 first:mt-0">
         <LineSection
           // 분야를 바꾸면 펼친 것을 접고 처음 몇 개부터 다시 보여 준다
           key={field?.id ?? 'upcoming'}
