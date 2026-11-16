@@ -15,6 +15,7 @@
 | `/open/programs/{id}/activity` | 활동(회차) 만들기(㉙-c 일부 · L②-e). 새 회차 복제는 `?from={활동 id}`, 정원도 옮기면 `&with=capacity` |
 | `/open/activities/{id}/questions` | 지원서 질문(아래 "지원서 질문") |
 | `/open/activities/{id}/participants` | 참여자 관리(아래 "참여자 관리") |
+| `/open/activities/{id}/assignments` | 챕터와 과제([챕터와 과제 흐름](assignments.md)) |
 
 - `/open` 아래는 모두 로그인해야 열리고(로그인 시트), 프로필이 없으면 프로필 만들기가 뜬다(여는 쪽이 프로필이다, 서버 409 `PROFILE_REQUIRED`도 같은 시트를 연다).
 - 들어오는 길: 홈의 떠 있는 "활동 만들기"(발견 화면이 생기면 시안처럼 발견 머리의 +), 프로그램 화면의 개설자 보기.

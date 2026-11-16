@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Button, Empty, EmptyHeader, EmptyTitle } from '@dearby/design-system';
 import {
   ActivityDetailSkeleton,
@@ -17,6 +17,7 @@ import { TimelineCards } from '@/features/activity-timeline';
 import { openLogin } from '@/features/auth';
 import { MyRecordCard } from '@/features/record-stages';
 import { TimetableSummary } from '@/features/timetable';
+import { Curriculum } from '@/features/assignments';
 import { JoinBar, useJoinFlow } from '@/features/join-activity';
 import { ActivityHostMenu, useActivityHost } from '@/features/open-activity';
 import { ActivityAlert } from '@/features/recruitment-alert';
@@ -37,6 +38,19 @@ import { AppShell } from '@/widgets/app-shell';
  */
 export function ActivityPage({ id }: { id: string }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  // 연 과제(알림 ASSIGNMENT_POSTED · ASSIGNMENT_DUE가 ?assignment=로 연다)
+  const assignmentRoute = {
+    openId: params.get('assignment'),
+    setOpenId: (assignmentId: string | null) =>
+      router.replace(
+        assignmentId
+          ? `${pathname}?assignment=${encodeURIComponent(assignmentId)}`
+          : pathname,
+        { scroll: false },
+      ),
+  };
   const wide = useMediaQuery(WIDE_QUERY);
   const fromHome = useActivitySelection((state) => state.selection?.id === id);
   const { data: activity, error, refetch } = useActivity(id);
@@ -67,12 +81,19 @@ export function ActivityPage({ id }: { id: string }) {
       // 머리 오른쪽: 개설자(activity.edit · participant.view)는 ⋯(공유 · 참여자 · 지원서 질문 · 모집 닫기), 그 밖에는 공유
       actions={
         activity &&
-        (host.canEdit || host.canViewParticipants ? (
+        (host.canEdit ||
+        host.canViewParticipants ||
+        host.canManageAssignments ? (
           <ActivityHostMenu
             title={activity.name}
             host={host}
             onParticipants={() => {
               const href = `/open/activities/${activity.id}/participants`;
+              startNavigation(href);
+              router.push(href);
+            }}
+            onAssignments={() => {
+              const href = `/open/activities/${activity.id}/assignments`;
               startNavigation(href);
               router.push(href);
             }}
@@ -104,6 +125,7 @@ export function ActivityPage({ id }: { id: string }) {
               <>
                 <TimelineCards activity={activity} fallback={fallback} />
                 <TimetableSummary activity={activity} />
+                <Curriculum activity={activity} route={assignmentRoute} />
                 <MyRecordCard activity={activity} />
               </>
             )}
