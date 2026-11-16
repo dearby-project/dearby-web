@@ -13,6 +13,7 @@ import {
   useActivity,
   useActivitySelection,
 } from '@/entities/activity';
+import { TimelineCards } from '@/features/activity-timeline';
 import { openLogin } from '@/features/auth';
 import { JoinBar, useJoinFlow } from '@/features/join-activity';
 import { ActivityHostMenu, useActivityHost } from '@/features/open-activity';
@@ -91,6 +92,10 @@ export function ActivityPage({ id }: { id: string }) {
         {activity ? (
           <ActivityDetailView
             activity={activity}
+            // 선발 과정 카드와 일정 카드(타임라인이 없는 서버에서는 지금의 일정 묶음)
+            timeline={(fallback) => (
+              <TimelineCards activity={activity} fallback={fallback} />
+            )}
             approved={host.approved}
             // 모집 예정인 활동의 행동 타일: "열리면 알림"
             actions={

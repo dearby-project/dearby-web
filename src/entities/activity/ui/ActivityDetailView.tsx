@@ -106,6 +106,7 @@ export function ActivityDetailView({
   activity,
   approved,
   actions,
+  timeline,
 }: {
   activity: ActivityRecord;
   /** 승인된 참여자 수(개설자 보기에서만 안다) */
@@ -115,6 +116,11 @@ export function ActivityDetailView({
    * 두 칸 격자로 놓는다. 지금 웹에서 동작하는 것은 모집 예정 활동의 "열리면 알림"뿐이다(features/recruitment-alert). 없으면 줄을 그리지 않는다
    */
   actions?: ReactNode;
+  /**
+   * 일정 자리에 그릴 것(선발 과정 카드와 일정 카드, features/activity-timeline). 지금의 일정 묶음을 받아 타임라인이 없는 서버에서 그대로 그린다.
+   * 없으면 지금의 일정 묶음을 그린다
+   */
+  timeline?: (fallback: ReactNode) => ReactNode;
 }) {
   const nowMin = nowMinute(useNow(60_000));
   const d = detailOf(activity, nowMin, approved);
@@ -138,6 +144,45 @@ export function ActivityDetailView({
     activity.benefits.length > 0 || benefitsPending.length > 0;
   const placeDetail =
     place && (place.name ?? place.address) ? place : undefined;
+  // 지금의 일정 묶음(선발 과정 / 활동 일정 목록). 타임라인 카드가 없는 서버에서 되돌아갈 때도 이것을 그린다
+  const scheduleBlock = (groups.length > 0 || note || links.length > 0) && (
+    <div className="mt-7">
+      <ScheduleCard groups={[]}>
+        <ScheduleCard.Title />
+        <Timeline groups={[]}>
+          {groups.map((group) => (
+            <Timeline.Group key={group.title} group={group}>
+              {group.items.map((item) => (
+                <Timeline.Item key={item.id} item={item} />
+              ))}
+            </Timeline.Group>
+          ))}
+        </Timeline>
+        <ScheduleCard.Note className="mt-1">{note}</ScheduleCard.Note>
+        {/* 온라인 링크(#118): 타임라인 줄은 글만 받아 카드 아래에 눌러 여는 줄로 둔다 */}
+        {links.length > 0 && (
+          <ul className="mt-2 flex flex-col gap-1.5">
+            {links.map((schedule) => (
+              <li key={schedule.id}>
+                <Text as="p" variant="caption">
+                  <a
+                    href={schedule.onlineUrl ?? undefined}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 font-semibold text-primary"
+                  >
+                    <Icon name="link" className="size-4" />
+                    {schedule.title} 온라인 링크
+                    <span className="sr-only">, 새 창</span>
+                  </a>
+                </Text>
+              </li>
+            ))}
+          </ul>
+        )}
+      </ScheduleCard>
+    </div>
+  );
   return (
     <ActivityDetail d={d}>
       <ActivityDetail.Cover />
@@ -159,44 +204,7 @@ export function ActivityDetailView({
           <ActionTiles>{actions}</ActionTiles>
         </div>
       )}
-      {(groups.length > 0 || note || links.length > 0) && (
-        <div className="mt-7">
-          <ScheduleCard groups={[]}>
-            <ScheduleCard.Title />
-            <Timeline groups={[]}>
-              {groups.map((group) => (
-                <Timeline.Group key={group.title} group={group}>
-                  {group.items.map((item) => (
-                    <Timeline.Item key={item.id} item={item} />
-                  ))}
-                </Timeline.Group>
-              ))}
-            </Timeline>
-            <ScheduleCard.Note className="mt-1">{note}</ScheduleCard.Note>
-            {/* 온라인 링크(#118): 타임라인 줄은 글만 받아 카드 아래에 눌러 여는 줄로 둔다 */}
-            {links.length > 0 && (
-              <ul className="mt-2 flex flex-col gap-1.5">
-                {links.map((schedule) => (
-                  <li key={schedule.id}>
-                    <Text as="p" variant="caption">
-                      <a
-                        href={schedule.onlineUrl ?? undefined}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 font-semibold text-primary"
-                      >
-                        <Icon name="link" className="size-4" />
-                        {schedule.title} 온라인 링크
-                        <span className="sr-only">, 새 창</span>
-                      </a>
-                    </Text>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </ScheduleCard>
-        </div>
-      )}
+      {timeline ? timeline(scheduleBlock) : scheduleBlock}
       {(activity.eligibility.length > 0 || eligibilityPending.length > 0) && (
         <Section title="자격">
           {eligibilityPending.length > 0 ? (

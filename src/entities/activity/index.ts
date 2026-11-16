@@ -9,6 +9,7 @@ export {
   prefetchActivity,
   useActivity,
   useActivitySearch,
+  useActivityTimeline,
   useDiscoverList,
   useRecruitmentAlert,
   useSetRecruitmentAlert,
@@ -18,7 +19,27 @@ export { NOW, QUEUE_PROGRAMS, QUEUE_SEEN } from './api/sample';
 export { dayOf, ddayOf } from './lib/date';
 // 'yyyy-MM-dd' ↔ 달력 Date. moment.ts의 dateOf(날짜 글)와 이름이 겹쳐 바깥에는 calendarDateOf로 낸다
 export { dateOf as calendarDateOf, textOf } from './lib/date-text';
-export { joinParts, joinsInApp, placeLine } from './lib/detail';
+export {
+  joinParts,
+  joinsInApp,
+  placeLine,
+  recruitDday,
+  recruitText,
+} from './lib/detail';
+export {
+  activityRows,
+  chosenTrackText,
+  currentStage,
+  failedStage,
+  isApplicant,
+  isConfirmed,
+  nextDday,
+  nextText,
+  progressLabel,
+  stageRows,
+  statusText,
+  type TimelineRow,
+} from './lib/timeline';
 export { repeatBody, repeatRuleOf, startsOnRule } from './lib/repeat';
 export {
   bundlesOf,
@@ -54,6 +75,13 @@ export type {
   TrackGroupSummary,
 } from './model/activity';
 export type { QueueProgram } from './model/queue';
+export type {
+  ActivityTimeline,
+  Selection,
+  SelectionStage,
+  StageStatus,
+  TrackChoiceGroup,
+} from './model/timeline';
 export {
   selectActivity,
   useActivitySelection,

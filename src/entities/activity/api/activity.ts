@@ -17,6 +17,7 @@ import type {
   ActivityRecord,
   DiscoverPage,
 } from '../model/activity';
+import type { ActivityTimeline } from '../model/timeline';
 
 // 활동 조회는 공개라 토큰 없이 부른다(서버는 잘못된 Bearer를 붙이면 조회도 401이다)
 
@@ -127,6 +128,46 @@ export function useActivitySearch(query: string) {
       }
     },
     enabled: q !== '',
+  });
+}
+
+/**
+ * 활동의 타임라인(GET /v1/activities/{id}/timeline?trackIds=): 활동 상세의 선발 과정 카드와 일정 카드의 재료를 고른 구분 조합으로 계산해 준다.
+ * trackIds를 빼면(undefined) 내 참가 기록의 구분으로 계산한다(담지 않았거나 로그인하지 않았으면 아무것도 고르지 않은 것).
+ * 로그인했으면 토큰을 붙여 내 구분과 진행 상태를 함께 받는다(그래서 사용자마다 따로 둔다).
+ * 타임라인이 아직 배포되지 않은 서버(404)에서는 null이다: 화면이 지금의 일정 묶음으로 되돌아간다
+ */
+export function useActivityTimeline(
+  activityId: string,
+  trackIds: string[] | undefined,
+  { enabled = true } = {},
+) {
+  const userId = useUserId();
+  return useQuery({
+    queryKey: [
+      'activity',
+      activityId,
+      'timeline',
+      trackIds?.join(',') ?? null,
+      userId,
+    ],
+    queryFn: async (): Promise<ActivityTimeline | null> => {
+      const query =
+        trackIds === undefined
+          ? ''
+          : `?trackIds=${trackIds.map(encodeURIComponent).join(',')}`;
+      const path =
+        `/v1/activities/${encodeURIComponent(activityId)}/timeline${query}` as const;
+      try {
+        return await (userId
+          ? authorizedFetch<ActivityTimeline>(path)
+          : apiFetch<ActivityTimeline>(path));
+      } catch (error) {
+        if (isNotDeployed(error)) return null;
+        throw error;
+      }
+    },
+    enabled: enabled && isUuid(activityId),
   });
 }
 
