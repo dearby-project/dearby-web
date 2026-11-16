@@ -94,6 +94,11 @@ type TrackGroupBase = {
   /** 화면에 그대로 쓰는 이름("캠퍼스", "트랙") */
   name: string;
   icon: TrackIcon | null;
+  /**
+   * 참가자의 항목을 정하는 방식(서버 #248, activity.md "구분의 방식"): 골라 담기(PICK) · 지원할 때 고름(APPLY) · 호스트가 배정(ASSIGN).
+   * 옛 응답에는 없고 그때는 APPLY로 본다
+   */
+  mode?: 'PICK' | 'APPLY' | 'ASSIGN';
 };
 
 /** 상세의 구분 묶음 */
