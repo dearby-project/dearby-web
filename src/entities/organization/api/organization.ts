@@ -1,8 +1,9 @@
 'use client';
 
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { apiFetch } from '@/shared/api';
+import { ApiError, apiFetch } from '@/shared/api';
 import type {
+  DiscoverOrganizationsPage,
   OrganizationChildrenPage,
   OrganizationProgramsPage,
   OrganizationSearchPage,
@@ -60,6 +61,31 @@ export function useOrganizationSearch(query: string) {
     initialPageParam: 0,
     getNextPageParam: nextPage,
     enabled: q !== '',
+    meta: PUBLIC,
+  });
+}
+
+/**
+ * 발견의 조직(GET /v1/discover/organizations?fieldId=): 활동이 많은 순(서버가 정한다). fieldId를 주면 그 분야의 프로그램만 센다.
+ * 발견 API가 아직 배포되지 않은 서버(404)에서는 빈 목록으로 본다
+ */
+export function useDiscoverOrganizations(fieldId: string | null) {
+  return useInfiniteQuery({
+    queryKey: ['organizations', 'discover', fieldId],
+    queryFn: async ({ pageParam }) => {
+      const field = fieldId ? `&fieldId=${encodeURIComponent(fieldId)}` : '';
+      try {
+        return await apiFetch<DiscoverOrganizationsPage>(
+          `/v1/discover/organizations?page=${pageParam}&size=${PAGE_SIZE}${field}`,
+        );
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 404)
+          return { items: [], totalCount: 0 };
+        throw error;
+      }
+    },
+    initialPageParam: 0,
+    getNextPageParam: nextPage,
     meta: PUBLIC,
   });
 }

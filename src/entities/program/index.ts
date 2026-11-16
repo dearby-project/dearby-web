@@ -7,6 +7,11 @@ export {
   useTags,
 } from './api/manage';
 export { getProgram } from './api/program';
+export {
+  useProgramSearch,
+  useRecruitingFields,
+  type Field,
+} from './api/search';
 export { KIND_NAMES, MODE_KINDS, type ProgramMode } from './lib/kinds';
 export {
   DEFAULT_COLOR,

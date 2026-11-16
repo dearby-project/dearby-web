@@ -6,10 +6,16 @@ import {
   QueueCardSkeleton,
   Svg,
 } from '@dearby/design-system';
+import { QUEUE_PROGRAMS } from '@/entities/activity';
 import { SPARKLE_ICON } from '@/shared/ui';
 
+/** 대기열 카드의 커버 더미: 커버가 있는 프로그램 앞에서부터 세 장 */
+export const QUEUE_COVERS = QUEUE_PROGRAMS.flatMap((p) =>
+  p.cover ? [p.cover] : [],
+).slice(0, 3);
+
 /**
- * 홈 맨 위의 오늘의 맞춤 대기열 카드(디자인 시스템 QueueCard). 로그인했으면 커버 더미와 본 수(시안 틀 ①)이고 누르면 대기열이 열린다.
+ * 오늘의 맞춤 대기열 카드(디자인 시스템 QueueCard). 발견 맨 위에 두고, 홈에는 내 활동이 하나도 없을 때만 둔다(계약 "맞춤 대기열의 자리"). 로그인했으면 커버 더미와 본 수(시안 틀 ①)이고 누르면 대기열이 열린다.
  * 로그인하지 않았으면 로그인 안내(틀 ②): 커버 자리에 청록 타일, 오른쪽에 로그인 버튼 모양. 카드 전체가 버튼이라 어디를 눌러도 로그인 시트가 열린다.
  * 로그인 상태를 되찾는 동안은 스켈레톤
  */

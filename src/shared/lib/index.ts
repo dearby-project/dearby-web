@@ -46,3 +46,4 @@ export {
   type PhoneChallenge,
 } from './firebase';
 export { withScheme } from './url';
+export { qrModules, qrPath } from './qr';

@@ -26,9 +26,9 @@ import { publicHead, Row } from './rows';
 import { SocialLinkGroup } from './SocialLinkGroup';
 
 /**
- * 프로필 수정(시안 ㉗-b 중 서버에 있는 항목): 핸들(누르면 바꾸기 시트) · 이름 · 직업(누르면 직업 화면, ui/JobRow) · 소개 · 연락처(이메일·전화·디스코드) · SNS · 링크.
+ * 프로필 수정(시안 ㉗-b 중 서버에 있는 항목): 핸들(누르면 바꾸기 시트) · 닉네임 · 실명(계약 `05-profile.md`: 본인만 보고 명함에 담았을 때만 건네진다, 공개 스위치가 없다) · 직업(누르면 직업 화면, ui/JobRow) · 소개 · 연락처(이메일·전화·디스코드) · SNS · 링크.
  * 이름·핸들 밖의 항목은 공개를 켜고 끈다(새로 넣은 항목은 꺼진 채 시작한다). 그 위 사진은 화면이 따로 그린다(PhotoField).
- * 이 폼은 이름·소개(와 공개)만 맡고, 바꾸면 탭 막대 위로 올라오는 적용하기(form 속성으로 이 폼을 보낸다)가 그 칸만 보낸다.
+ * 이 폼은 닉네임·실명·소개(와 공개)만 맡고, 바꾸면 탭 막대 위로 올라오는 적용하기(form 속성으로 이 폼을 보낸다)가 그 칸만 보낸다.
  * 연락처 · SNS(Instagram 포함, #97) · 링크 묶음은 공개 여부까지 시트로 바로 저장된다(#61 · #69). 직업은 따로 화면(/profile/edit/job)에서 바로 저장하고,
  * 옛 자유 글 직업(job)은 서버가 읽지 않아 보내지 않는다.
  */
@@ -48,6 +48,7 @@ export function EditProfileForm({
   error: Error | null;
 }) {
   const [name, setName] = useState(profile.name);
+  const [realName, setRealName] = useState(profile.realName ?? '');
   const [bio, setBio] = useState<Entry>({
     value: profile.bio ?? '',
     public: profile.bioPublic,
@@ -63,6 +64,8 @@ export function EditProfileForm({
   // 적용하기가 맡는 칸. 처음과 다르면 저장하지 않은 입력이 있는 것이다(GitHub·디스코드 연결로 떠나기 전에 확인한다)
   const fields: ProfilePatch = {
     name: name.trim(),
+    // 비우면 지운다(null)
+    realName: realName.trim() || null,
     bio: bio.value,
     bioPublic: bio.public,
   };
@@ -115,13 +118,24 @@ export function EditProfileForm({
           </FieldLegend>
           <FieldGroup>
             <Field>
-              <FieldLabel htmlFor="profile-name">이름 *</FieldLabel>
+              <FieldLabel htmlFor="profile-name">닉네임 *</FieldLabel>
               <Input
                 id="profile-name"
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 maxLength={30}
                 required
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="profile-real-name">실명</FieldLabel>
+              <Input
+                id="profile-real-name"
+                value={realName}
+                onChange={(event) => setRealName(event.target.value)}
+                maxLength={30}
+                autoComplete="name"
+                placeholder="명함에 담았을 때만 보여요"
               />
             </Field>
             <JobRow profile={profile} unsaved={unsaved} />

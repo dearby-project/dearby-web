@@ -1,0 +1,93 @@
+import type { ActivitySummary } from '@/entities/activity';
+import type { PublicProfile } from '@/entities/profile';
+import type { Project } from '@/entities/project';
+
+// 명함 API(dearby-server docs/api/card.md)와 명함 건네기 API(card-exchange.md)의 모양 중 웹이 쓰는 칸
+
+/** 명함에 담는 항목의 종류(docs/api/card.md "항목") */
+export type CardItemKind =
+  | 'REAL_NAME'
+  | 'EMPLOYMENT_STATUS'
+  | 'CURRENT_JOB'
+  | 'DESIRED_JOBS'
+  | 'JOB_SEEKING'
+  | 'BIO'
+  | 'SOCIAL_LINK'
+  | 'LINK'
+  | 'CONTACT'
+  | 'PARTICIPATING_ACTIVITIES'
+  | 'PAST_ACTIVITIES'
+  | 'PROJECT';
+
+/** 담은 항목 하나. ref는 여러 개일 수 있는 종류에서 어느 것인지(하나뿐인 종류는 null) */
+export type CardItem = { kind: CardItemKind; ref: string | null };
+
+/** 내 명함. 이름과 id는 주인만 본다. 한 사람에게 default인 명함이 늘 하나 있다 */
+export type Card = {
+  id: string;
+  name: string;
+  default: boolean;
+  items: CardItem[];
+  createdAt: string;
+};
+
+/** 만들기 · 고치기 본문(보낸 칸만 바뀐다. items는 통째로 바뀐다) */
+export type CardBody = { name?: string; items?: CardItem[]; default?: boolean };
+
+/** 일회용 교환 코드. code는 이 응답에 한 번만 오고 60초 동안 한 번만 쓸 수 있다 */
+export type ExchangeCode = { code: string; expiresAt: string };
+
+/** 늘 보이는 것(핸들 · 닉네임 · 사진) */
+export type CardPerson = {
+  handle: string;
+  name: string;
+  imageUrl: string | null;
+};
+
+/** 내가 가장 최근에 만든 코드의 상태. USED일 때만 찍은 사람과 두 기록의 id가 온다 */
+export type ExchangeCodeStatus = {
+  status: 'ACTIVE' | 'USED' | 'EXPIRED' | 'NONE';
+  expiresAt: string | null;
+  redeemedBy: CardPerson | null;
+  receivedCardId: string | null;
+  givenCardId: string | null;
+};
+
+/** 활동 기록 한 줄: selfRecorded면 본인이 남긴 기록("본인이 기록함") */
+export type CardActivity = { activity: ActivitySummary; selfRecorded: boolean };
+
+/** 받은 사람에게 보이는 프로필: 공개 프로필에 건넨 명함의 항목을 합친 것. 받지 못한 항목은 비어 있는 것과 구분되지 않는다 */
+export type ReceivedProfile = PublicProfile & {
+  realName: string | null;
+  participatingActivities: CardActivity[];
+  pastActivities: CardActivity[];
+  projects: Project[];
+};
+
+type ReceivedCardBase = {
+  /** 건넨 기록의 id(명함 id가 아니다) */
+  id: string;
+  /** 처음 교환한(만난) 시각 */
+  metAt: string;
+  source: 'QR' | 'PARTICIPANT_LIST';
+  /** 만난 활동. 활동 밖에서 교환했으면 null */
+  activity: ActivitySummary | null;
+  /** 내 메모(나만 본다). 없으면 null */
+  memo: string | null;
+};
+
+/** 받은 명함(GET /v1/received-cards/{id}) */
+export type ReceivedCard = ReceivedCardBase & { profile: ReceivedProfile };
+
+/** 받은 명함 목록의 한 줄: 알아보고 찾는 데 필요한 칸만 */
+export type ReceivedCardSummary = ReceivedCardBase & {
+  profile: Pick<
+    ReceivedProfile,
+    | 'handle'
+    | 'name'
+    | 'imageUrl'
+    | 'realName'
+    | 'employmentStatus'
+    | 'currentJobs'
+  >;
+};

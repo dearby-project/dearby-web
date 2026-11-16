@@ -16,7 +16,9 @@ import {
   isActivityMissing,
   useActivity,
 } from '@/entities/activity';
+import { openLogin } from '@/features/auth';
 import { JoinBar, useJoinFlow } from '@/features/join-activity';
+import { ActivityAlert } from '@/features/recruitment-alert';
 import { LoadError, LoadingRegion } from '@/shared/ui';
 
 // 들어오고 나가는 움직임(globals.css). 동작 줄이기면 크로스페이드
@@ -82,6 +84,7 @@ export function DetailPane({
         <LoadingRegion loading={!activity && !error}>
           {activity ? (
             <div className="animate-in fade-in-0 duration-300">
+              <ActivityAlert activity={activity} onSignIn={() => openLogin()} />
               <ActivityDetailView activity={activity} />
             </div>
           ) : isActivityMissing(error) ? (

@@ -31,10 +31,10 @@ import {
 } from '@/shared/lib';
 import { LoadingRegion } from '@/shared/ui';
 
-// 메뉴가 가는 주소(웹 시안 "주소 규칙"). 발견은 아직 화면이 없다
+// 메뉴가 가는 주소(웹 시안 "주소 규칙")
 const PATHS: Record<NavKey, string | null> = {
   home: '/',
-  discover: null,
+  discover: '/discover',
   cards: '/cards/mine',
   profile: '/profile',
 };

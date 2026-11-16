@@ -1,4 +1,5 @@
 export {
+  useDiscoverOrganizations,
   useOrganizationChildren,
   useOrganizationPrograms,
   useOrganizationSearch,
@@ -6,6 +7,7 @@ export {
 export { getOrganization } from './api/get-organization';
 export type {
   ActivityCounts,
+  DiscoverOrganization,
   Organization,
   OrganizationChildrenPage,
   OrganizationProgramsPage,

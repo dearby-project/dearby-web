@@ -36,3 +36,17 @@ export type OrganizationSearchPage = {
   items: OrganizationSearchItem[];
   totalCount: number;
 };
+
+/**
+ * 발견의 조직(GET /v1/discover/organizations): 모집 중이거나 모집 예정인 공개 활동이 있는 조직.
+ * activityCount는 그런 활동의 수(화면의 "활동 n개"), programCount는 그 활동이 딸린 프로그램 수다
+ */
+export type DiscoverOrganization = OrganizationSearchItem & {
+  activityCount: number;
+  programCount: number;
+};
+
+export type DiscoverOrganizationsPage = {
+  items: DiscoverOrganization[];
+  totalCount: number;
+};
