@@ -7,6 +7,7 @@ import {
   ProfileSummary,
   useMyProfile,
 } from '@/entities/profile';
+import { MyCardsRow, useMyCards } from '@/entities/card';
 import { ProjectRow, useMyProjects } from '@/entities/project';
 import { openCreateProfile } from '@/features/create-profile';
 import { startNavigation } from '@/shared/lib';
@@ -19,7 +20,7 @@ import {
 } from './ProfileContentSkeleton';
 
 /**
- * 내 프로필(시안 ㉗-a, 로그인해야 열린다): 프로필 머리 아래 프로젝트 목록, 우상단 수정.
+ * 내 프로필(시안 ㉗-a, 로그인해야 열린다): 프로필 머리 아래 "내 명함"으로 가는 줄 하나(계약 "QR 교환": QR 탭 오른쪽 위와 내 프로필에서 들어간다), 프로젝트 목록, 우상단 수정.
  * 활동·팔로우 분할 전환은 서버에 아직 없어 프로젝트만 제목을 달아 둔다. 프로필이 아직 없으면 처음 로그인 모달(프로필 만들기)이 뜨고,
  * 닫으면 그 자리에 다시 여는 버튼을 둔다.
  * 불러오는 동안은 프로필 머리·프로젝트 행 스켈레톤을 그린다(로그인 상태를 되찾는 동안도 같다).
@@ -56,6 +57,7 @@ export function ProfilePage() {
         {profile ? (
           <>
             <ProfileSummary profile={profile} joinedAt={profile.joinedAt} />
+            <MyCards />
             <MyProjects />
           </>
         ) : missing ? (
@@ -76,6 +78,12 @@ export function ProfilePage() {
       </LoadingRegion>
     </AppShell>
   );
+}
+
+/** 내 명함(명함 관리)으로 가는 줄. 장수는 받은 뒤에 붙는다 */
+function MyCards() {
+  const { data: cards } = useMyCards();
+  return <MyCardsRow count={cards?.length} className="mt-6" />;
 }
 
 /** 내 프로젝트(만든 순서). 행을 누르면 상세로 가고, 추가는 프로필 수정에서 한다 */

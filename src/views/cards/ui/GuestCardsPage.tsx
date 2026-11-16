@@ -24,7 +24,7 @@ import { GuestGone } from './GuestGone';
 export function GuestCardsPage() {
   const { data: cards, error, refetch } = useGuestReceivedCards();
   return (
-    <AppShell active="cards" title="받아 둔 명함">
+    <AppShell active="contacts" title="받아 둔 명함">
       <LoadingRegion loading={!cards && !error}>
         {cards ? (
           cards.length === 0 ? (

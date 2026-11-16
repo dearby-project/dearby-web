@@ -18,6 +18,7 @@ import {
   toast,
 } from '@dearby/design-system';
 import {
+  CONTACTS_PATH,
   useReceivedCard,
   useRemoveReceivedCard,
   useUpdateReceivedCard,
@@ -31,11 +32,11 @@ import { ConfirmDialog, LoadError, LoadingRegion } from '@/shared/ui';
 import { AppShell } from '@/widgets/app-shell';
 import { CardFacts } from './CardFacts';
 
-const CARDS_HREF = '/cards/mine';
+const CARDS_HREF = CONTACTS_PATH;
 const MEMO_MAX = 300;
 
 /**
- * 받은 명함(/cards/received/{id}, GET /v1/received-cards/{id}): 건넨 사람의 지금 프로필에서 나에게 보이는 것.
+ * 받은 명함(/contacts/{id}, GET /v1/received-cards/{id}): 건넨 사람의 지금 프로필에서 나에게 보이는 것.
  * 프로필 머리(다른 사람 프로필과 같은 부품: 연락처 · SNS · 링크는 한 번 눌러 연다) → 나도 명함 주기(줬으면 건넨 명함 · 바꾸기 · 거두기) → 실명 · 만난 날 · 만난 활동 → 활동 기록 → 프로젝트 → 메모(나만 본다, 300자) → 빼기.
  * 받지 못한 항목은 없는 것과 똑같이 그리지 않는다(계약 "상대에게 드러나지 않는 것"). 없는 기록(뺐거나 건넨 사람이 탈퇴)이면 안내
  */
@@ -50,9 +51,9 @@ export function ReceivedCardPage({ id }: { id: string }) {
     error instanceof ApiError && (error.status === 404 || error.status === 400);
   return (
     <AppShell
-      active="cards"
+      active="contacts"
       title="받은 명함"
-      // 명함 탭에서 왔으면 보던 자리로 돌아가고, 주소나 알림으로 바로 열었으면 명함 탭으로 간다
+      // 연락처에서 왔으면 보던 자리로 돌아가고, 주소나 알림으로 바로 열었으면 연락처로 간다
       back={{ onClick: () => (cameFromApp() ? router.back() : go(CARDS_HREF)) }}
     >
       <LoadingRegion loading={!card && !error}>
@@ -68,7 +69,7 @@ export function ReceivedCardPage({ id }: { id: string }) {
                 href={CARDS_HREF}
                 onNavigate={() => startNavigation(CARDS_HREF)}
               >
-                명함으로
+                연락처로
               </Link>
             </Button>
           </Empty>

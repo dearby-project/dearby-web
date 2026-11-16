@@ -9,6 +9,7 @@ import {
   Text,
   toast,
 } from '@dearby/design-system';
+import { contactPath, QR_PATH } from '@/entities/card';
 import { useSession } from '@/entities/session';
 import { openCreateProfile } from '@/features/create-profile';
 import { ReceiveCard, useScannedCode } from '@/features/exchange-card';
@@ -16,7 +17,7 @@ import { startNavigation, useDelayed } from '@/shared/lib';
 import { LoadingRegion } from '@/shared/ui';
 import { AppShell } from '@/widgets/app-shell';
 
-const CARDS_HREF = '/cards/mine';
+const CARDS_HREF = QR_PATH;
 // 이만큼 기다려도 준비되지 않으면 안내를 더한다
 const SLOW_MS = 6_000;
 
@@ -92,7 +93,7 @@ export function ExchangePage() {
               router.replace(
                 status === 'signedOut'
                   ? `/guest/cards/${card.id}`
-                  : `/cards/received/${card.id}`,
+                  : contactPath(card.id),
               );
             }}
           />

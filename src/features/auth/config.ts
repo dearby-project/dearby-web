@@ -11,7 +11,9 @@ export const DISCORD_CALLBACK_PATH = '/auth/discord/callback';
 
 /** 로그인해야 들어가는 화면. 메뉴에서 누르면 이동하지 않고 로그인 시트를 열고, 주소로 바로 열면 그 위에 띄운다. */
 const SIGNED_IN_ONLY = [
-  '/cards/mine',
+  '/qr',
+  '/contacts',
+  '/cards',
   '/profile',
   '/profile/edit',
   '/settings',
@@ -28,8 +30,10 @@ export const needsSignIn = (path: string) => {
     SIGNED_IN_ONLY.includes(pathname) ||
     pathname === '/open' ||
     pathname.startsWith('/open/') ||
-    // 명함: 내 QR(/cards/mine) · 내 명함(/cards/manage) · 받은 명함(/cards/received). 교환(/x)은 회원이 아닌 사람에게 안내를 보여야 해 막지 않는다
+    // 명함: 내 명함 하나(/cards/{id}) · 받은 명함(/contacts/{id}). 옛 주소(/cards/mine 등)는 redirects가 먼저 넘긴다.
+    // 교환(/x) · 게스트 화면(/guest/cards)은 회원이 아닌 사람에게 보여야 해 막지 않는다
     pathname.startsWith('/cards/') ||
+    pathname.startsWith('/contacts/') ||
     pathname.startsWith('/projects/')
   );
 };

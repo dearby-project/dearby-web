@@ -11,7 +11,13 @@ import {
   ListRow,
   Text,
 } from '@dearby/design-system';
-import { CARD_LIMIT, cardSummary, useMyCards } from '@/entities/card';
+import {
+  CARD_LIMIT,
+  cardSummary,
+  myCardPath,
+  QR_PATH,
+  useMyCards,
+} from '@/entities/card';
 import { isProfileMissing } from '@/entities/profile';
 import { openCreateProfile } from '@/features/create-profile';
 import { CardNameSheet } from '@/features/edit-card';
@@ -19,10 +25,10 @@ import { cameFromApp, startNavigation } from '@/shared/lib';
 import { LoadError, LoadingRegion } from '@/shared/ui';
 import { AppShell } from '@/widgets/app-shell';
 
-const CARDS_HREF = '/cards/mine';
+const CARDS_HREF = QR_PATH;
 
 /**
- * 내 명함(/cards/manage, GET /v1/cards/me): 기본 명함이 맨 앞, 나머지는 만든 순서. 줄을 누르면 그 명함을 고치러 간다.
+ * 내 명함(/cards, GET /v1/cards/me. QR 탭 오른쪽 위와 내 프로필에서 들어온다): 기본 명함이 맨 앞, 나머지는 만든 순서. 줄을 누르면 그 명함을 고치러 간다.
  * 다섯 장까지 둘 수 있고(계약 `05-profile.md`), 다 찼으면 새 명함 줄 대신 그렇다고 알린다. 새 명함은 이름만 정해 빈 명함으로 만든 뒤 고치는 화면으로 간다
  */
 export function ManageCardsPage() {
@@ -35,7 +41,7 @@ export function ManageCardsPage() {
   };
   return (
     <AppShell
-      active="cards"
+      active="qr"
       title="내 명함"
       back={{ onClick: () => (cameFromApp() ? router.back() : go(CARDS_HREF)) }}
     >
@@ -44,7 +50,7 @@ export function ManageCardsPage() {
           <div className="flex flex-col gap-2 pt-2">
             <ListGroup>
               {cards.map((card) => {
-                const href = `/cards/manage/${card.id}`;
+                const href = myCardPath(card.id);
                 return (
                   <CardRow
                     key={card.id}
@@ -80,7 +86,7 @@ export function ManageCardsPage() {
             <CardNameSheet
               open={creating}
               onOpenChange={setCreating}
-              onDone={(card) => go(`/cards/manage/${card.id}`)}
+              onDone={(card) => go(myCardPath(card.id))}
             />
           </div>
         ) : isProfileMissing(error) ? (
