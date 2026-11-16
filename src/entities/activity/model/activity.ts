@@ -125,8 +125,30 @@ type ActivityBase = {
   program: Program;
 };
 
+/**
+ * 관련 활동(activity.md "관련 활동", V64): 회차 하나(ACTIVITY) 또는 시리즈 전체(SERIES, activity는 그 시리즈의 지금 회차).
+ * sameHost가 false면 "회원이 연 활동"이고 이 활동의 호스트가 운영하지 않는다
+ */
+export type RelatedActivity = {
+  kind: 'ACTIVITY' | 'SERIES';
+  series: Program;
+  activity: ActivitySummary | null;
+  eligibility:
+    'NONE' | 'PARTICIPATING' | 'COMPLETED' | 'PARTICIPATING_OR_COMPLETED';
+  sameHost: boolean;
+};
+
+/** 이 활동(이나 이 활동의 시리즈)을 관련 활동으로 고른 활동 하나 */
+export type RelatingActivity = {
+  activity: ActivitySummary;
+  kind: 'ACTIVITY' | 'SERIES';
+  sameHost: boolean;
+};
+
 /** 활동 한 건(GET /v1/activities/{id}) */
 export type ActivityRecord = ActivityBase & {
+  /** 이 활동이 고른 관련 활동(없거나 옛 서버면 null · 없음) */
+  related?: RelatedActivity | null;
   applyUrl: string | null;
   officialUrl: string | null;
   eligibility: string[];

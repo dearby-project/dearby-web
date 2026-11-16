@@ -22,6 +22,8 @@ import { CalendarFeedTile, SaveActivityTile } from '@/features/save-activity';
 import { MyRecordCard } from '@/features/record-stages';
 import { TimetableSummary } from '@/features/timetable';
 import { Curriculum } from '@/features/assignments';
+import { PeopleEntry } from '@/features/contact-share';
+import { RelatedCard } from '@/features/related-activity';
 import { JoinBar, useJoinFlow } from '@/features/join-activity';
 import { ActivityAlert } from '@/features/recruitment-alert';
 import { LoadError, LoadingRegion } from '@/shared/ui';
@@ -96,6 +98,8 @@ export function DetailPane({
                   <>
                     <TimelineCards activity={activity} fallback={fallback} />
                     <TimetableSummary activity={activity} />
+                    <PeopleEntry activityId={activity.id} />
+                    <RelatedCard activity={activity} />
                     <Curriculum activity={activity} />
                     <MyRecordCard activity={activity} />
                   </>

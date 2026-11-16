@@ -15,6 +15,7 @@ import { QuestionsSkeleton } from '@/views/questions';
 import { NotificationsSkeleton } from '@/views/notifications';
 import { TimetableSkeleton, WeekTimetableSkeleton } from '@/features/timetable';
 import { ManageAssignmentsSkeleton } from '@/features/manage-assignments';
+import { PeopleSkeleton } from '@/features/contact-share';
 import {
   AccountSettingsSkeleton,
   CalendarSettingsSkeleton,
@@ -129,6 +130,12 @@ const TIMETABLE: PendingScreen = {
   skeleton: <TimetableSkeleton />,
 };
 
+const PEOPLE: PendingScreen = {
+  title: '참가자',
+  active: 'home',
+  skeleton: <PeopleSkeleton />,
+};
+
 const ACTIVITY: PendingScreen = {
   title: '활동',
   active: 'home',
@@ -165,12 +172,14 @@ export const pendingScreenOf = (href: string): PendingScreen | null =>
                 ? CARD
                 : href.startsWith('/projects/')
                   ? PROJECT
-                  : /^\/activities\/[^/]+\/timetable/.test(href)
-                    ? TIMETABLE
-                    : href.startsWith('/activities/')
-                      ? ACTIVITY
-                      : href.startsWith('/programs/')
-                        ? PROGRAM
-                        : href.startsWith('/organizations/')
-                          ? ORGANIZATION
-                          : null);
+                  : /^\/activities\/[^/]+\/people/.test(href)
+                    ? PEOPLE
+                    : /^\/activities\/[^/]+\/timetable/.test(href)
+                      ? TIMETABLE
+                      : href.startsWith('/activities/')
+                        ? ACTIVITY
+                        : href.startsWith('/programs/')
+                          ? PROGRAM
+                          : href.startsWith('/organizations/')
+                            ? ORGANIZATION
+                            : null);

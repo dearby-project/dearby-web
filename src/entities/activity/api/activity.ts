@@ -16,6 +16,7 @@ import type {
   ActivityListPage,
   ActivityRecord,
   DiscoverPage,
+  RelatingActivity,
 } from '../model/activity';
 import type { ActivityTimeline } from '../model/timeline';
 
@@ -327,5 +328,43 @@ export function useCloseActivity(id: string) {
         queryKey: ['activities', 'program', activity.programId],
       });
     },
+  });
+}
+
+/** 이 활동(과 이 활동의 시리즈)을 관련 활동으로 고른 활동들(GET /v1/activities/{id}/related-activities). 없는 서버면 빈 목록 */
+export function useRelatingActivities(activityId: string) {
+  return useQuery({
+    queryKey: [...activityKey(activityId), 'related-activities'],
+    queryFn: async () => {
+      try {
+        return (
+          await apiFetch<{ items: RelatingActivity[] }>(
+            `${activityPath(activityId)}/related-activities`,
+          )
+        ).items;
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 404) return [];
+        throw error;
+      }
+    },
+  });
+}
+
+/**
+ * 관련 활동 고르기 · 바꾸기(PUT …/related {activityId} 또는 {programId}) · 끊기(DELETE, target이 null). activity.edit.
+ * 끝나면 활동(related가 실린다)을 다시 받는다
+ */
+export function useSetRelated(activityId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (
+      target: { activityId: string } | { programId: string } | null,
+    ) =>
+      authorizedFetch<unknown>(`${activityPath(activityId)}/related`, {
+        method: target ? 'PUT' : 'DELETE',
+        ...(target && { body: target }),
+      }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: activityKey(activityId) }),
   });
 }

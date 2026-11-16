@@ -14,6 +14,8 @@ export {
   useRecruitmentAlert,
   useSetRecruitmentAlert,
   useProgramActivities,
+  useRelatingActivities,
+  useSetRelated,
 } from './api/activity';
 export { NOW, QUEUE_PROGRAMS, QUEUE_SEEN } from './api/sample';
 export { dayOf, ddayOf } from './lib/date';
@@ -69,6 +71,8 @@ export type {
   MomentRange,
   Place,
   RecruitmentStatus,
+  RelatedActivity,
+  RelatingActivity,
   Schedule,
   ScheduleRepeat,
   ServerWeekday,
