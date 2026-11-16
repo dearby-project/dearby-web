@@ -41,14 +41,14 @@ const OPEN_HREF = '/open';
 
 /**
  * 홈(#83, 흐름은 docs/flows/home.md). 좁은 화면은 시안 틀 ①의 한 열:
- * 맞춤 대기열 카드 → 내 활동(GET /v1/my-activities) → 지원할 수 있는 활동(처음 몇 개와 모두 보기) → 모집 예정인 활동. 세 묶음은 늘 있고 비면 묶음마다 한 줄(#192).
+ * 맞춤 대기열 카드 → 내 활동(GET /v1/my-activities) → 지원할 수 있는 활동(처음 몇 개와 모두 보기). 두 묶음은 늘 있고 비면 묶음마다 한 줄(#192). 모집 예정인 활동은 발견의 "곧 모집해요"와 겹쳐 홈에서 뺐다(2026-11-16).
  * 맞춤 대기열 카드는 내 활동이 하나도 없을 때만 둔다(계약 "맞춤 대기열의 자리": 발견 맨 위가 제자리다). 로그인하지 않았을 때의 로그인 안내 카드는 그대로다.
- * 넓은 화면(md, 768 이상. 시안 ⑮ · ⑱과 같은 규칙)은 두 칸이다: 왼쪽 = 대기열 카드(+ 내 활동), 오른쪽 = 모집 목록 둘.
+ * 넓은 화면(md, 768 이상. 시안 ⑮ · ⑱과 같은 규칙)은 두 칸이다: 왼쪽 = 대기열 카드(+ 내 활동), 오른쪽 = 지원할 수 있는 활동.
  * 칸은 이등분 · 열 사이 48 · 구분선 없이 따로 스크롤한다. 같은 DOM을 CSS로만 나눠, 서버가 그린 것과 브라우저가 그린 것이 폭에 따라 달라지지 않는다.
  * 행을 누르면 넓은 화면은 반대쪽 칸에 상세(DetailPane), 좁은 화면은 상세 화면(/activities/{id})으로 간다.
  * 넓은 화면의 상세는 머리 줄의 닫기 버튼이나 골랐던 행을 다시 눌러 닫는다(#92).
  * 로그인하지 않으면 틀 ②(대기열 카드는 로그인 안내)이고 넓은 화면에서는 왼쪽 칸에 온다.
- * 모집 목록 둘은 서버의 공개 목록(GET /v1/activities)이라 로그인과 상관없이 병렬로 받고, 대기열 카드는 아직 예시 데이터다
+ * 모집 목록은 서버의 발견 목록(GET /v1/discover/activities)이라 로그인하지 않아도 받고, 대기열 카드는 아직 예시 데이터다
  */
 export function HomePage() {
   const router = useRouter();
@@ -215,15 +215,6 @@ export function HomePage() {
               status="OPEN"
               preview={OPEN_PREVIEW}
               empty="아직 모집 중인 활동이 없어요"
-              selectedId={selection?.from === 'feed' ? selection.id : undefined}
-              onSelect={(row) => select('feed', row)}
-            />
-            <FeedSection
-              id="home-upcoming"
-              title="모집 예정인 활동"
-              sub="시작이 가까운 순"
-              status="UPCOMING"
-              empty="아직 모집 예정인 활동이 없어요"
               selectedId={selection?.from === 'feed' ? selection.id : undefined}
               onSelect={(row) => select('feed', row)}
             />
