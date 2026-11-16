@@ -39,7 +39,7 @@ export const needsSignIn = (path: string) => {
     pathname.startsWith('/cards/') ||
     pathname.startsWith('/contacts/') ||
     pathname.startsWith('/projects/') ||
-    // 활동의 참가자 목록(확정된 참가자끼리)
-    /^\/activities\/[^/]+\/people$/.test(pathname)
+    // 활동의 참가자 목록(확정된 참가자끼리) · 내 팀
+    /^\/activities\/[^/]+\/(people|team)$/.test(pathname)
   );
 };

@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import {
   Button,
   ButtonGroup,
@@ -19,6 +20,7 @@ import {
   type Question,
   type QuestionKind,
 } from '@/entities/participation';
+import { startNavigation } from '@/shared/lib';
 import { AdaptiveSheetContent, ConfirmDialog } from '@/shared/ui';
 import type { JoinFlow } from '../model/join-flow';
 
@@ -188,6 +190,29 @@ export function JoinBar({ flow }: { flow: JoinFlow }) {
         <Button size="lg" block onClick={flow.start}>
           {view.label}
         </Button>
+      ) : view.type === 'team' ? (
+        <ButtonGroup
+          variant="glass"
+          className="h-16 w-full items-center gap-2 pl-5 pr-2"
+        >
+          <Text
+            as="p"
+            variant="body"
+            weight="semibold"
+            role="status"
+            className="flex-1"
+          >
+            {view.note}
+          </Text>
+          <Button asChild className="rounded-full">
+            <Link
+              href={flow.teamPage}
+              onNavigate={() => startNavigation(flow.teamPage)}
+            >
+              {view.label}
+            </Link>
+          </Button>
+        </ButtonGroup>
       ) : view.type === 'closed' ? (
         <div className="rounded-[14px] bg-background">
           <Button size="lg" block disabled>
@@ -231,7 +256,11 @@ export function JoinBar({ flow }: { flow: JoinFlow }) {
               className="rounded-full text-destructive"
               onClick={flow.openCancel}
             >
-              {view.type === 'pending' ? '신청 취소' : '참여 취소'}
+              {flow.cancelKind === 'team'
+                ? '팀 지원 취소'
+                : view.type === 'pending'
+                  ? '신청 취소'
+                  : '참여 취소'}
             </Button>
           )}
         </ButtonGroup>
@@ -239,15 +268,17 @@ export function JoinBar({ flow }: { flow: JoinFlow }) {
       <Sheet open={flow.confirming} onOpenChange={flow.setConfirming}>
         <AdaptiveSheetContent
           title={
-            flow.mode === 'tracks'
-              ? '트랙 바꾸기'
-              : flow.revising
-                ? '지원서 고치기'
-                : flow.questions.length > 0
-                  ? '지원서'
-                  : flow.instant
-                    ? '참여할까요'
-                    : '참여를 신청할까요'
+            flow.asTeam && flow.mode === 'new'
+              ? '팀으로 지원'
+              : flow.mode === 'tracks'
+                ? '트랙 바꾸기'
+                : flow.revising
+                  ? '지원서 고치기'
+                  : flow.questions.length > 0
+                    ? '지원서'
+                    : flow.instant
+                      ? '참여할까요'
+                      : '참여를 신청할까요'
           }
           size={flow.questions.length > 0 ? 'large' : 'default'}
         >
@@ -281,11 +312,13 @@ export function JoinBar({ flow }: { flow: JoinFlow }) {
                 />
               ))}
             <Text as="p" variant="body" tone="muted">
-              {flow.mode === 'tracks'
-                ? '모집이 끝나기 전까지 바꿀 수 있어요. 그 뒤에는 개설자만 바꿔요'
-                : flow.questions.length > 0
-                  ? '개설자에게 이름 · 핸들 · 사진과 답이 보여요'
-                  : '개설자에게 이름 · 핸들 · 사진이 보여요'}
+              {flow.asTeam && flow.mode === 'new'
+                ? `${flow.team?.name ?? ''} 팀원 ${flow.team?.members.length ?? 0}명이 함께 신청돼요. 트랙과 지원서는 팀장이 팀을 대표해 한 번 정해요`
+                : flow.mode === 'tracks'
+                  ? '모집이 끝나기 전까지 바꿀 수 있어요. 그 뒤에는 개설자만 바꿔요'
+                  : flow.questions.length > 0
+                    ? '개설자에게 이름 · 핸들 · 사진과 답이 보여요'
+                    : '개설자에게 이름 · 핸들 · 사진이 보여요'}
             </Text>
             {flow.applyError && (
               <Text variant="caption" tone="destructive" role="alert">
@@ -299,7 +332,13 @@ export function JoinBar({ flow }: { flow: JoinFlow }) {
               disabled={flow.applying}
               aria-busy={flow.applying || undefined}
             >
-              {flow.mode !== 'new' ? '저장' : flow.instant ? '참여' : '신청'}
+              {flow.mode !== 'new'
+                ? '저장'
+                : flow.asTeam
+                  ? '팀으로 지원'
+                  : flow.instant
+                    ? '참여'
+                    : '신청'}
             </Button>
           </form>
         </AdaptiveSheetContent>
@@ -360,8 +399,20 @@ export function JoinBar({ flow }: { flow: JoinFlow }) {
       <ConfirmDialog
         open={flow.canceling}
         onOpenChange={flow.setCanceling}
-        title={view.type === 'pending' ? '신청 취소' : '참여 취소'}
-        message="취소하면 이 활동의 내 기록이 지워져요"
+        title={
+          flow.cancelKind === 'team'
+            ? '팀 지원 취소'
+            : view.type === 'pending'
+              ? '신청 취소'
+              : '참여 취소'
+        }
+        message={
+          flow.cancelKind === 'team'
+            ? '팀원 모두의 신청이 취소되고 팀은 꾸리는 중으로 돌아가요'
+            : flow.cancelKind === 'member'
+              ? '나만 신청이 취소되고 팀은 그대로예요'
+              : '취소하면 이 활동의 내 기록이 지워져요'
+        }
         action="취소하기"
         variant="destructive-fill"
         pending={flow.removing}

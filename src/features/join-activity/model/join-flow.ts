@@ -25,7 +25,13 @@ import { useSession } from '@/entities/session';
 import { openLogin } from '@/features/auth';
 import { readRememberedTracks } from '@/features/activity-timeline';
 import { openCreateProfile } from '@/features/create-profile';
-import { ApiError, errorMessage } from '@/shared/api';
+import {
+  teamErrorMessage,
+  useMyTeam,
+  useTeamActions,
+  useTeamSettings,
+} from '@/entities/team';
+import { ApiError } from '@/shared/api';
 import { toast } from '@dearby/design-system';
 
 /**
@@ -35,6 +41,8 @@ import { toast } from '@dearby/design-system';
 export type JoinView =
   | { type: 'none' }
   | { type: 'join'; label: string }
+  /** 팀으로만 받는 활동에 팀이 없음, 또는 팀장이 아닌 팀원: 팀 화면으로 */
+  | { type: 'team'; label: string; note: string }
   | { type: 'closed'; label: string }
   | { type: 'pending' }
   | { type: 'approved' }
@@ -58,8 +66,10 @@ function applyMessage(error: unknown) {
         return '모집 중이 아니에요';
       case 'APPLICATION_REJECTED':
         return '이 활동에는 다시 참여할 수 없어요';
+      case 'TRACK_CHANGE_CLOSED':
+        return '모집이 끝나 트랙을 바꿀 수 없어요. 개설자에게 요청해 주세요';
     }
-  return errorMessage(error, '참여하지 못했어요. 다시 시도해 주세요');
+  return teamErrorMessage(error, '참여하지 못했어요. 다시 시도해 주세요');
 }
 
 /** TRACK_FULL이 가리키는 트랙: 본문의 trackId(서버 #275), 옛 서버는 detail 끝의 id */
@@ -100,6 +110,23 @@ export function useJoinFlow(activity: ActivityRecord | undefined) {
   const profile = useMyProfile({ enabled: inApp && status === 'signedIn' });
   const apply = useApply(id);
   const cancel = useCancelMyActivity(id);
+  // 팀(서버 team.md): 팀을 받는 활동이면 내 팀을 보고, 지원 전 팀의 팀장은 "팀으로 지원"한다
+  const teamSettings = useTeamSettings(id, { enabled: inApp });
+  const applyMode = teamSettings.data?.applyMode ?? 'INDIVIDUAL';
+  const myTeam = useMyTeam(id, {
+    enabled: inApp && status === 'signedIn' && applyMode !== 'INDIVIDUAL',
+  });
+  const team = myTeam.data ?? null;
+  const userId = useSession((state) => state.user?.id ?? null);
+  const leader = team !== null && team.leaderId === userId;
+  const teamActions = useTeamActions(team?.id ?? '');
+  // 팀으로 지원하는지(지원 전 팀의 팀장이 아직 지원하지 않았을 때)
+  const asTeam =
+    team !== null &&
+    team.origin === 'PRE_APPLY' &&
+    team.status === 'FORMING' &&
+    leader;
+  const send = asTeam ? teamActions.apply : apply;
   const questionSet = useActivityQuestions(id, { enabled: inApp });
   const questions = questionSet.data?.questions ?? [];
   const [confirming, setConfirming] = useState(false);
@@ -138,32 +165,66 @@ export function useJoinFlow(activity: ActivityRecord | undefined) {
     ];
   };
 
+  const teamPage = `/activities/${encodeURIComponent(id)}/team`;
+  const notApplied = approval === null || approval === 'REJECTED';
   const view: JoinView =
     !inApp ||
     status === 'loading' ||
     (status === 'signedIn' && (mine.isPending || permissions.isPending)) ||
     host
       ? { type: 'none' }
-      : approval === 'PENDING'
-        ? { type: 'pending' }
-        : approval === 'APPROVED'
-          ? { type: 'approved' }
-          : approval === 'REJECTED'
-            ? // 바로 참여는 거절을 우회하지 못한다(서버 409 APPLICATION_REJECTED)
-              { type: 'rejected', retry: open && !instant }
-            : open
-              ? { type: 'join', label: instant ? '참여하기' : '참여 신청' }
-              : {
-                  type: 'closed',
-                  label:
-                    activity?.recruitmentStatus === 'UPCOMING'
-                      ? '모집 예정'
-                      : '모집 마감',
-                };
+      : notApplied &&
+          open &&
+          team?.origin === 'PRE_APPLY' &&
+          team.status === 'FORMING' &&
+          !leader
+        ? {
+            type: 'team',
+            label: '팀 보기',
+            note: '팀장이 지원하면 함께 신청돼요',
+          }
+        : notApplied && open && applyMode === 'TEAM' && team === null
+          ? {
+              type: 'team',
+              label: '팀 꾸리기',
+              note: '팀으로만 지원받아요',
+            }
+          : notApplied && open && asTeam
+            ? { type: 'join', label: '팀으로 지원' }
+            : approval === 'PENDING'
+              ? { type: 'pending' }
+              : approval === 'APPROVED'
+                ? { type: 'approved' }
+                : approval === 'REJECTED'
+                  ? // 바로 참여는 거절을 우회하지 못한다(서버 409 APPLICATION_REJECTED)
+                    { type: 'rejected', retry: open && !instant }
+                  : open
+                    ? {
+                        type: 'join',
+                        label: instant ? '참여하기' : '참여 신청',
+                      }
+                    : {
+                        type: 'closed',
+                        label:
+                          activity?.recruitmentStatus === 'UPCOMING'
+                            ? '모집 예정'
+                            : '모집 마감',
+                      };
 
-  /** 신청 시트를 연다. 낸 답이 있으면(거절 뒤 다시 · 답 고치기) 그것에서 시작한다. 트랙은 내 기록 → 기억해 둔 트랙 */
+  // 정원이 찬 트랙: 서버가 미리 알려 준 것(#277 full)과 이 시트에서 409로 들은 것. 지금 내 트랙은 그대로 둘 수 있다
+  const fullIds = [
+    ...fullTracks,
+    ...trackGroups.flatMap((group) =>
+      group.tracks
+        .filter((track) => track.full && !myTrackIds.includes(track.id))
+        .map((track) => track.id),
+    ),
+  ];
+
+  /** 신청 시트를 연다. 낸 답이 있으면(거절 뒤 다시 · 답 고치기) 그것에서 시작한다. 트랙은 내 기록 → 기억해 둔 트랙(정원이 찼으면 빼고) */
   const openSheet = (next: SheetMode) => {
     apply.reset();
+    teamActions.apply.reset();
     setTried(false);
     setMode(next);
     const start =
@@ -171,7 +232,9 @@ export function useJoinFlow(activity: ActivityRecord | undefined) {
     setPicks(
       Object.fromEntries(
         trackGroups.flatMap((group) => {
-          const picked = group.tracks.find((track) => start.includes(track.id));
+          const picked = group.tracks.find(
+            (track) => start.includes(track.id) && !fullIds.includes(track.id),
+          );
           return picked ? [[group.id, picked.id]] : [];
         }),
       ),
@@ -200,10 +263,11 @@ export function useJoinFlow(activity: ActivityRecord | undefined) {
   };
 
   // 칸마다 문제: 보내 보기 전에는 보이지 않고, 서버가 칸 하나를 짚으면(필수 답 · 형식) 그 칸에 붙인다
+  const sendError = send.error;
   const serverField =
-    apply.error instanceof ApiError &&
-    (apply.error.code === 'ANSWER_REQUIRED' || apply.error.status === 400)
-      ? questionIdOf(apply.error.detail)
+    sendError instanceof ApiError &&
+    (sendError.code === 'ANSWER_REQUIRED' || sendError.status === 400)
+      ? questionIdOf(sendError.detail)
       : undefined;
   const fieldError = (questionId: string) => {
     const question = questions.find((item) => item.id === questionId);
@@ -215,8 +279,8 @@ export function useJoinFlow(activity: ActivityRecord | undefined) {
     if (local && !(question.kind === 'LINK' && local.startsWith('https')))
       return local;
     if (serverField === questionId)
-      return apply.error instanceof ApiError &&
-        apply.error.code === 'ANSWER_REQUIRED'
+      return sendError instanceof ApiError &&
+        sendError.code === 'ANSWER_REQUIRED'
         ? '꼭 답해 주세요'
         : '답의 형식이 맞지 않아요';
     return undefined;
@@ -244,7 +308,11 @@ export function useJoinFlow(activity: ActivityRecord | undefined) {
     picks,
     pick: (groupId: string, trackId: string) =>
       setPicks((current) => ({ ...current, [groupId]: trackId })),
-    fullTracks,
+    fullTracks: fullIds,
+    /** 팀으로 지원하는 시트인지와 그 팀, 팀 화면 주소 */
+    asTeam,
+    team,
+    teamPage,
     /** 고르지 않은 구분의 안내(보내 보기 전에는 없다) */
     trackError: tried && missingTrack ? '트랙을 골라 주세요' : undefined,
     /** 내 기록의 트랙 이름(구분 순서, "내 지원서"에 보인다) */
@@ -253,19 +321,20 @@ export function useJoinFlow(activity: ActivityRecord | undefined) {
       return track ? [{ group: group.name, track: track.name }] : [];
     }),
     // 지원할 때 고른 트랙은 모집 마감 전까지 지원자가 바꾼다(계약 02). 그 뒤는 호스트만
+    // 팀으로 낸 신청은 개인이 바꾸지 못한다(409 TEAM_APPLICATION)
     canChangeTracks:
       (approval === 'PENDING' || approval === 'APPROVED') &&
       open &&
-      trackGroups.length > 0,
+      trackGroups.length > 0 &&
+      !mine.data?.teamId,
     changeTracks: () => {
       setViewing(false);
       openSheet('tracks');
     },
     mode,
-    applying: apply.isPending,
+    applying: send.isPending,
     // 칸에 붙인 오류는 아래 줄에 되풀이하지 않는다
-    applyError:
-      apply.error && !serverField ? applyMessage(apply.error) : undefined,
+    applyError: sendError && !serverField ? applyMessage(sendError) : undefined,
     /** 내 지원서(낸 답) 시트. 질문이 없는 활동이면 답도 없어 열 곳이 없다 */
     answers,
     hasApplication:
@@ -281,7 +350,7 @@ export function useJoinFlow(activity: ActivityRecord | undefined) {
     confirm: () => {
       setTried(true);
       if (missingTrack || (mode !== 'tracks' && fieldInvalid)) return;
-      apply.mutate(
+      send.mutate(
         {
           // 트랙만 바꿀 때는 답을 빼서 그대로 둔다
           answers:
@@ -293,6 +362,8 @@ export function useJoinFlow(activity: ActivityRecord | undefined) {
         {
           onSuccess: () => {
             setConfirming(false);
+            if (asTeam && mode === 'new')
+              toast(`${team?.name ?? ''} 팀으로 지원했어요`);
             if (mode === 'answers') toast('지원서를 고쳤어요');
             if (mode === 'tracks') toast('트랙을 바꿨어요');
           },
@@ -319,17 +390,32 @@ export function useJoinFlow(activity: ActivityRecord | undefined) {
       );
     },
     canceling,
+    /** 팀으로 낸 신청이면 팀장은 팀 지원 취소(팀원 모두), 팀원은 나만 취소(팀은 그대로) */
+    cancelKind: !mine.data?.teamId
+      ? ('self' as const)
+      : leader
+        ? ('team' as const)
+        : ('member' as const),
     openCancel: () => {
       cancel.reset();
+      teamActions.withdraw.reset();
       setCanceling(true);
     },
     setCanceling,
-    removing: cancel.isPending,
-    cancelError: cancel.error
-      ? errorMessage(cancel.error, '취소하지 못했어요. 다시 시도해 주세요')
-      : undefined,
+    removing: cancel.isPending || teamActions.withdraw.isPending,
+    cancelError:
+      (cancel.error ?? teamActions.withdraw.error)
+        ? teamErrorMessage(
+            cancel.error ?? teamActions.withdraw.error,
+            '취소하지 못했어요. 다시 시도해 주세요',
+          )
+        : undefined,
     confirmCancel: () =>
-      cancel.mutate(undefined, { onSuccess: () => setCanceling(false) }),
+      mine.data?.teamId && leader
+        ? teamActions.withdraw.mutate(undefined, {
+            onSuccess: () => setCanceling(false),
+          })
+        : cancel.mutate(undefined, { onSuccess: () => setCanceling(false) }),
   };
 }
 

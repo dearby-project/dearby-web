@@ -24,6 +24,7 @@ import { MyRecordCard } from '@/features/record-stages';
 import { TimetableSummary } from '@/features/timetable';
 import { Curriculum } from '@/features/assignments';
 import { PeopleEntry } from '@/features/contact-share';
+import { TeamEntry } from '@/features/my-team';
 import { RelatedCard } from '@/features/related-activity';
 import { JoinBar, useJoinFlow } from '@/features/join-activity';
 import {
@@ -150,6 +151,7 @@ export function ActivityPage({ id }: { id: string }) {
                 <TimelineCards activity={activity} fallback={fallback} />
                 <TimetableSummary activity={activity} />
                 <PeopleEntry activityId={activity.id} />
+                <TeamEntry activityId={activity.id} />
                 <RelatedCard activity={activity} />
                 <Curriculum activity={activity} route={assignmentRoute} />
                 <MyRecordCard activity={activity} />

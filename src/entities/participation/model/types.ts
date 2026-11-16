@@ -19,6 +19,8 @@ export type MyActivity = {
   status:
     'PARTICIPATING' | 'WAITING' | 'SELECTING' | 'BOOKMARKED' | 'ENDED' | null;
   approvalStatus: ApprovalStatus | null;
+  /** 팀으로 지원한 신청이면 그 팀(서버 #275). 개인 신청 · 옛 서버는 null · 없음 */
+  teamId?: string | null;
   /** 끝난 까닭: 탈락(FAILED) · 기간이 끝남(PERIOD_OVER). 끝나지 않았으면 null */
   endReason?: 'FAILED' | 'PERIOD_OVER' | null;
   /** 지나지 않은 가장 이른 일정(끝났거나 없으면 null) */

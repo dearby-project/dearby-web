@@ -15,6 +15,10 @@ export type NotificationType =
   | 'OCCURRENCE_CANCELLED'
   | 'OCCURRENCE_SKIPPED'
   | 'CLUB_REQUEST_RESULT'
+  | 'TEAM_INVITED'
+  | 'TEAM_JOIN_REQUESTED'
+  | 'TEAM_ASSIGNED'
+  | 'TEAM_BELOW_MIN'
   // 모르는 종류(웹이 오래됐을 때)
   | (string & {});
 
