@@ -11,3 +11,5 @@ out/
 next-env.d.ts
 # 받아 온 파일(이미지·라이선스 원문)은 받은 그대로 둔다
 public/
+# 공용 코어의 묶음(dearby-core의 scripts/vendor.sh가 만든다)은 받은 그대로 둔다
+vendor/

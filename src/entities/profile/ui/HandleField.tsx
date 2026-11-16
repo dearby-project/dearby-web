@@ -8,11 +8,10 @@ import {
   Text,
 } from '@dearby/design-system';
 import type { HandleCheck } from '../api/my-profile';
-import { HANDLE_HINT } from '../lib/handle';
+import { handleHintText } from '../lib/handle';
 
-// 아래 안내를 빨강으로 바꾸는 결과와 그 문장(형식이 틀리면 형식 안내를 빨강으로)
+// 아래 안내를 빨강으로 바꾸는 결과와 그 문장(형식이 틀리면 형식 안내를 빨강으로: 그 문장은 그릴 때 코어에서 받는다)
 const PROBLEM: Partial<Record<HandleCheck, string>> = {
-  HANDLE_INVALID: HANDLE_HINT,
   HANDLE_RESERVED: '쓸 수 없는 핸들이에요',
   HANDLE_TAKEN: '이미 쓰고 있는 핸들이에요',
   failed: '확인하지 못했어요. 잠시 뒤 다시 입력해 주세요',
@@ -33,7 +32,8 @@ export function HandleField({
   onChange: (handle: string) => void;
   check: HandleCheck;
 }) {
-  const problem = PROBLEM[check];
+  const hint = handleHintText();
+  const problem = check === 'HANDLE_INVALID' ? hint : PROBLEM[check];
   return (
     <div className="flex flex-col gap-1.5">
       <InputGroup>
@@ -62,7 +62,7 @@ export function HandleField({
         className="px-1"
         aria-live="polite"
       >
-        {problem ?? HANDLE_HINT}
+        {problem ?? hint}
         {check === 'available' && (
           <span className="sr-only"> 쓸 수 있는 핸들이에요</span>
         )}

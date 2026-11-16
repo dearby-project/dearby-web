@@ -487,7 +487,7 @@ function SearchResults({
             {found.map((activity) => (
               <FeedRow
                 key={activity.id}
-                row={discoverRow(activity, nowMin, today)}
+                row={discoverRow(activity, nowMin)}
                 bundles={bundlesOf(activity)}
                 onSelect={onSelect}
               />

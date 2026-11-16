@@ -3,12 +3,14 @@
 import type { ReactNode } from 'react';
 import {
   ActivityRow,
+  DDay,
   ItemMedia,
   MetaLine,
   Svg,
   Thumbnail,
   type Activity,
 } from '@dearby/design-system';
+import type { FeedActivity } from '../lib/rows';
 import { KindText } from '@/entities/program';
 import type { TrackIcon } from '../model/activity';
 import { trackIconOf } from './track-icons';
@@ -32,7 +34,7 @@ export function FeedRow({
   onSelect,
   action,
 }: {
-  row: Activity;
+  row: FeedActivity;
   bundles?: RowBundle[];
   selected?: boolean;
   onSelect?: (row: Activity) => void;
@@ -49,9 +51,22 @@ export function FeedRow({
         <ActivityRow.Host />
         <ActivityRow.Title />
         <div className="mt-1 flex flex-col gap-[3px]">
-          {row.metas.map((meta) => (
-            <MetaLine key={meta.label} {...meta} />
-          ))}
+          {row.metas.map((meta) =>
+            meta.spoken ? (
+              // 일정 줄: 코어가 정한 글자를 차례로 놓는다(이름 굵게 · 값 · 남은 시간 강조). 화면 읽기는 보이는 글자 대신 코어의 읽는 글을 읽는다
+              <MetaLine key={meta.label} label={meta.label} icon={meta.icon}>
+                <MetaLine.Icon />
+                <span aria-hidden className="min-w-0 truncate">
+                  <MetaLine.Label /> {meta.value}
+                  {meta.value && meta.dday && ' '}
+                  {meta.dday && <DDay>{meta.dday}</DDay>}
+                </span>
+                <span className="sr-only">{meta.spoken}</span>
+              </MetaLine>
+            ) : (
+              <MetaLine key={meta.label} {...meta} />
+            ),
+          )}
           {bundles.map((bundle) => (
             <MetaLine
               key={bundle.label}

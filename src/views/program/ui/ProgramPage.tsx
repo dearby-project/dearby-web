@@ -8,7 +8,6 @@ import {
   Button,
   Card,
   CardTitle,
-  DateHeader,
   Empty,
   EmptyHeader,
   EmptyMedia,
@@ -20,8 +19,7 @@ import {
 } from '@dearby/design-system';
 import {
   bundlesOf,
-  dayKeyAt,
-  dayOf,
+  DayHeader,
   FeedRow,
   feedRow,
   flattenActivities,
@@ -98,13 +96,14 @@ function Bundle({
   title,
   status,
   activities,
-  today,
+  nowMin,
   onSelect,
 }: {
   title: string;
   status: FeedStatus;
   activities: ActivitySummary[];
-  today: string;
+  /** 지금의 서울 벽시계 분(날짜 소제목 · 일정 줄의 글자를 코어가 이 시각으로 정한다) */
+  nowMin: number;
   onSelect: (row: Activity) => void;
 }) {
   return (
@@ -113,14 +112,12 @@ function Bundle({
       {groupByDay(activities, status).map((group, index) => (
         // 쪽 사이 이동으로 같은 날짜가 떨어져 두 번 나올 수 있어 순서를 key에 더한다
         <Fragment key={`${group.day}-${index}`}>
-          {group.day && (
-            <DateHeader date={dayOf(group.day)} today={dayOf(today)} />
-          )}
+          {group.day && <DayHeader day={group.day} nowMin={nowMin} />}
           <RowList>
             {group.items.map((activity) => (
               <FeedRow
                 key={activity.id}
-                row={feedRow(activity, status, today)}
+                row={feedRow(activity, status, nowMin)}
                 bundles={bundlesOf(activity)}
                 onSelect={onSelect}
               />
@@ -140,7 +137,7 @@ function Activities({ program }: { program: Program }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const list = useProgramActivities(program.id);
-  const today = dayKeyAt(nowMinute(useNow(60_000)));
+  const nowMin = nowMinute(useNow(60_000));
   const open = (row: Activity) => {
     const href = `/activities/${row.id}`;
     prefetchActivity(queryClient, row.id);
@@ -178,7 +175,7 @@ function Activities({ program }: { program: Program }) {
               title={title}
               status={status}
               activities={items}
-              today={today}
+              nowMin={nowMin}
               onSelect={open}
             />
           )
@@ -222,7 +219,7 @@ export function ProgramPage({
   };
   const round = useNewRound(program.id);
   const [rounding, setRounding] = useState(false);
-  const today = dayKeyAt(nowMinute(useNow(60_000)));
+  const nowMin = nowMinute(useNow(60_000));
   const roundHref = `/open/programs/${program.id}/activity`;
   // 활동이 없으면 고를 회차가 없어 빈 폼으로, 있으면 새 회차 열기 시트(시안 ㉙-p3)
   const openRound = () => (empty ? go(roundHref) : setRounding(true));
@@ -332,7 +329,7 @@ export function ProgramPage({
           open={rounding}
           onOpenChange={setRounding}
           round={round}
-          today={today}
+          nowMin={nowMin}
           onOpenRound={(sourceId, include) => {
             const copy = (['schedules', 'capacity'] as const).filter(
               (key) => include[key],
