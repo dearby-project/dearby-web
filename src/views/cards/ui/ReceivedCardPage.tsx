@@ -25,6 +25,7 @@ import {
   type ReceivedCard,
 } from '@/entities/card';
 import { ProfileSummary, ProfileSummarySkeleton } from '@/entities/profile';
+import { UserSafetyMenu } from '@/features/block-user';
 import { GiveCard } from '@/features/exchange-card';
 import { ApiError, errorMessage } from '@/shared/api';
 import { cameFromApp, startNavigation } from '@/shared/lib';
@@ -55,6 +56,15 @@ export function ReceivedCardPage({ id }: { id: string }) {
       title="받은 명함"
       // 연락처에서 왔으면 보던 자리로 돌아가고, 주소나 알림으로 바로 열었으면 연락처로 간다
       back={{ onClick: () => (cameFromApp() ? router.back() : go(CARDS_HREF)) }}
+      // 신고하기 · 차단하기. 내가 차단한 사람에게서 받은 명함은 그대로 보인다(block.md "차단하면")
+      actions={
+        card && (
+          <UserSafetyMenu
+            handle={card.profile.handle}
+            name={card.profile.name}
+          />
+        )
+      }
     >
       <LoadingRegion loading={!card && !error}>
         {card ? (

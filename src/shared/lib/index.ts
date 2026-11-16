@@ -47,3 +47,4 @@ export {
 } from './firebase';
 export { withScheme } from './url';
 export { qrModules, qrPath } from './qr';
+export { rescueFocusSoon } from './lost-focus';

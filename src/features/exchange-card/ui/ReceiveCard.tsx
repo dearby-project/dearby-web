@@ -12,6 +12,7 @@ import {
   useReceiveCardAsGuest,
   type GuestReceivedCard,
 } from '@/entities/card';
+import { isUserBlocked, USER_BLOCKED_MESSAGE } from '@/entities/block';
 import { isProfileMissing } from '@/entities/profile';
 import { ApiError } from '@/shared/api';
 import { LoadingRegion } from '@/shared/ui';
@@ -23,6 +24,8 @@ function failure(error: unknown) {
     return '명함을 받지 못했어요. 연결을 확인하고 다시 시도해 주세요';
   if (error.code === 'CARD_EXCHANGE_CODE_INVALID')
     return '쓸 수 없는 QR이에요. 1분이 지났거나 이미 쓴 코드예요. 상대의 QR을 다시 찍어 주세요';
+  // 내가 차단한 사람의 QR(409 USER_BLOCKED). 나를 차단한 사람의 코드는 서버가 못 쓰는 코드(400)로 준다
+  if (isUserBlocked(error)) return USER_BLOCKED_MESSAGE;
   if (error.code === 'CARD_EXCHANGE_SELF')
     return '내 QR이에요. 상대의 QR을 찍어 주세요';
   if (error.status === 429)

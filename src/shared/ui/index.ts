@@ -1,6 +1,7 @@
 export { AdaptiveSheetContent } from './adaptive-sheet';
 export { ChangeActions } from './change-actions';
 export {
+  BLOCK_ICON,
   CALENDAR_CLOCK_ICON,
   CARDS_ICON,
   INBOX_ICON,

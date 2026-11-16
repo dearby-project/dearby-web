@@ -9,15 +9,23 @@ import {
   ItemGroup,
   ListGroup,
   ListRow,
+  Svg,
   Text,
 } from '@dearby/design-system';
+import { BLOCKS_PATH } from '@/entities/block';
 import { isProfileMissing, useMyProfile } from '@/entities/profile';
 import { signOut } from '@/entities/session';
 import { openCreateProfile } from '@/features/create-profile';
 import { openInquiry } from '@/features/inquiry';
 import { THEME_MODE_LABEL, useThemeMode } from '@/features/theme-mode';
 import { startNavigation } from '@/shared/lib';
-import { ConfirmDialog, LoadError, LoadingRegion, MoonIcon } from '@/shared/ui';
+import {
+  BLOCK_ICON,
+  ConfirmDialog,
+  LoadError,
+  LoadingRegion,
+  MoonIcon,
+} from '@/shared/ui';
 import { AppShell } from '@/widgets/app-shell';
 import { ProfileCardSkeleton } from './skeletons';
 
@@ -32,7 +40,7 @@ const POLICIES = [
 ];
 
 /**
- * 설정(시안 ㉗-h, 로그인해야 열린다): 사진·이름 카드(프로필 수정) → 계정 설정 · 소속 → 환경설정(알림·캘린더 구독·화면 모드) → 리소스(지원팀 문의하기: 문의 시트)
+ * 설정(시안 ㉗-h, 로그인해야 열린다): 사진·이름 카드(프로필 수정) → 계정 설정 · 소속 · 차단한 사람 → 환경설정(알림·캘린더 구독·화면 모드) → 리소스(지원팀 문의하기: 문의 시트)
  * → 로그아웃(확인 대화상자) → 바닥 줄 버전과 약관 링크. 권한·스토어 리뷰는 앱 기능이라 웹에 두지 않는다(#39).
  * version은 package.json의 버전과 배포 커밋(있을 때, 서버에서 넘긴다)이다
  */
@@ -54,6 +62,23 @@ export function SettingsPage({ version }: { version: string }) {
             <Link
               href="/settings/affiliations"
               onNavigate={() => startNavigation('/settings/affiliations')}
+            />
+          </ListRow>
+          {/* 차단한 사람(서버 #273): 목록과 풀기 */}
+          <ListRow
+            asChild
+            media={
+              <Svg
+                src={BLOCK_ICON}
+                className="size-[22px] text-accent-foreground"
+              />
+            }
+            title="차단한 사람"
+            trailing={chevron}
+          >
+            <Link
+              href={BLOCKS_PATH}
+              onNavigate={() => startNavigation(BLOCKS_PATH)}
             />
           </ListRow>
         </ListGroup>

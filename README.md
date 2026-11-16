@@ -70,7 +70,7 @@ src/
               recruitment-alert: 열리면 알림 버튼과 행동 타일, activity-timeline: 활동 상세의 선발 과정 카드 · 일정 카드 · 트랙 고르기,
               open-program: 프로그램 만들기 · 수정 폼과 개설자 보기, open-activity: 활동(회차) 만들기 폼 · 일정 시트와 새 회차 열기 시트 · 회차 개설자 ⋯,
               join-activity: 앱 참여 막대와 확인 시트 · 지원서, manage-participants: 개설자 참여자 목록과 결정 시트,
-              edit-questions: 호스트의 지원서 질문 편집)
+              edit-questions: 호스트의 지원서 질문 편집, block-user: 다른 사람의 ⋯ 신고하기 · 차단하기)
   entities/   업무 개체(session: 로그인 상태와 refresh·로그인·로그아웃·토큰 붙인 API 호출,
               profile: 프로필 API·핸들 규칙·링크 주소·프로필 머리, project: 프로젝트 API·행·상세,
               program: 서버 프로그램 모양·썸네일·조직 줄·종류 라벨·프로그램 조회·조직 화면의 프로그램 행·활동 상세의 프로그램 줄 링크,
@@ -81,7 +81,8 @@ src/
               assignment: 챕터 · 과제 · 제출 API와 상태 글 · 마감 덩어리,
               timetable: 시간표 · 내 일정 · 담기 · 내 시간표 · 오늘 API와 시각 글자,
               notification: 내 알림 · 안 읽은 수 · 읽음 · 알림 설정 API와 행의 종류 배지 · 열 곳,
-              card: 명함 · 교환 코드 · 받은 명함 API와 담을 항목 목록 · 명함 화면 주소 · 내 프로필의 "내 명함" 줄)
+              card: 명함 · 교환 코드 · 받은 명함 API와 담을 항목 목록 · 명함 화면 주소 · 내 프로필의 "내 명함" 줄,
+              block: 회원 차단 · 프로필 신고 API와 USER_BLOCKED 문장)
   shared/     공용(api: fetch 감싼 함수·API 주소·오류 문장, lib: 미디어 쿼리·PKCE 값·지금 시각,
               ui: 제공자 로고·반응형 시트·확인 대화상자·불러오기 오류,
               core: 공용 코어(dearby-core)를 부르는 진입점)
@@ -99,7 +100,7 @@ src/
 - 활동의 시간표(`/activities/{id}/timetable`) · 활동 상세의 시간표 요약 · 홈의 "오늘"과 "오늘 시간표" · 내 시간표(`/timetable`)는 [시간표 흐름](docs/flows/timetable.md)에 적습니다.
 - 활동 상세의 선발 과정 카드 · 일정 카드 · 트랙 고르기(서버의 타임라인 `GET /v1/activities/{id}/timeline`)는 [활동 상세 흐름](docs/flows/activity.md)에 적습니다. 타임라인이 없는 서버에서는 전의 일정 카드로 되돌아갑니다.
 - 프로그램 화면(`/programs/{id}`)과 조직 화면(`/organizations/{id}`, #109)의 배치 · 데이터 · 상태 · 공유는 [프로그램 · 조직 흐름](docs/flows/program.md)에 적습니다. 머리(프로그램 · 조직 한 건)는 서버 컴포넌트가 받아 없는 id를 404로, 제목을 `{이름} · Dearby`로 만들고, 목록(활동 · 조직의 프로그램 · 하위 조직)은 클라이언트가 공개 API로 받습니다. 홈의 행 만들기(`feedRow` 등)는 두 화면이 함께 써서 `entities/activity/lib/rows.ts`에 있습니다.
-- 메뉴 주소: 홈 `/`, 발견 `/discover`, QR `/qr`, 연락처 `/contacts`, 내 프로필 `/profile`(웹 시안 "주소 규칙", 탭 다섯 개는 2026-11-17 계약 "QR 교환"). 탭의 이름 · 아이콘은 디자인 시스템 `TabBar`의 기본 조립(`NAV`)이고 QR도 다른 탭과 같은 모양입니다. 탭 막대는 링크가 아니라 `router.push`로 가서 Next가 스스로 미리 받지 않으므로, 셸이 그려질 때 메뉴 주소를 `router.prefetch`로 미리 받습니다(#50). 메뉴 주소는 모두 정적이고 사용자 데이터는 화면에서 따로 불러와, 로그인해야 하는 주소도 미리 받아 둡니다. 경로 전환용 `loading.tsx`는 두지 않습니다: 미리 받은 경로에서는 보일 틈이 없고, React가 대체 화면을 한 번 보이면 300ms까지 붙잡아 두어 미리 받지 않은 동적 경로(프로젝트 상세)는 오히려 늦어졌습니다(#50 측정). 불러오는 동안은 화면마다 자기 스켈레톤을 그립니다. 미리 받기 전에 눌러 0.1초 넘게 도착하지 않으면, 셸이 이전 화면을 숨기고 도착 화면의 제목 · 탭 · 스켈레톤을 그립니다(#50). 가는 중인 주소는 `shared/lib`의 `startNavigation`으로 남기고(탭은 `router.push` 직전, 링크는 `onNavigate`), 주소별 도착 화면은 `app/pending-screens.tsx`에 적습니다. 화면을 더하면 그 링크의 `onNavigate`와 이 표를 함께 고칩니다. 메뉴 밖 주소는 프로그램 `/programs/{id}`, 조직 `/organizations/{id}`(위), 프로필 수정 `/profile/edit`, 다른 사람 프로필 `/users/{핸들}`(아래 "프로필"), 설정 `/settings` · 알림 `/notifications`(아래 "설정"), 직접 개설 `/open` 아래(로그인 · 프로필 필요, [직접 개설 흐름](docs/flows/hosting.md))입니다.
+- 메뉴 주소: 홈 `/`, 발견 `/discover`, QR `/qr`, 연락처 `/contacts`, 내 프로필 `/profile`(웹 시안 "주소 규칙", 탭 다섯 개는 2026-11-17 계약 "QR 교환"). 탭의 이름 · 아이콘은 디자인 시스템 `TabBar`의 기본 조립(`NAV`)이고 QR도 다른 탭과 같은 모양입니다. 탭 막대는 링크가 아니라 `router.push`로 가서 Next가 스스로 미리 받지 않으므로, 셸이 그려질 때 메뉴 주소를 `router.prefetch`로 미리 받습니다(#50). 메뉴 주소는 모두 정적이고 사용자 데이터는 화면에서 따로 불러와, 로그인해야 하는 주소도 미리 받아 둡니다. 경로 전환용 `loading.tsx`는 두지 않습니다: 미리 받은 경로에서는 보일 틈이 없고, React가 대체 화면을 한 번 보이면 300ms까지 붙잡아 두어 미리 받지 않은 동적 경로(프로젝트 상세)는 오히려 늦어졌습니다(#50 측정). 불러오는 동안은 화면마다 자기 스켈레톤을 그립니다. 미리 받기 전에 눌러 0.1초 넘게 도착하지 않으면, 셸이 이전 화면을 숨기고 도착 화면의 제목 · 탭 · 스켈레톤을 그립니다(#50). 가는 중인 주소는 `shared/lib`의 `startNavigation`으로 남기고(탭은 `router.push` 직전, 링크는 `onNavigate`), 주소별 도착 화면은 `app/pending-screens.tsx`에 적습니다. 화면을 더하면 그 링크의 `onNavigate`와 이 표를 함께 고칩니다. 메뉴 밖 주소는 프로그램 `/programs/{id}`, 조직 `/organizations/{id}`(위), 프로필 수정 `/profile/edit`, 다른 사람 프로필 `/users/{핸들}`(아래 "프로필"), 설정 `/settings`(차단한 사람 `/settings/blocks` 포함) · 알림 `/notifications`(아래 "설정"), 직접 개설 `/open` 아래(로그인 · 프로필 필요, [직접 개설 흐름](docs/flows/hosting.md))입니다.
 
 ### 그리기와 기능 나누기(#168)
 
@@ -317,10 +318,11 @@ src/
 
 | 주소 | 화면 | API |
 | --- | --- | --- |
-| `/settings` | 설정(㉗-h): 사진 · 이름 카드(누르면 프로필 수정, 프로필이 없으면 프로필 만들기) → 계정 설정 → 환경설정(알림 · 캘린더 구독 · 화면 모드, 지금 값) → 리소스(지원팀 문의하기: 문의 시트, 아래 "지원팀 문의") → 로그아웃 → 바닥 줄 버전과 이용약관(`/terms`) · 개인정보 처리방침(`/privacy`) · 오픈소스 라이선스(`/licenses`) 링크(페이지는 #40) | `GET /v1/profiles/me` (문의 시트: `POST /v1/inquiries`) |
+| `/settings` | 설정(㉗-h): 사진 · 이름 카드(누르면 프로필 수정, 프로필이 없으면 프로필 만들기) → 계정 설정 · 소속 · 차단한 사람 → 환경설정(알림 · 캘린더 구독 · 화면 모드, 지금 값) → 리소스(지원팀 문의하기: 문의 시트, 아래 "지원팀 문의") → 로그아웃 → 바닥 줄 버전과 이용약관(`/terms`) · 개인정보 처리방침(`/privacy`) · 오픈소스 라이선스(`/licenses`) 링크(페이지는 #40) | `GET /v1/profiles/me` (문의 시트: `POST /v1/inquiries`) |
 | `/settings/account` | 계정(㉗-c): 핸들(누르면 바꾸기 시트 ㉗-c2) → 연결된 로그인 → 계정 삭제 → 가입일(프로필을 만든 날) | `GET /v1/identities/me`, `POST /v1/identities/{apple\|google}`, `DELETE /v1/identities/{provider}`, `PATCH /v1/profiles/me`, `DELETE /v1/users/me` |
 | `/settings/theme` | 화면 모드(㉗-f): 시스템 · 라이트 · 다크 세 칸(미리 보기 · 이름 · 라디오, 디자인 시스템 `RadioGroup`). 고르면 바로 바뀌고 기억한다(위 "상태와 데이터") | 없음 |
 | `/settings/calendar` | 캘린더 구독: 구독 주소 칸(읽기만) · "주소 복사" · "캘린더 앱에서 열기"(`webcalUrl`), "주소를 아는 사람은 내 일정을 볼 수 있어요", Google 캘린더 "URL로 추가" 세 걸음(그 화면 링크), 들어가는 일정(확정 활동의 일정 · 선발 중의 지금 단계와 발표 예정일 · 찜의 지원 마감일), 아래 "새 주소 만들기"(빨강 채움 확인 "지금 주소는 바로 못 쓰게 돼요…"). 활동 상세 일정 카드의 "합격하면 일정이 내 캘린더에 자동으로 들어가요"도 이 화면으로 가는 링크다 | `GET · POST /v1/calendar-feeds/me` |
+| `/settings/blocks` | 차단한 사람: 최근에 차단한 순, 줄마다 "풀기". 차단은 다른 사람의 ⋯에서 한다([명함 흐름](docs/flows/cards.md) "신고와 차단") | `GET /v1/blocks/me`, `DELETE /v1/blocks/{handle}` |
 | `/settings/notifications` | 알림(㉗-d): 종류마다 앱 푸시 스위치(모집 › 새 모집 알림 `newRecruitment`, 내 활동 › 선발 결과 묻기 `stageQuestion`, 바로 바뀌고 실패하면 되돌림)와 이 브라우저의 알림 권한 상태(허용됨 · 차단됨 · 아직 묻지 않음 · 지원하지 않음). 행사 진행 중 표시(`eventInProgress`)는 Android 앱 것이라 두지 않는다 | `GET · PATCH /v1/notification-settings/me` |
 
 - 웹에 두지 않는 것(사용자 결정): 권한(캘린더 · 사용 통계 · 광고 데이터) · 스토어 리뷰는 앱 기능. 패스키는 서버에 없습니다.
@@ -339,7 +341,7 @@ src/
 
 | 색 | 언제 | 지금 쓰는 곳 |
 | --- | --- | --- |
-| `destructive-fill`(빨강 채움) | 지우기 · 끊기 · 해제, 입력을 버리는 확인 | 프로젝트 지우기, 계정 삭제(탈퇴), 연락처 · SNS · 링크 지우기, 연결 끊기, 로그인 수단 해제, 저장하지 않고 닫기 · 저장하지 않고 연결, 문의 시트의 보내지 않고 닫기 |
+| `destructive-fill`(빨강 채움) | 지우기 · 끊기 · 해제, 입력을 버리는 확인 | 차단하기, 프로젝트 지우기, 계정 삭제(탈퇴), 연락처 · SNS · 링크 지우기, 연결 끊기, 로그인 수단 해제, 저장하지 않고 닫기 · 저장하지 않고 연결, 문의 시트의 보내지 않고 닫기 |
 | `default` | 되돌릴 수 있는 동작 | 로그아웃 |
 
 ### 연결된 로그인

@@ -20,6 +20,7 @@ import { ScheduleHostSkeleton } from '@/features/manage-schedule';
 import { PeopleSkeleton } from '@/features/contact-share';
 import {
   AccountSettingsSkeleton,
+  BlockedUsersSkeleton,
   CalendarSettingsSkeleton,
   ProfileCardSkeleton,
 } from '@/views/settings';
@@ -70,6 +71,11 @@ const SCREENS: Record<string, PendingScreen> = {
     title: '소속',
     active: 'profile',
     skeleton: <AffiliationsSkeleton />,
+  },
+  '/settings/blocks': {
+    title: '차단한 사람',
+    active: 'profile',
+    skeleton: <BlockedUsersSkeleton />,
   },
   '/settings/calendar': {
     title: '캘린더 구독',

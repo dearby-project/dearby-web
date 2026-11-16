@@ -24,6 +24,7 @@ import {
   type ContactListItem,
 } from '@/entities/contact-share';
 import { headJobLine } from '@/entities/profile';
+import { UserSafetyMenu } from '@/features/block-user';
 import { ApiError, errorMessage } from '@/shared/api';
 import { startNavigation } from '@/shared/lib';
 import { ConfirmDialog, LoadError } from '@/shared/ui';
@@ -62,7 +63,8 @@ function shareMessage(error: unknown) {
  * 참가자 목록(/activities/{id}/people, 계약 02 "참가자 목록에서 공유", contact-share.md): 위에 "목록에 나 보이기" 스위치
  * (켤 때 "상대가 받아 간 명함은 거둘 수 있지만 사본이 남을 수 있어요"를 묻는다), 켜면 서로 켠 확정된 참가자 줄.
  * 줄: 사진 · 이름 · @핸들(본인 기록 참가면 "본인이 기록함"), 오른쪽 "명함 주기"(서버가 먼저 골라 둔 명함, POST …/card-gifts),
- * 이미 받은 사람은 "받은 명함 ›"(연락처의 받은 명함), 건넨 사람은 "건넸어요". 명함의 항목은 목록에 나오지 않는다
+ * 이미 받은 사람은 "받은 명함 ›"(연락처의 받은 명함), 건넨 사람은 "건넸어요". 명함의 항목은 목록에 나오지 않는다.
+ * 줄 끝 ⋯는 신고하기 · 차단하기(features/block-user). 차단하면 목록을 다시 받아 그 사람이 빠진다
  */
 export function PeopleScreen({ activityId }: { activityId: string }) {
   const mine = useMyContactShare(activityId);
@@ -204,25 +206,33 @@ export function PeopleScreen({ activityId }: { activityId: string }) {
                   .filter(Boolean)
                   .join(' · ')}
                 trailing={
-                  receivedHref ? (
-                    <Button asChild variant="plain" size="sm">
-                      <Link
-                        href={receivedHref}
-                        onNavigate={() => startNavigation(receivedHref)}
+                  <div className="flex items-center gap-1">
+                    {receivedHref ? (
+                      <Button asChild variant="plain" size="sm">
+                        <Link
+                          href={receivedHref}
+                          onNavigate={() => startNavigation(receivedHref)}
+                        >
+                          받은 명함
+                        </Link>
+                      </Button>
+                    ) : person.givenCardId ? null : (
+                      <Button
+                        variant="mint"
+                        size="sm"
+                        disabled={gift.isPending}
+                        onClick={() => giveTo(person)}
                       >
-                        받은 명함
-                      </Link>
-                    </Button>
-                  ) : person.givenCardId ? null : (
-                    <Button
-                      variant="mint"
-                      size="sm"
-                      disabled={gift.isPending}
-                      onClick={() => giveTo(person)}
-                    >
-                      명함 주기
-                    </Button>
-                  )
+                        명함 주기
+                      </Button>
+                    )}
+                    {/* 신고하기 · 차단하기. 차단하면 서로의 목록에서 빠진다(서버가 목록에서 뺀다) */}
+                    <UserSafetyMenu
+                      handle={person.handle}
+                      name={name}
+                      label={`${name} 더 보기`}
+                    />
+                  </div>
                 }
               />
             );
