@@ -56,7 +56,12 @@ export type ExchangeCodeStatus = {
 };
 
 /** 활동 기록 한 줄: selfRecorded면 본인이 남긴 기록("본인이 기록함") */
-export type CardActivity = { activity: ActivitySummary; selfRecorded: boolean };
+/** 명함으로 받은 활동 기록 한 줄. completion은 수료(서버 #266, 수료가 아니거나 옛 서버면 null · 없음) */
+export type CardActivity = {
+  activity: ActivitySummary;
+  selfRecorded: boolean;
+  completion?: { completedAt: string; recordedBy: 'HOST' | 'SELF' } | null;
+};
 
 /** 받은 사람에게 보이는 프로필: 공개 프로필에 건넨 명함의 항목을 합친 것. 받지 못한 항목은 비어 있는 것과 구분되지 않는다 */
 export type ReceivedProfile = PublicProfile & {

@@ -2,6 +2,7 @@ export {
   useContactList,
   useContactShare,
   useGiftCard,
+  useMarkContactShareAsked,
   useMyContactShare,
   useSetContactShare,
   useSetMyContactShare,

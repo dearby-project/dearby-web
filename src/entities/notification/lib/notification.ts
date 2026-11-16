@@ -55,6 +55,11 @@ export function targetOf(notification: AppNotification): string | null {
     if (data.guest === 'true' || !data.handle) return '/qr';
     return `/users/${encodeURIComponent(data.handle)}`;
   }
+  // 동아리 등록 요청의 결과(서버 #269): 승인이면 그 동아리, 거절이면 설정 › 소속의 내 요청
+  if (notification.type === 'CLUB_REQUEST_RESULT')
+    return data.result === 'APPROVED' && data.organizationId
+      ? `/organizations/${encodeURIComponent(data.organizationId)}`
+      : '/settings/affiliations';
   if (!notification.activityId) return null;
   const activity = `/activities/${encodeURIComponent(notification.activityId)}`;
   // 과제 알림은 활동 상세에서 그 과제를 띄운다

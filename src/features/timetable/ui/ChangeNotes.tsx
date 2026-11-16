@@ -4,22 +4,15 @@ import Link from 'next/link';
 import { Badge, Card, Text } from '@dearby/design-system';
 import { dateText } from '@/entities/timetable';
 import { startNavigation } from '@/shared/lib';
-import type {
-  ActivityHoliday,
-  CancelledOccurrence,
-} from '../model/schedule-marks';
+import type { MineBlock } from '@/entities/timetable';
+import type { ActivityHoliday } from '../model/schedule-marks';
 
 const activityHref = (activityId: string) =>
   `/activities/${encodeURIComponent(activityId)}`;
 
-/** 칸의 표시 배지: "이 일정만" 고친 회차는 "바뀐 일정", 보강 일정은 "보강" */
-export function MarkBadges({
-  changed,
-  makeup,
-}: {
-  changed: boolean;
-  makeup: boolean;
-}) {
+/** 칸의 표시 배지(서버가 칸에 싣는다, #267): "이 일정만" 고친 회차는 "바뀐 일정", 보강 일정은 "보강" */
+export function MarkBadges({ block }: { block: MineBlock }) {
+  const { changed, makeup } = block;
   return (
     <>
       {changed && (
@@ -35,8 +28,8 @@ export function MarkBadges({
 /**
  * 취소한 회차의 카드: 활동 이름 · 일정 제목(가운데 줄)과 "취소" 배지, 아래 "이 날 일정이 취소됐어요". 누르면 활동 상세(바뀐 일정이 보인다)
  */
-export function CancelledCard({ item }: { item: CancelledOccurrence }) {
-  const href = activityHref(item.activityId);
+export function CancelledCard({ block }: { block: MineBlock }) {
+  const href = activityHref(block.activityId);
   return (
     <Card className="relative">
       <div className="flex items-start gap-3">
@@ -47,7 +40,8 @@ export function CancelledCard({ item }: { item: CancelledOccurrence }) {
               onNavigate={() => startNavigation(href)}
               className="line-through decoration-1 outline-none after:absolute after:inset-0 after:rounded-[inherit] focus-visible:after:ring-2 focus-visible:after:ring-ring"
             >
-              {item.activityName} · {item.title}
+              {block.activityName}
+              {block.title ? ` · ${block.title}` : ''}
             </Link>
           </Text>
           <Text as="p" variant="caption" tone="muted">

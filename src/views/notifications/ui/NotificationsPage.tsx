@@ -23,6 +23,7 @@ import {
   useNotificationsFlow,
   type NotificationsFlow,
 } from '../model/notifications-flow';
+import { StageAnswer } from './StageAnswer';
 
 /** 알림 목록의 자리: 행 셋 */
 export function NotificationsSkeleton() {
@@ -83,17 +84,25 @@ function Row({
       className="py-0"
     >
       <NotificationRow.Unread />
-      {targetOf(notification) ? (
-        <button
-          type="button"
-          onClick={onOpen}
-          className="-mx-2 flex min-w-0 flex-1 items-start gap-3 rounded-xl px-2 py-3 text-left outline-none transition-colors hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring active:bg-accent"
-        >
-          {body}
-        </button>
-      ) : (
-        <div className="flex min-w-0 flex-1 items-start gap-3 py-3">{body}</div>
-      )}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {targetOf(notification) ? (
+          <button
+            type="button"
+            onClick={onOpen}
+            className="-mx-2 flex min-w-0 flex-1 items-start gap-3 rounded-xl px-2 py-3 text-left outline-none transition-colors hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring active:bg-accent"
+          >
+            {body}
+          </button>
+        ) : (
+          <div className="flex min-w-0 flex-1 items-start gap-3 py-3">
+            {body}
+          </div>
+        )}
+        {/* 선발 결과 묻기는 행 안에서 바로 답한다(누르는 영역 밖 형제, 버튼 안에 버튼이 들어가지 않게) */}
+        {notification.type === 'STAGE_QUESTION' && unread && (
+          <StageAnswer notification={notification} />
+        )}
+      </div>
     </NotificationRow>
   );
 }

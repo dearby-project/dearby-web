@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { CurrentJob, EmploymentStatus } from '@/entities/profile';
 import { authorizedFetch, useSession } from '@/entities/session';
 import { ApiError } from '@/shared/api';
 
@@ -14,6 +15,8 @@ export type MyContactShare = ContactShareSetting & {
   participant: boolean;
   shown: boolean;
   closed: boolean;
+  /** "처음 들어가면 묻기"를 이미 물었는지(서버 #268). 옛 서버에는 없다 */
+  asked?: boolean;
 };
 
 /** 목록의 한 줄. 명함의 항목은 싣지 않는다 */
@@ -27,6 +30,13 @@ export type ContactListItem = {
   givenCardId: string | null;
   /** 그 사람에게서 받은 기록(있으면 받은 명함으로) */
   receivedCardId: string | null;
+  /** 공개 프로필 요약(서버 #265, 주인이 공개로 켰을 때만). 옛 서버에는 없다 */
+  bio?: string | null;
+  employmentStatus?: EmploymentStatus | null;
+  currentJobs?: CurrentJob[];
+  jobSeeking?: boolean;
+  /** 내가 지금 건넨 내 명함의 이름(서버 #265) */
+  givenCardName?: string | null;
 };
 
 const useUserId = () => useSession((state) => state.user?.id ?? null);
@@ -108,6 +118,21 @@ export function useSetMyContactShare(activityId: string) {
         queryKey: ['contact-share', activityId, 'list'],
       });
     },
+  });
+}
+
+/** "처음 들어가면 묻기"를 물었다고 남긴다(PATCH …/contact-share {asked: true}): "나중에"로 닫았을 때. 켜기 · 끄기는 서버가 함께 남긴다 */
+export function useMarkContactShareAsked(activityId: string) {
+  const userId = useUserId();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      authorizedFetch<MyContactShare>(
+        `/v1/my-activities/${encodeURIComponent(activityId)}/contact-share`,
+        { method: 'PATCH', body: { asked: true } },
+      ),
+    onSuccess: (mine) =>
+      queryClient.setQueryData(mineKey(activityId, userId), mine),
   });
 }
 
