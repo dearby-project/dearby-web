@@ -393,6 +393,8 @@ src/
 - `allowScripts`: npm 11.19부터 git 의존성의 `prepare`도 허용 목록으로 확인해서 적어 둡니다. 커밋 없이 적었으니 버전을 올려도 고칠 필요가 없습니다.
 - 글꼴은 Pretendard 다이나믹 서브셋(woff2 92개)이고 빌드하면 `.next/static/media`로 나갑니다. SIL OFL 1.1에 따라 라이선스 전문을 `public/licenses/Pretendard-LICENSE.txt`(주소 `/licenses/Pretendard-LICENSE.txt`)로 함께 냅니다. 디자인 시스템의 `static/fonts/pretendard/LICENSE.txt`를 그대로 복사한 파일입니다.
 
+- 면(2026-11-16, 디자인 시스템 #117): 다크 모드는 바탕 → 카드(`bg-card`) → 조작 면(`bg-control`) 순서로 밝아집니다. 웹이 면을 직접 만들 때 누르는 면은 `bg-control shadow-control`(다크: 위쪽 밝은 선), 누르지 않는 면은 `bg-card shadow-card`(다크: 0.5px 선), 유리는 `bg-glass`를 씁니다. 다크 값을 `dark:`로 따로 적지 않습니다(개설 시작 카드 `views/open/ui/OpenStartCard.tsx`, 맞춤 대기열의 순서 캡슐 · 뒤 카드 `features/match-queue`). 입력 칸 · 묶음은 면을 올리지 않고 선으로 구분합니다.
+
 ### 버전 올리기
 
 ```sh

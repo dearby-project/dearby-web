@@ -52,9 +52,9 @@ const FULLSCREEN =
 // 진입 화면의 바탕(시안 .qintro · .qpane .qintro · .qwait와 다크): 좁은 화면은 뒤의 홈이 비치는 반투명 그라데이션 + 흐림,
 // 넓은 화면은 왼쪽 칸이 흰색에서 민트로, 오른쪽 칸은 옅은 그라데이션만
 const INTRO_SURFACE =
-  'bg-[linear-gradient(180deg,rgba(255,255,255,.96)_0,rgba(255,255,255,.9)_38%,rgba(210,240,238,.92)_72%,rgba(0,127,128,.22)_100%)] backdrop-blur-[6px] dark:bg-[linear-gradient(180deg,rgba(36,40,43,.72)_0,rgba(36,40,43,.72)_38%,rgba(210,240,238,.92)_72%,rgba(0,127,128,.22)_100%)] md:bg-[linear-gradient(180deg,#fff_0,#fff_40%,#E3F3F2_100%)] md:backdrop-blur-none dark:md:bg-[linear-gradient(180deg,var(--background)_0,var(--background)_40%,rgba(47,179,180,.16)_100%)]';
+  'bg-[linear-gradient(180deg,rgba(255,255,255,.96)_0,rgba(255,255,255,.9)_38%,rgba(210,240,238,.92)_72%,rgba(0,127,128,.22)_100%)] backdrop-blur-[6px] dark:bg-[linear-gradient(180deg,var(--glass)_0,var(--glass)_38%,rgba(210,240,238,.92)_72%,rgba(0,127,128,.22)_100%)] md:bg-[linear-gradient(180deg,#fff_0,#fff_40%,#E3F3F2_100%)] md:backdrop-blur-none dark:md:bg-[linear-gradient(180deg,var(--background)_0,var(--background)_40%,rgba(47,179,180,.16)_100%)]';
 const INTRO_WAIT =
-  'bg-[linear-gradient(180deg,rgba(255,255,255,.96),rgba(227,243,242,.96))] dark:bg-[linear-gradient(180deg,rgba(36,40,43,.72),rgba(227,243,242,.96))]';
+  'bg-[linear-gradient(180deg,rgba(255,255,255,.96),rgba(227,243,242,.96))] dark:bg-[linear-gradient(180deg,var(--glass),rgba(227,243,242,.96))]';
 
 /**
  * 맞춤 대기열(시안 "맞춤 대기열" ㉒-0 → ㉒ → ㉒-b, 흐름은 docs/flows/home.md). 홈 위에 전체 화면 모달로 뜬다.
@@ -205,7 +205,7 @@ export function MatchQueueModal() {
                     variant="control"
                     weight="bold"
                     tabular
-                    className="flex h-9 items-center rounded-full border-[.5px] border-black/8 bg-white/74 px-3.5 shadow-[0_4px_16px_rgba(0,0,0,.08)] backdrop-blur-[18px] dark:border-white/8 dark:bg-[rgba(36,40,43,.72)] dark:shadow-control"
+                    className="flex h-9 items-center rounded-full border-[.5px] border-black/8 bg-glass px-3.5 shadow-[0_4px_16px_rgba(0,0,0,.08)] backdrop-blur-[18px] dark:border-white/8 dark:shadow-control"
                   >
                     <span aria-hidden>
                       {position} / {QUEUE_TOTAL}
@@ -263,7 +263,7 @@ export function MatchQueueModal() {
                         {index + 1 < QUEUE_TOTAL && (
                           <div
                             aria-hidden
-                            className="absolute inset-x-3 -bottom-3.5 top-3.5 rounded-xl border border-border bg-background shadow-control"
+                            className="absolute inset-x-3 -bottom-3.5 top-3.5 rounded-xl border border-border bg-card shadow-card dark:border-transparent"
                           />
                         )}
                         <ProgramCard
