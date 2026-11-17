@@ -1,8 +1,9 @@
 'use client';
 
 import { Fragment } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { RowList, Skeleton } from '@dearby/design-system';
+import { Button, RowList, Skeleton } from '@dearby/design-system';
 import { DayHeader, nowMinute, prefetchActivity } from '@/entities/activity';
 import {
   useMyActivityHistory,
@@ -56,7 +57,7 @@ function groupByDate(items: MyActivity[]) {
 /**
  * 내 활동(/my-activities, 시안 ⑧-0 참여 이력): 담은 활동 전부(지원함 · 찜 · 참여 중 · 끝남)를 날짜별로 이어 놓는다.
  * 날짜 소제목 아래에 홈의 내 활동과 같은 행이고, 과거가 위 · 미래가 아래다(GET /v1/my-activities?sort=DATE).
- * 행을 누르면 활동 화면. 시안의 팔로우 탭 · 지도 보기(⑩) · 캘린더 연동 단추는 계약(팔로우 목록은 설정)과 서버(지오코딩 없음)에 없어 그리지 않았다(앱도 같은 기준)
+ * 행을 누르면 활동 화면. 아래 떠 있는 "캘린더 구독" 알약은 설정의 캘린더 구독 화면으로 간다. 시안의 팔로우 탭 · 지도 보기(⑩)는 계약(팔로우 목록은 설정)과 서버(지오코딩 없음)에 없어 그리지 않았다(앱도 같은 기준)
  */
 export function MyActivitiesPage() {
   const router = useRouter();
@@ -73,6 +74,24 @@ export function MyActivitiesPage() {
       active="home"
       title="내 활동"
       back={{ onClick: () => (cameFromApp() ? router.back() : go('/')) }}
+      // 시안 ⑧-0의 떠 있는 알약: 이미 있는 캘린더 구독 화면(설정)으로 간다(iOS와 같다)
+      floating={
+        <div className="flex justify-end">
+          <Button
+            asChild
+            size="lg"
+            icon="calendarAdd"
+            className="h-14 rounded-full px-5 shadow-lg"
+          >
+            <Link
+              href="/settings/calendar"
+              onNavigate={() => startNavigation('/settings/calendar')}
+            >
+              캘린더 구독
+            </Link>
+          </Button>
+        </div>
+      }
     >
       <div className="pt-2">
         {list.isPending ? (
