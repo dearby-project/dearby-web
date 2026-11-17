@@ -234,7 +234,7 @@ function CreateButton({
       type="button"
       size="lg"
       icon="add"
-      className={`h-14 rounded-full px-5 shadow-lg ${className ?? ''}`}
+      className={`h-14 rounded-full px-5 ${className ?? ''}`}
       onClick={onClick}
     >
       활동 만들기

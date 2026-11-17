@@ -161,7 +161,9 @@ export function AppShell({
     >
       <div
         data-screen-header
-        className={`sticky top-0 z-20 [&_h1]:outline-none mx-auto w-full max-w-[680px] ${split ? SPLIT_WIDTH : ''} bg-background/82 backdrop-blur-[16px] dark:bg-transparent dark:bg-linear-to-b dark:from-background dark:from-78% dark:to-transparent dark:backdrop-blur-none`}
+        // 화면이 바뀌어도 머리 · 탭 막대는 같은 자리에 있는 것으로 다룬다(View Transitions 이름, 이동 때 깜빡이지 않게)
+        style={{ viewTransitionName: 'screen-header' }}
+        className={`sticky top-0 z-20 [&_h1]:outline-none mx-auto w-full max-w-[680px] ${split ? SPLIT_WIDTH : ''} bg-background`}
       >
         <TopBar
           title={pending ? pending.title : title}
@@ -228,7 +230,7 @@ export function AppShell({
       >
         {/* 떠 있는 버튼은 지금 화면 것이라 다른 화면으로 가는 동안은 그리지 않는다 */}
         {!pending && floating}
-        <nav aria-label="탐색">
+        <nav aria-label="탐색" style={{ viewTransitionName: 'tab-bar' }}>
           {/* 고른 탭이 없으면 TabBar는 민트 면을 그리지 않는다 */}
           <TabBar
             active={(pending ? pending.active : active) as NavKey}
