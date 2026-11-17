@@ -214,7 +214,7 @@ function MineBlockList({
                     {entry.start.time}
                   </Text>
                   {entry.type === 'CHOICE' ? (
-                    <div className="flex min-w-0 flex-1 items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 shadow-card">
+                    <div className="flex min-w-0 flex-1 items-center gap-3 rounded-xl bg-card px-4 py-3 shadow-card">
                       <div className="min-w-0 flex-1">
                         <Text as="p" variant="innerTitle">
                           아직 고르지 않았어요
