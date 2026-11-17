@@ -44,7 +44,7 @@ export function splitMessage({ subject, message }: AppNotification) {
 /**
  * 누르면 열 곳. 명함 교환(CARD_EXCHANGED)은 받은 명함(receivedCardId)이 있으면 연락처의 그 명함,
  * 없으면 가입하지 않은 사람이 받은 것이면 내 QR, 아니면 상대 프로필(@핸들), 그것도 없으면 내 QR.
- * 과제(ASSIGNMENT_POSTED · ASSIGNMENT_DUE)는 활동 상세에서 그 과제(?assignment=), 그 밖은(선발 결과 · 열리면 알림 · 회차 취소 · 쉬는 날 · 모르는 종류)
+ * 과제(ASSIGNMENT_POSTED · ASSIGNMENT_DUE)는 활동 상세에서 그 과제(?assignment=), 그 밖은(선발 결과 · 열리면 알림 · 팔로우한 곳의 새 모집(NEW_RECRUITMENT) · 회차 취소 · 쉬는 날 · 모르는 종류)
  * activityId의 활동 상세(회차 취소 · 쉬는 날은 일정 카드의 "바뀐 일정"에 보인다). 팀 초대 · 합류 요청 · 배정은 그 활동의 팀 화면(/activities/{id}/team),
  * 팀이 최소 인원보다 적어짐은 호스트의 참여자 화면. 열 곳이 없으면 null
  */

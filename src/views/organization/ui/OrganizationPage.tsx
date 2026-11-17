@@ -24,6 +24,7 @@ import {
   ProgramListRow,
   type Program,
 } from '@/entities/program';
+import { FollowButton, FollowerCount } from '@/features/follow';
 import { cameFromApp, startNavigation, useNow } from '@/shared/lib';
 import {
   CountsLine,
@@ -187,14 +188,12 @@ function Children({ id }: { id: string }) {
  * 조직 화면(시안 ⑦, 흐름은 docs/flows/program.md): 머리(배너 · 로고 · 이름 · 조직 경로 · 개수 줄), 프로그램, 하위 조직.
  * 개수 줄 "n 프로그램 · n 모집 중 · n 지난 활동"은 조직 응답이 아니라 프로그램 목록 응답의 totalCount와 activityCounts다
  * (받는 동안은 스켈레톤, 목록이 실패하면 개수 줄을 그리지 않고 목록 카드가 다시 시도를 준다).
- * follow는 로고 줄 오른쪽 자리다. 팔로우 서버가 생기면(#107) 버튼을 넘긴다
+ * 로고 줄 오른쪽에 팔로우 단추, 조직 경로 아래에 "팔로워 n명"(docs/flows/follow.md)
  */
 export function OrganizationPage({
   organization,
-  follow,
 }: {
   organization: Organization;
-  follow?: ReactNode;
 }) {
   const router = useRouter();
   const programs = useOrganizationPrograms(organization.id);
@@ -221,14 +220,27 @@ export function OrganizationPage({
           logo={organizationLogoOf(organization)}
           initial={organization.initial}
           title={organization.name}
-          action={follow}
+          action={
+            <FollowButton
+              kind="organization"
+              id={organization.id}
+              name={organization.name}
+              initialCount={organization.followerCount ?? 0}
+            />
+          }
         >
           <OrganizationPath
             ancestors={organization.ancestors}
             name={organization.name}
           />
+          <FollowerCount
+            kind="organization"
+            id={organization.id}
+            initialCount={organization.followerCount ?? 0}
+          />
           {first ? (
             <CountsLine
+              className="mt-1.5"
               items={[
                 { count: first.totalCount, label: '프로그램' },
                 { count: first.activityCounts.open, label: '모집 중' },

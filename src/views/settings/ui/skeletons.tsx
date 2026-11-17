@@ -77,3 +77,13 @@ export function BlockedUsersSkeleton() {
     </div>
   );
 }
+
+/** 불러오는 동안의 팔로우한 곳(묶음 이름과 줄들). 이 화면으로 가는 동안(AppShell의 도착 화면)도 쓴다 */
+export function FollowsSkeleton() {
+  return (
+    <div aria-hidden className="flex flex-col gap-3 pt-2">
+      <TextSkeleton variant="caption" className="w-12" />
+      <Skeleton className="h-[200px] w-full rounded-xl" />
+    </div>
+  );
+}

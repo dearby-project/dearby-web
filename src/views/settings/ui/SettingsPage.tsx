@@ -40,7 +40,7 @@ const POLICIES = [
 ];
 
 /**
- * 설정(시안 ㉗-h, 로그인해야 열린다): 사진·이름 카드(프로필 수정) → 계정 설정 · 소속 · 차단한 사람 → 환경설정(알림·캘린더 구독·화면 모드) → 리소스(지원팀 문의하기: 문의 시트)
+ * 설정(시안 ㉗-h, 로그인해야 열린다): 사진·이름 카드(프로필 수정) → 계정 설정 · 소속 · 팔로우한 곳 · 차단한 사람 → 환경설정(알림·캘린더 구독·화면 모드) → 리소스(지원팀 문의하기: 문의 시트)
  * → 로그아웃(확인 대화상자) → 바닥 줄 버전과 약관 링크. 권한·스토어 리뷰는 앱 기능이라 웹에 두지 않는다(#39).
  * version은 package.json의 버전과 배포 커밋(있을 때, 서버에서 넘긴다)이다
  */
@@ -62,6 +62,18 @@ export function SettingsPage({ version }: { version: string }) {
             <Link
               href="/settings/affiliations"
               onNavigate={() => startNavigation('/settings/affiliations')}
+            />
+          </ListRow>
+          {/* 팔로우한 곳(서버 #285): 조직 · 시리즈 목록과 팔로우 취소 */}
+          <ListRow
+            asChild
+            icon="addCircle"
+            title="팔로우한 곳"
+            trailing={chevron}
+          >
+            <Link
+              href="/settings/follows"
+              onNavigate={() => startNavigation('/settings/follows')}
             />
           </ListRow>
           {/* 차단한 사람(서버 #273): 목록과 풀기 */}

@@ -67,6 +67,10 @@ export type Program = {
   recommendedFor: string[];
   goodToKnow: string[];
   takeaways: string[];
+  /** 팔로워 수(프로그램 한 건 응답에만 붙고 목록 · 활동 안의 프로그램에는 없다) */
+  followerCount?: number;
+  /** 내가 팔로우했는지. 비로그인 · 서버 컴포넌트(토큰 없음)는 null이라 화면이 로그인한 뒤 다시 받는다(entities/follow) */
+  following?: boolean | null;
 };
 
 /** 커버 · 로고 요청: 받은 이미지 그대로(바꾸지 않음)이거나 새로 올린 업로드 id(docs/api/program.md "이미지") */

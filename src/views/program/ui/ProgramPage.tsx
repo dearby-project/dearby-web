@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useEffect, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -41,6 +41,7 @@ import {
 import { NewRoundSheet, useNewRound } from '@/features/open-activity';
 import { RegistrationLine, RegistrationSheet } from '@/features/affiliation';
 import { HostMenu, useHostView } from '@/features/open-program';
+import { FollowButton, FollowerCount } from '@/features/follow';
 import { cameFromApp, startNavigation, useNow } from '@/shared/lib';
 import {
   CountsLine,
@@ -199,17 +200,11 @@ function Activities({ program }: { program: Program }) {
 
 /**
  * 프로그램 화면(시안 ⑤ ⑥, 흐름은 docs/flows/program.md): 머리(배너 · 로고 · 이름 · 조직 줄 · 종류 · 분야 · 개수 줄)와 활동 세 묶음.
- * follow는 로고 줄 오른쪽 자리다. 팔로우 서버가 생기면(#107) 버튼을 넘긴다.
+ * 로고 줄 오른쪽에 팔로우 단추(개설자 보기에서는 새 회차 열기가 그 자리), 분야 아래에 "팔로워 n명"(docs/flows/follow.md).
  * 개설자 보기(시안 ㉙-p2 · ㉙-b3, features/open-program의 useHostView): 그 자리에 새 회차 열기, 머리 오른쪽은 ⋯(공유 · 수정 · 지우기),
  * 활동이 하나도 없으면 빈 상태와 아래 첫 활동 만들기
  */
-export function ProgramPage({
-  program,
-  follow,
-}: {
-  program: Program;
-  follow?: ReactNode;
-}) {
+export function ProgramPage({ program }: { program: Program }) {
   const router = useRouter();
   const { organization, host, activityCounts: counts } = program;
   const hostView = useHostView(program.id);
@@ -286,7 +281,12 @@ export function ProgramPage({
                 새 회차 열기
               </Button>
             ) : (
-              follow
+              <FollowButton
+                kind="program"
+                id={program.id}
+                name={program.name}
+                initialCount={program.followerCount ?? 0}
+              />
             )
           }
         >
@@ -310,7 +310,13 @@ export function ProgramPage({
               ))}
             </ul>
           )}
+          <FollowerCount
+            kind="program"
+            id={program.id}
+            initialCount={program.followerCount ?? 0}
+          />
           <CountsLine
+            className="mt-1.5"
             items={[
               { count: counts.open, label: '모집 중' },
               { count: counts.upcoming, label: '모집 예정' },

@@ -23,6 +23,7 @@ import { TeamScreenSkeleton } from '@/features/my-team';
 import {
   AccountSettingsSkeleton,
   BlockedUsersSkeleton,
+  FollowsSkeleton,
   CalendarSettingsSkeleton,
   ProfileCardSkeleton,
 } from '@/views/settings';
@@ -78,6 +79,11 @@ const SCREENS: Record<string, PendingScreen> = {
     title: '차단한 사람',
     active: 'profile',
     skeleton: <BlockedUsersSkeleton />,
+  },
+  '/settings/follows': {
+    title: '팔로우한 곳',
+    active: 'profile',
+    skeleton: <FollowsSkeleton />,
   },
   '/settings/calendar': {
     title: '캘린더 구독',
