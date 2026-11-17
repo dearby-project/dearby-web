@@ -35,7 +35,7 @@ export {
   questionIdOf,
   type AnswerValue,
 } from './lib/questions';
-export { historySubtitle, myRow } from './lib/row';
+export { historySubtitle, myRow, nextOf } from './lib/row';
 export { ActivityHistory, type HistoryItem } from './ui/ActivityHistory';
 export type {
   AnnouncePreview,

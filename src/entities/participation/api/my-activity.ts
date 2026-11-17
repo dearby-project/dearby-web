@@ -18,8 +18,8 @@ const myActivityPath = (activityId: string) =>
   `/v1/my-activities/${encodeURIComponent(activityId)}` as const;
 
 /**
- * 홈의 내 활동(GET /v1/my-activities?sort=STATUS): 참여 중 → 대기 중 → 선발 중, 같은 상태 안에서는 다음 일정이 가까운 순으로 다섯 개까지
- * (#192, iOS · Android와 같은 구성). 찜 · 끝난 활동은 홈에 두지 않는다. 홈에 올 때마다 다시 받는다
+ * 홈의 내 활동(GET /v1/my-activities?sort=STATUS): 참여 중 → 대기 중 → 선발 중, 같은 상태 안에서는 다음 일정이 가까운 순.
+ * 홈은 지원 중 · 참가 중 카드를 다섯 장씩 보이므로 스무 개를 받는다(#192, iOS · Android와 같은 구성). 찜 · 끝난 활동은 홈에 두지 않는다. 홈에 올 때마다 다시 받는다
  */
 export function useMyActivities() {
   const userId = useUserId();
@@ -28,7 +28,7 @@ export function useMyActivities() {
     queryFn: async () =>
       (
         await authorizedFetch<{ items: MyActivity[] }>(
-          '/v1/my-activities?sort=STATUS&status=PARTICIPATING,WAITING,SELECTING&size=5',
+          '/v1/my-activities?sort=STATUS&status=PARTICIPATING,WAITING,SELECTING&size=20',
         )
       ).items,
     enabled: userId !== null,

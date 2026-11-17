@@ -67,3 +67,27 @@ export function currentChapterId(chapters: Chapter[], nowMin: number) {
 /** 낸 것인지(냈어요 · 늦게 냈어요) */
 export const isDone = (assignment: Assignment) =>
   assignment.status === 'SUBMITTED' || assignment.status === 'LATE';
+
+/**
+ * 지금 할 일(계약 02 "챕터와 과제"): 아직 낼 수 있는 과제 가운데 마감이 가장 가까운 것과, 그 마감이 같은 과제 덩어리의 수 · 낸 수 · 챕터 이름.
+ * 낼 것이 남지 않았으면 null
+ */
+export function todoOf(
+  assignments: Assignment[],
+  chapters: Chapter[],
+  nowMin: number,
+) {
+  const first = assignments
+    .filter((item) => !isDone(item) && canSubmit(item, nowMin))
+    .sort((a, b) => dueMinute(a) - dueMinute(b))[0];
+  if (!first) return null;
+  const sameDue = assignments.filter(
+    (item) => dueMinute(item) === dueMinute(first),
+  );
+  return {
+    first,
+    count: sameDue.length,
+    done: sameDue.filter(isDone).length,
+    chapter: chapters.find((chapter) => chapter.id === first.chapterId)?.name,
+  };
+}

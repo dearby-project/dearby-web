@@ -4,10 +4,8 @@ import { useState } from 'react';
 import { toast } from '@dearby/design-system';
 import { nowMinute, type ActivityRecord } from '@/entities/activity';
 import {
-  canSubmit,
   currentChapterId,
-  dueMinute,
-  isDone,
+  todoOf,
   useAssignments,
   useChapters,
   useSubmitAssignment,
@@ -59,15 +57,6 @@ export function useCurriculum(
   const openId = route ? route.openId : localId;
   const opened = assignments.find((item) => item.id === openId);
 
-  // 지금 할 일: 아직 낼 수 있는 가장 가까운 마감의 덩어리(같은 마감) · 그 가운데 낸 수
-  const upcoming = assignments
-    .filter((item) => !isDone(item) && canSubmit(item, nowMin))
-    .sort((a, b) => dueMinute(a) - dueMinute(b));
-  const next = upcoming[0];
-  const sameDue = next
-    ? assignments.filter((item) => dueMinute(item) === dueMinute(next))
-    : [];
-
   const setOpen = route ? route.setOpenId : setLocalId;
 
   return {
@@ -84,16 +73,8 @@ export function useCurriculum(
         ...state,
         [chapterId]: !(state[chapterId] ?? chapterId === current),
       })),
-    todo: next
-      ? {
-          first: next,
-          count: sameDue.length,
-          done: sameDue.filter(isDone).length,
-          chapter: chapters.data?.find(
-            (chapter) => chapter.id === next.chapterId,
-          )?.name,
-        }
-      : null,
+    // 지금 할 일: 아직 낼 수 있는 가장 가까운 마감의 덩어리(같은 마감) · 그 가운데 낸 수
+    todo: todoOf(assignments, chapters.data ?? [], nowMin),
     opened,
     open: (assignment: Assignment) => {
       submit.reset();

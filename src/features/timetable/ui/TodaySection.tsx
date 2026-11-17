@@ -1,7 +1,20 @@
 'use client';
 
 import Link from 'next/link';
-import { Badge, Button, Card, Icon, Text } from '@dearby/design-system';
+import {
+  Badge,
+  Button,
+  Card,
+  Icon,
+  KINDS,
+  Text,
+  type ActivityKind,
+} from '@dearby/design-system';
+import {
+  useConfirmedActivities,
+  type MyActivity,
+} from '@/entities/participation';
+import { hostOf } from '@/entities/program';
 import {
   dateText,
   entryRange,
@@ -36,11 +49,11 @@ function EntryLine({
 }) {
   const place = entry.item ? placeText(entry.item.place) : null;
   return (
-    <div className="flex items-start gap-3">
+    <div className="flex items-start gap-2.5">
       <Badge
         variant={tag === '지금' ? 'mint' : 'outline'}
         size="sm"
-        className="mt-0.5 shrink-0"
+        className="mt-0.5 w-9 shrink-0"
       >
         {tag}
       </Badge>
@@ -73,38 +86,54 @@ function EntryLine({
   );
 }
 
-/** 오늘 카드 하나: 활동 이름 · 오늘의 전체 시간과 장소 · LIVE / 끝났어요, 지금과 다음. 카드를 누르면 그 활동의 시간표(내 일정) */
-function TodayCardView({ card }: { card: TodayCard }) {
+/**
+ * 오늘 카드 하나(시안 14번): 종류 · 조직(11) · 활동 이름(15/700) · 오늘의 시간과 장소, 오른쪽 위 LIVE / 끝났어요, 아래 지금과 다음.
+ * 카드를 누르면 그 활동의 시간표(내 일정). 종류와 조직은 오늘 카드 응답에 없어 내 활동에서 같은 활동을 찾아 쓴다(못 찾으면 그 줄을 뺀다)
+ */
+function TodayCardView({
+  card,
+  program,
+}: {
+  card: TodayCard;
+  program?: MyActivity['activity']['program'];
+}) {
   const { block } = card;
   const href = timetableHref(block.activityId);
   const place = placeText(block.place);
+  const head = program
+    ? [KINDS[program.kind as ActivityKind]?.label, hostOf(program).text]
+        .filter(Boolean)
+        .join(' · ')
+    : '';
   return (
-    <Card className="relative">
+    <Card className="relative flex flex-col gap-3 p-4">
       <div className="flex items-start gap-3">
-        <div className="min-w-0 flex-1">
-          <Text as="p" variant="rowTitle">
+        <div className="flex min-w-0 flex-1 flex-col gap-px">
+          {head && (
+            <Text as="p" variant="micro" tone="muted" truncate>
+              {head}
+            </Text>
+          )}
+          <Text as="p" variant="body" weight="bold" className="leading-[1.4]">
             {/* 카드 전체를 덮는 링크(안의 고르기 · 접속 링크는 위에 올라온다) */}
             <Link
               href={href}
               onNavigate={go(href)}
-              className="outline-none after:absolute after:inset-0 after:rounded-[inherit] focus-visible:after:ring-2 focus-visible:after:ring-ring"
+              className="outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-ring"
             >
               {block.activityName}
-              {block.title ? ` · ${block.title}` : ''}
             </Link>
           </Text>
-          <Text as="p" variant="caption" tone="muted">
-            {[spanText(block.from, block.to), place]
+          <Text as="p" variant="caption" tone="muted" tabular>
+            {[spanText(block.from, block.to), block.title, place]
               .filter(Boolean)
               .join(' · ')}
           </Text>
         </div>
-        <div className="flex shrink-0 flex-col items-end gap-1">
+        <div className="flex shrink-0 flex-col items-end gap-1 pt-0.5">
           <MarkBadges block={block} />
           {card.state === 'LIVE' ? (
-            <Badge size="sm" icon="voice">
-              LIVE
-            </Badge>
+            <Badge icon="voice">LIVE</Badge>
           ) : card.state === 'ENDED' ? (
             <Badge variant="muted" size="sm">
               끝났어요
@@ -113,7 +142,7 @@ function TodayCardView({ card }: { card: TodayCard }) {
         </div>
       </div>
       {(card.current || card.next) && (
-        <div className="mt-3 flex flex-col gap-2.5">
+        <div className="flex flex-col gap-2.5">
           {card.current && (
             <EntryLine
               tag="지금"
@@ -136,7 +165,7 @@ function TodayCardView({ card }: { card: TodayCard }) {
           variant="mint"
           size="sm"
           icon="link"
-          className="relative z-10 mt-3"
+          className="relative z-10 self-start"
         >
           <a href={block.onlineUrl} target="_blank" rel="noreferrer">
             접속 링크 열기
@@ -162,23 +191,30 @@ export function TodaySection() {
     (block) => block.cancelled,
   );
   const cards = data?.cards ?? [];
+  const confirmed = useConfirmedActivities();
   if (cards.length === 0 && cancelled.length === 0 && holidays.length === 0)
     return null;
   const live = cards.some((card) => card.state === 'LIVE');
+  const programs = new Map(
+    (confirmed.data ?? []).map((mine) => [
+      mine.activityId,
+      mine.activity.program,
+    ]),
+  );
   const activities = new Set(cards.map((card) => card.block.activityId));
   const quick =
     activities.size === 1
       ? timetableHref(cards[0].block.activityId)
       : MY_TIMETABLE_PATH;
   return (
-    <div className="mb-4 flex flex-col gap-4">
+    <>
       {cards.length > 0 && (
         <Button
           asChild
           variant="mint"
           size="lg"
           icon="timetable"
-          className="self-start"
+          className="w-full"
         >
           <Link href={quick} onNavigate={go(quick)}>
             오늘 시간표
@@ -193,7 +229,8 @@ export function TodaySection() {
       <section aria-labelledby="home-today" className="flex flex-col gap-2.5">
         <Text
           id="home-today"
-          variant="section"
+          as="h3"
+          variant="subtitle"
           className="flex items-baseline gap-2"
         >
           오늘
@@ -206,6 +243,7 @@ export function TodaySection() {
           <TodayCardView
             key={`${card.block.activityId}:${card.block.scheduleId ?? ''}:${card.block.from?.date ?? ''}`}
             card={card}
+            program={programs.get(card.block.activityId)}
           />
         ))}
         {cancelled.map((block) => (
@@ -225,6 +263,6 @@ export function TodaySection() {
           </Link>
         )}
       </section>
-    </div>
+    </>
   );
 }
