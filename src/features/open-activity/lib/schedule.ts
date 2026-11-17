@@ -7,6 +7,7 @@ import {
   startsOnRule,
   textOf,
   type ActivityBody,
+  type Place,
   type Schedule,
 } from '@/entities/activity';
 import { withScheme } from '@/shared/lib';
@@ -38,6 +39,12 @@ export type ScheduleValue = {
   onlineUrl: string;
   /** 반복(활동 일정에만). 안 함이면 null */
   repeat: RepeatRule | null;
+  /** 활동 고치기에서만: 받은 일정(id · 상태 선택지 · 장소의 다른 칸 · 글자 날짜를 그대로 되돌려 보낸다). 새 일정은 없다 */
+  origin?: Schedule;
+  /** 활동 고치기에서만: 붙인 트랙의 key(저장된 트랙은 서버 id). 비면 모두의 일정(기본 일정) */
+  targets?: string[];
+  /** 활동 고치기에서만: 가리키는 선발 단계(선발 단계를 적은 활동의 선발 과정 일정) */
+  stage?: { index: number; role: 'STEP' | 'ANNOUNCEMENT' } | null;
 };
 
 let next = 0;
@@ -64,25 +71,28 @@ export const blankSchedule = (phase: Phase): ScheduleValue => ({
  */
 export function scheduleValuesOf(schedules: Schedule[]): ScheduleValue[] {
   return schedules.flatMap((schedule) =>
-    schedule.from
-      ? [
-          {
-            key: newKey(),
-            phase: schedule.phase,
-            title: schedule.title,
-            allDay: schedule.from.time === null,
-            date: schedule.from.date,
-            time: schedule.from.time ?? '',
-            endDate: schedule.to?.date ?? '',
-            endTime: schedule.to?.time ?? '',
-            place: schedule.place?.short ?? schedule.place?.name ?? '',
-            onlineUrl: schedule.onlineUrl ?? '',
-            repeat: schedule.repeat && repeatRuleOf(schedule.repeat),
-          },
-        ]
-      : [],
+    schedule.from ? [scheduleValueOf(schedule)] : [],
   );
 }
+
+/** 장소 칸의 글(짧은 꼴, 없으면 이름) */
+export const placeTextOf = (place: Partial<Place> | null | undefined) =>
+  place?.short ?? place?.name ?? '';
+
+/** 서버 일정 하나 → 폼 값. 글자 날짜만 있는 일정은 date가 ''다(활동 고치기는 그대로 되돌려 보낸다) */
+export const scheduleValueOf = (schedule: Schedule): ScheduleValue => ({
+  key: newKey(),
+  phase: schedule.phase,
+  title: schedule.title,
+  allDay: (schedule.from?.time ?? null) === null,
+  date: schedule.from?.date ?? '',
+  time: schedule.from?.time ?? '',
+  endDate: schedule.to?.date ?? '',
+  endTime: schedule.to?.time ?? '',
+  place: placeTextOf(schedule.place),
+  onlineUrl: schedule.onlineUrl ?? '',
+  repeat: schedule.repeat && repeatRuleOf(schedule.repeat),
+});
 
 /** 견줄 열쇠: 시각을 모르는 시작은 그날 00:00, 끝은 23:59(서버의 정렬 · 활동 기간 계산과 같다) */
 const at = (date: string, time: string, fill = '00:00') =>
@@ -93,11 +103,12 @@ export const sortedSchedules = (values: ScheduleValue[]) =>
   [...values].sort(
     (a, b) =>
       (a.phase === b.phase ? 0 : a.phase === 'SELECTION' ? -1 : 1) ||
-      at(a.date, a.time).localeCompare(at(b.date, b.time)),
+      // 글자 날짜만 있는 일정(활동 고치기에서 받은 것)은 묶음 끝에
+      at(a.date || '9999', a.time).localeCompare(at(b.date || '9999', b.time)),
   );
 
 /** 온라인 링크를 보낼 꼴(스킴이 없으면 https://를 붙인다). 비면 '' */
-const onlineUrlOf = (value: ScheduleValue) =>
+export const onlineUrlOf = (value: ScheduleValue) =>
   withScheme(value.onlineUrl.trim());
 
 /**
@@ -165,6 +176,8 @@ const dayText = (date: string) => {
  * 반복이면 앞에 반복 요약("매주 월·목 · "), 뒤에 장소 · 온라인
  */
 export function whenText(value: ScheduleValue) {
+  if (!value.date)
+    return joinParts([value.origin?.dateLabel ?? '날짜 미정', value.place]);
   const start = `${dayText(value.date)}${value.time ? ` ${value.time}` : ''}`;
   const endDay =
     value.endDate && value.endDate !== value.date ? dayText(value.endDate) : '';

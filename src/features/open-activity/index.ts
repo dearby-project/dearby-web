@@ -7,3 +7,5 @@ export { ActivityHostMenu } from './ui/ActivityHostMenu';
 export { RelatedSheet } from './ui/RelatedSheet';
 export { TrackSettingsSheet } from './ui/TrackSettingsSheet';
 export { TeamSettingsSheet } from './ui/TeamSettingsSheet';
+export { useEditActivityForm } from './model/edit-form';
+export { EditActivityForm } from './ui/EditActivityForm';

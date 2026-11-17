@@ -71,6 +71,28 @@ export type Schedule = {
   makeup?: boolean;
   /** "이 일정만" 고치거나 취소한 회차(반복 일정만, 날짜 순, 서버 #262). 옛 서버에는 없다 */
   exceptions?: OccurrenceChange[];
+  /**
+   * 가리키는 선발 단계(선발 단계를 적은 활동의 선발 일정만, activity.md "선발 단계"). index는 selectionStages의 자리,
+   * role은 진행(STEP) · 발표(ANNOUNCEMENT). 그 밖에는 null이고 옛 응답에는 없다
+   */
+  stage?: StageRef | null;
+};
+
+/** 일정이 가리키는 선발 단계. id는 응답에만 있다 */
+export type StageRef = {
+  id?: string;
+  index: number;
+  role: 'STEP' | 'ANNOUNCEMENT';
+};
+
+/** 선발 단계의 순서와 이름(activity.md "선발 단계"). 날짜는 선발 일정이 stage로 가리킨다 */
+export type SelectionStageName = { id: string; name: string };
+
+/** 항목을 둘 이상 붙인 일정그룹(activity.md "일정그룹"). 항목 하나의 일정은 그 항목의 overrides.schedules다 */
+export type ScheduleGroup = {
+  id: string;
+  trackIds: string[];
+  schedules: Schedule[];
 };
 
 /**
@@ -108,6 +130,8 @@ export type TrackSchedule = Schedule & {
 export type TrackOverrides = {
   place: Place | null;
   eligibility: string[] | null;
+  /** 우대 조건 덮어쓰기(#138). 옛 응답에는 없다 */
+  preferredEligibility?: string[] | null;
   fee: string | null;
   benefits: string[] | null;
   period: MomentRange | null;
@@ -208,6 +232,10 @@ export type ActivityRecord = ActivityBase & {
   benefits: string[];
   schedules: Schedule[];
   trackGroups: TrackGroup[];
+  /** 항목을 둘 이상 붙인 일정그룹(2026-11-16). 옛 응답에는 없다 */
+  scheduleGroups?: ScheduleGroup[];
+  /** 선발 단계의 순서와 이름. 옛 응답에는 없다 */
+  selectionStages?: SelectionStageName[];
   /** 참여 방식(docs/api/activity.md "참여 방식"). 모르는 값은 EXTERNAL처럼 다룬다 */
   joinMode: 'EXTERNAL' | 'INSTANT' | 'APPROVAL';
   capacity: number | null;
@@ -266,6 +294,70 @@ export type ActivityBody = {
     statusOptions: Omit<StatusOption, 'id'>[];
     place: Partial<Place> | null;
   })[];
+  joinMode: JoinMode;
+  capacity: number | null;
+  minParticipants: number | null;
+};
+
+/** 고치기 본문의 일정(PUT /v1/activities/{id}). id가 있으면 그 일정을 고치고(단계 기록이 남는다) 없으면 새 일정이다 */
+export type ScheduleInput = {
+  id?: string;
+  phase: Schedule['phase'];
+  title: string;
+  from: Moment | null;
+  to: Moment | null;
+  dateLabel: string | null;
+  statusOptions: (Omit<StatusOption, 'id'> & { id?: string })[];
+  place: Partial<Place> | null;
+  onlineUrl: string | null;
+  repeat: ScheduleRepeat | null;
+  stage: Omit<StageRef, 'id'> | null;
+};
+
+/**
+ * 고치기 본문(PUT /v1/activities/{id}, 전체 바꾸기). 빠진 칸은 비우므로 받은 활동의 칸을 모두 되돌려 보낸다.
+ * 쉬는 날 · 회차 예외 · 보강 · 관련 활동 · 연락처 공유 · 트랙 설정 · 팀 설정 · 결과를 알리는 방식은 따로 된 주소라 이 본문에 없다
+ * (서버가 본문에서 읽지 않고 그대로 둔다)
+ */
+export type ActivityInput = {
+  programId: string;
+  name: string;
+  recruitment: MomentRange;
+  period: MomentRange;
+  place: Partial<Place> | null;
+  applyUrl: string | null;
+  officialUrl: string | null;
+  eligibility: string[];
+  preferredEligibility: string[];
+  fee: string | null;
+  benefits: string[];
+  schedules: ScheduleInput[];
+  trackGroups: {
+    id?: string;
+    label: TrackGroup['label'];
+    name: string;
+    icon: TrackIcon | null;
+    mode: NonNullable<TrackGroup['mode']>;
+    tracks: {
+      id?: string;
+      name: string;
+      overrides: {
+        place: Partial<Place> | null;
+        eligibility: string[] | null;
+        preferredEligibility: string[] | null;
+        fee: string | null;
+        benefits: string[] | null;
+        period: MomentRange | null;
+        schedules: ScheduleInput[];
+      };
+    }[];
+  }[];
+  scheduleGroups: {
+    id?: string;
+    trackIds: string[];
+    schedules: ScheduleInput[];
+  }[];
+  selectionStages: { id?: string; name: string }[];
   joinMode: JoinMode;
   capacity: number | null;
   minParticipants: number | null;

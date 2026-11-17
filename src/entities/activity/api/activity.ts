@@ -13,6 +13,7 @@ import { ApiError, apiFetch } from '@/shared/api';
 import { isUuid } from '@/shared/lib';
 import type {
   ActivityBody,
+  ActivityInput,
   ActivityListPage,
   ActivityRecord,
   DiscoverPage,
@@ -301,6 +302,46 @@ export function useCreateActivity() {
 
 const activityPath = (id: string) =>
   `/v1/activities/${encodeURIComponent(id)}` as const;
+
+/**
+ * 고칠 활동(GET /v1/activities/{id}, 호스트의 토큰으로): 숨긴 프로그램의 활동도 열리고, 다른 트랙의 일정 가리기가 호스트에게는 걸리지 않아
+ * 모든 일정그룹이 온다. 고치기 화면이 받은 값을 통째로 되돌려 보내므로 열 때마다 새로 받는다
+ */
+export function useManagedActivity(id: string) {
+  const userId = useUserId();
+  return useQuery({
+    queryKey: ['activity', id, 'managed', userId],
+    queryFn: () => authorizedFetch<ActivityRecord>(activityPath(id)),
+    enabled: userId !== null && isUuid(id),
+    staleTime: 0,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/**
+ * 활동 고치기(PUT /v1/activities/{id}, activity.edit, 전체 바꾸기). 응답 활동을 캐시에 넣고 그 활동 아래 키(타임라인 · 쉬는 날 ·
+ * 시간표)와 프로그램의 활동 목록을 다시 받는다
+ */
+export function useUpdateActivity(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: ActivityInput) =>
+      authorizedFetch<ActivityRecord>(activityPath(id), {
+        method: 'PUT',
+        body,
+      }),
+    onSuccess: async (activity) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: activityKey(id) }),
+        queryClient.invalidateQueries({ queryKey: ['timetable', id] }),
+        queryClient.invalidateQueries({
+          queryKey: ['activities', 'program', activity.programId],
+        }),
+      ]);
+      queryClient.setQueryData(activityKey(id), activity);
+    },
+  });
+}
 
 /** 이 활동에서 내 권한(GET /v1/activities/{id}/my-permissions, docs/api/role.md "내 권한"). 로그인했을 때만 부른다 */
 export function useActivityPermissions(id: string) {

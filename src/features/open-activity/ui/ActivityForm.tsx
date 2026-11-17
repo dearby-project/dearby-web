@@ -26,7 +26,7 @@ import type { ActivityForm as Form } from '../model/activity-form';
 import { RecruitmentSheet } from './RecruitmentSheet';
 import { ScheduleSheet } from './ScheduleSheet';
 
-const JOIN_MODES: Record<JoinMode, string> = {
+export const JOIN_MODES: Record<JoinMode, string> = {
   APPROVAL: '개설자 승인',
   INSTANT: '바로 참여',
   EXTERNAL: '바깥 링크로 신청',
@@ -210,7 +210,7 @@ export function ActivityForm({
 }
 
 /** 사람 수 칸(1~10000, 비우면 제한 없음) */
-function CountField({
+export function CountField({
   id,
   label,
   value,
