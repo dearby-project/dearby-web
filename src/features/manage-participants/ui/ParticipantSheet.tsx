@@ -131,8 +131,7 @@ export function ParticipantSheet({
                 </ItemGroup>
               )
             )}
-            {participant.confirmationRequest &&
-            participant.approvalStatus !== 'APPROVED' ? (
+            {participant.confirmationRequest ? (
               <ConfirmationActions
                 key={participant.userId}
                 participant={participant}
@@ -272,16 +271,21 @@ function ConfirmationActions({
   flow: ParticipantsFlow;
   selection: SelectionFlow;
 }) {
+  const approved = participant.approvalStatus === 'APPROVED';
   const [completed, setCompleted] = useState(
-    participant.requestedCompletion ?? false,
+    approved
+      ? participant.completedAt != null
+      : (participant.requestedCompletion ?? false),
   );
   const rejected = participant.approvalStatus === 'REJECTED';
   return (
     <>
       <Text as="p" variant="body" tone="muted">
-        {rejected
-          ? '이 참여 확인 요청을 거절했어요. 다시 확인할 수 있어요'
-          : '이 활동에 참여했다고 적어서 확인을 요청했어요. 확인하면 참가자가 돼요'}
+        {approved
+          ? '참여를 확인했어요. 수료 표시를 바꾸거나 거절로 되돌릴 수 있어요'
+          : rejected
+            ? '이 참여 확인 요청을 거절했어요. 다시 확인할 수 있어요'
+            : '이 활동에 참여했다고 적어서 확인을 요청했어요. 확인하면 참가자가 돼요'}
       </Text>
       {selection.canComplete && (
         <ItemGroup>
@@ -332,7 +336,7 @@ function ConfirmationActions({
             )
           }
         >
-          확인
+          {approved ? '저장' : '확인'}
         </Button>
       </div>
     </>

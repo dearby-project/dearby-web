@@ -157,10 +157,9 @@ export function MyActivityRow({
     mine.activityId,
     mine.status === 'PARTICIPATING' && program.mode !== 'EVENT',
   );
-  // 호스트에게 낸 참여 확인 요청은 선발 단계에 서지 않아 진행 막대가 없다
-  const bar = mine.confirmationRequest
-    ? null
-    : mine.status === 'SELECTING'
+  // 호스트에게 낸 참여 확인 요청(AWAITING_CONFIRMATION)은 선발 단계에 서지 않아 진행 막대가 없다
+  const bar =
+    mine.status === 'SELECTING'
       ? stepsOf(timeline.data?.selection)
       : mine.status === 'PARTICIPATING'
         ? participatingSteps(timeline.data?.selection)
@@ -169,15 +168,11 @@ export function MyActivityRow({
   const place = placeLine(mine.resolved.place);
   const due = todo && dueDday(todo.first, nowMin);
   const lines: Line[] = [];
-  // 지난 활동 추가: 호스트가 연 활동에 "참여했어요"를 눌러 호스트의 확인을 기다리는 중(거절되면 그렇다고)
-  if (mine.confirmationRequest)
-    lines.push({
-      icon: 'clock',
-      label:
-        mine.approvalStatus === 'REJECTED'
-          ? '호스트가 확인하지 않았어요'
-          : '확인 기다리는 중',
-    });
+  // 지난 활동 추가: 호스트가 연 활동에 "참여했어요"를 눌러 호스트의 확인을 기다리는 중(AWAITING_CONFIRMATION). 거절되면 끝남이고 그렇다고 적는다
+  if (mine.status === 'AWAITING_CONFIRMATION')
+    lines.push({ icon: 'clock', label: '확인 기다리는 중' });
+  else if (mine.confirmationRequest && mine.approvalStatus === 'REJECTED')
+    lines.push({ icon: 'clock', label: '호스트가 확인하지 않았어요' });
   if (todo && due)
     lines.push({
       icon: 'check',

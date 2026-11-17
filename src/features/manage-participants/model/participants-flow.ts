@@ -27,6 +27,8 @@ function decideMessage(error: unknown) {
         return '팀으로 지원한 사람은 팀 단위로 정해요. 목록의 팀 줄에서 정해 주세요';
       case 'APPLICATION_NOT_FOUND':
         return '신청을 찾지 못했어요. 취소했거나 탈퇴했어요';
+      case 'USE_CONFIRMATION_REQUEST':
+        return '참여 확인 요청은 확인 · 거절로 정해요. 목록을 다시 열어 주세요';
       case 'CONFIRMATION_REQUEST_NOT_FOUND':
         return '참여 확인 요청을 찾지 못했어요. 거뒀거나 탈퇴했어요';
     }

@@ -14,7 +14,7 @@ const participantsKey = (activityId: string, userId: string | null) => [
 const participantsPath = (activityId: string) =>
   `/v1/activities/${encodeURIComponent(activityId)}/participants` as const;
 
-/** 신청자 목록(신청 순, 쪽 없음). 로그인했을 때만(그리고 enabled일 때만) 부른다 */
+/** 신청자 목록(신청 순, 쪽 없음). 서버는 확인을 기다리는 참여 확인 요청을 기본으로 빼므로 includeConfirmationRequests=true로 받아 화면이 따로 가른다. 로그인했을 때만(그리고 enabled일 때만) 부른다 */
 export function useParticipants(activityId: string, { enabled = true } = {}) {
   const userId = useSession((state) => state.user?.id ?? null);
   return useQuery({
@@ -22,7 +22,7 @@ export function useParticipants(activityId: string, { enabled = true } = {}) {
     queryFn: async () =>
       (
         await authorizedFetch<{ items: Participant[] }>(
-          participantsPath(activityId),
+          `${participantsPath(activityId)}?includeConfirmationRequests=true`,
         )
       ).items,
     enabled: enabled && userId !== null,

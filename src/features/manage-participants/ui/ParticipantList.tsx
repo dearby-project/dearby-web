@@ -46,8 +46,8 @@ function subtitleOf(participant: Participant, trackNames: Map<string, string>) {
       participant.approvalStatus === 'REJECTED' &&
         participant.selection?.failedStage?.name &&
         `${participant.selection.failedStage.name}에서 탈락`,
-      // 지난 활동 추가: 참여했다고 적어 확인을 받은 참가자
-      participant.confirmationRequest && '참여 확인 요청',
+      // 지난 활동 추가: 참여했다고 적어 호스트가 확인한 참가자
+      participant.confirmationRequest && '참여 확인됨',
     ]
       .filter(Boolean)
       .join(' · ') || undefined

@@ -18,7 +18,14 @@ export type MyActivity = {
   /** 고른 구분 항목(묶음 순서) */
   trackIds?: string[];
   status:
-    'PARTICIPATING' | 'WAITING' | 'SELECTING' | 'BOOKMARKED' | 'ENDED' | null;
+    | 'PARTICIPATING'
+    | 'WAITING'
+    | 'SELECTING'
+    /** 호스트가 연 활동에 "참여했어요"로 낸 참여 확인 요청이 대기 중(서버 2026-11-18). 선발 중이 아니고 선발 단계에 서지 않는다 */
+    | 'AWAITING_CONFIRMATION'
+    | 'BOOKMARKED'
+    | 'ENDED'
+    | null;
   approvalStatus: ApprovalStatus | null;
   /** 팀으로 지원한 신청이면 그 팀(서버 #275). 개인 신청 · 옛 서버는 null · 없음 */
   teamId?: string | null;
