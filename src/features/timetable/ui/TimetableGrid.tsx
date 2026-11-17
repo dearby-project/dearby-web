@@ -10,6 +10,8 @@ import { itemSurface, PickButton } from './ItemParts';
 /** 한 시간의 높이(px) */
 const HOUR = 140;
 const PPM = HOUR / 60;
+/** 칸을 시간 줄에서 안쪽으로 들이는 간격(위 · 아래 똑같이). 칸의 위아래 가장자리가 시작 · 끝 줄에서 이만큼씩 안에 있어 칸 높이가 시간과 맞는다 */
+const GAP = 2;
 /** 시간 열 폭 */
 const TIME_COL = 56;
 
@@ -33,9 +35,11 @@ export function TimetableGrid({ flow }: { flow: TimetableFlow }) {
   const spanning = items.filter(
     (item) => item.kind === 'BREAK' || item.trackIds.length === 0,
   );
-  const top = (item: TimetableItem) => (minuteOf(item.start) - first) * PPM;
+  // 칸은 시작 줄에서 GAP 아래에서 시작해 끝 줄 GAP 위에서 끝난다(위아래 대칭). 아주 짧은 칸은 글이 들어갈 최소 높이를 둔다
+  const top = (item: TimetableItem) =>
+    (minuteOf(item.start) - first) * PPM + GAP;
   const tall = (item: TimetableItem) =>
-    Math.max((minuteOf(item.end) - minuteOf(item.start)) * PPM - 6, 30);
+    Math.max((minuteOf(item.end) - minuteOf(item.start)) * PPM - GAP * 2, 30);
 
   // 내 일정의 "고르기"로 왔으면 그 시각으로 민다
   const { focus } = flow;
@@ -157,7 +161,12 @@ export function TimetableGrid({ flow }: { flow: TimetableFlow }) {
                     </Text>
                   </div>
                 ) : (
-                  <GridCard item={item} flow={flow} sticky />
+                  <GridCard
+                    item={item}
+                    flow={flow}
+                    height={tall(item)}
+                    sticky
+                  />
                 )}
               </div>
             ))}
@@ -196,7 +205,7 @@ function TrackCell({
           className="absolute inset-x-1"
           style={{ top: top(item) + 8, height: tall(item) }}
         >
-          <GridCard item={item} flow={flow} />
+          <GridCard item={item} flow={flow} height={tall(item)} />
         </div>
       ))}
     </div>
@@ -207,12 +216,17 @@ function TrackCell({
 function GridCard({
   item,
   flow,
+  height,
   sticky = false,
 }: {
   item: TimetableItem;
   flow: TimetableFlow;
+  /** 칸 높이(px). 짧으면 여백을 줄이고 제목을 한 줄로, 더 짧으면 시각 줄을 뺀다 */
+  height: number;
   sticky?: boolean;
 }) {
+  const short = height < 96;
+  const tiny = height < 60;
   const canPick = flow.participant && item.pickable;
   const speakers = speakerText(item);
   return (
@@ -229,6 +243,8 @@ function GridCard({
         onClick={() => flow.open(item)}
         className={cn(
           'flex size-full flex-col items-start gap-0.5 px-3 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          short && 'py-1.5',
+          tiny && 'justify-center py-1',
           canPick && 'pr-10',
         )}
       >
@@ -242,7 +258,7 @@ function GridCard({
             as="span"
             variant="innerTitle"
             tone="inherit"
-            className="line-clamp-2"
+            className={short ? 'line-clamp-1' : 'line-clamp-2'}
           >
             {item.title}
           </Text>
@@ -252,6 +268,7 @@ function GridCard({
             tone="inherit"
             className={cn(
               'line-clamp-1',
+              tiny && 'sr-only',
               !item.picked && 'text-muted-foreground',
             )}
           >
