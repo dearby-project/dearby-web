@@ -161,7 +161,7 @@ export function useScheduleHost(activity: ActivityRecord) {
           toast(
             kind === 'cancel'
               ? '이 일정을 취소했어요. 확정된 참가자에게 알렸어요'
-              : '이 날부터 새 반복 일정으로 나눴어요',
+              : '이 날부터 새 반복 일정으로 나눴어요. 시각 · 요일은 ⋯ › 활동 고치기에서 바꿔요',
           );
         },
         onError: (error: unknown) => {

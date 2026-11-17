@@ -4,6 +4,8 @@ export {
   useActivityPermissions,
   useCloseActivity,
   useCreateActivity,
+  useManagedActivity,
+  useUpdateActivity,
   isActivityMissing,
   isPublicActivityQuery,
   prefetchActivity,
@@ -82,6 +84,7 @@ export {
 } from './api/schedule-changes';
 export type {
   ActivityBody,
+  ActivityInput,
   ActivityListPage,
   ActivityRecord,
   ActivitySummary,
@@ -96,8 +99,14 @@ export type {
   RelatedActivity,
   RelatingActivity,
   Schedule,
+  ScheduleGroup,
+  ScheduleInput,
   ScheduleRepeat,
+  SelectionStageName,
   ServerWeekday,
+  StageRef,
+  StatusOption,
+  TrackGroup,
   TrackGroupSummary,
   TrackSettingsBody,
 } from './model/activity';

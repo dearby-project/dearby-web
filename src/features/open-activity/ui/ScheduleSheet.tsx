@@ -22,7 +22,16 @@ import {
   type Phase,
   type ScheduleValue,
 } from '../lib/schedule';
+import type { GroupValue } from '../lib/edit-body';
 import { DateRow } from './DateRow';
+
+/** 활동 고치기에서만: 대상 트랙을 고를 구분과 가리킬 선발 단계 */
+export type ScheduleContext = {
+  groups: GroupValue[];
+  stages: { name: string }[];
+};
+
+const ROLE_NAMES = { STEP: '진행', ANNOUNCEMENT: '발표' } as const;
 
 /** 시트 안의 화면: 일정 · 반복 사용자 지정(㉙-c7 · c8) · 건너뛸 날 */
 type Page = 'main' | 'custom' | 'skip';
@@ -43,11 +52,13 @@ export function ScheduleSheet({
   onOpenChange,
   onSave,
   onRemove,
+  context,
 }: {
   editing: { value: ScheduleValue; isNew: boolean } | null;
   onOpenChange: (open: boolean) => void;
   onSave: (value: ScheduleValue) => void;
   onRemove: (key: string) => void;
+  context?: ScheduleContext;
 }) {
   const [page, setPage] = useState<Page>('main');
   const [opened, setOpened] = useState(editing?.value.key);
@@ -72,6 +83,7 @@ export function ScheduleSheet({
             onPage={setPage}
             onSave={onSave}
             onRemove={onRemove}
+            context={context}
           />
         )}
       </AdaptiveSheetContent>
@@ -86,6 +98,7 @@ function ScheduleForm({
   onPage,
   onSave,
   onRemove,
+  context,
 }: {
   initial: ScheduleValue;
   isNew: boolean;
@@ -93,12 +106,17 @@ function ScheduleForm({
   onPage: (page: Page) => void;
   onSave: (value: ScheduleValue) => void;
   onRemove: (key: string) => void;
+  context?: ScheduleContext;
 }) {
   const [value, setValue] = useState(initial);
   const [tried, setTried] = useState(false);
   const set = (patch: Partial<ScheduleValue>) =>
     setValue((current) => ({ ...current, ...patch }));
-  const problem = scheduleProblem(value);
+  const needsStage =
+    Boolean(context?.stages.length) && value.phase === 'SELECTION';
+  const problem =
+    scheduleProblem(value) ??
+    (needsStage && !value.stage ? '선발 단계를 골라 주세요' : null);
   const start = dateOf(value.date);
   const { repeat } = value;
 
@@ -177,6 +195,8 @@ function ScheduleForm({
           </NativeSelect>
         </Field>
       </FieldGroup>
+
+      {context && <TargetFields context={context} value={value} set={set} />}
 
       <FieldGroup>
         <Field orientation="horizontal">
@@ -272,5 +292,109 @@ function ScheduleForm({
         </Button>
       )}
     </form>
+  );
+}
+
+/**
+ * 활동 고치기의 대상과 선발 단계(계약 02 "일정과 시간표 항목의 대상"): 구분마다 "모두" 또는 트랙 하나(서로 다른 구분은 "그리고").
+ * 골라 담기 구분은 일정을 붙일 수 없어 없고, 호스트가 배정하는 구분은 활동 일정에만 붙인다(서버 400과 같다).
+ * 같은 구분의 트랙 여럿을 붙여 받은 일정은 그 조합("서울 또는 대전")을 고를 수 있게 그대로 둔다.
+ * 선발 단계를 적은 활동이면 선발 과정 일정은 단계 · 역할(진행 · 발표)을 고른다
+ */
+function TargetFields({
+  context,
+  value,
+  set,
+}: {
+  context: ScheduleContext;
+  value: ScheduleValue;
+  set: (patch: Partial<ScheduleValue>) => void;
+}) {
+  const groups = context.groups.filter(
+    (group) =>
+      group.mode === 'APPLY' ||
+      (group.mode === 'ASSIGN' && value.phase === 'ACTIVITY'),
+  );
+  const targets = value.targets ?? [];
+  const showStage = context.stages.length > 0 && value.phase === 'SELECTION';
+  if (groups.length === 0 && !showStage) return null;
+  return (
+    <FieldGroup>
+      {groups.map((group) => {
+        const keys = group.tracks.map((track) => track.key);
+        const chosen = targets.filter((key) => keys.includes(key));
+        const combo = chosen.length > 1 ? chosen.join(',') : null;
+        return (
+          <Field key={group.key} orientation="horizontal">
+            <FieldLabel htmlFor={`schedule-target-${group.key}`}>
+              {group.name.trim() || '구분'}
+            </FieldLabel>
+            <NativeSelect
+              id={`schedule-target-${group.key}`}
+              value={combo ?? chosen[0] ?? ''}
+              onChange={(event) => {
+                const picked = event.target.value
+                  ? event.target.value.split(',')
+                  : [];
+                set({
+                  targets: [
+                    ...targets.filter((key) => !keys.includes(key)),
+                    ...picked,
+                  ],
+                });
+              }}
+            >
+              <option value="">모두</option>
+              {group.tracks.map((track) => (
+                <option key={track.key} value={track.key}>
+                  {track.name.trim() || '이름 없는 트랙'}
+                </option>
+              ))}
+              {combo && (
+                <option value={combo}>
+                  {group.tracks
+                    .filter((track) => chosen.includes(track.key))
+                    .map((track) => track.name.trim())
+                    .join(' 또는 ')}
+                </option>
+              )}
+            </NativeSelect>
+          </Field>
+        );
+      })}
+      {showStage && (
+        <Field orientation="horizontal">
+          <FieldLabel htmlFor="schedule-stage">선발 단계</FieldLabel>
+          <NativeSelect
+            id="schedule-stage"
+            value={
+              value.stage ? `${value.stage.index}:${value.stage.role}` : ''
+            }
+            onChange={(event) => {
+              const [index, role] = event.target.value.split(':');
+              set({
+                stage: event.target.value
+                  ? {
+                      index: Number(index),
+                      role: role as keyof typeof ROLE_NAMES,
+                    }
+                  : null,
+              });
+            }}
+          >
+            <option value="" disabled>
+              고르기
+            </option>
+            {context.stages.flatMap((stage, index) =>
+              (['STEP', 'ANNOUNCEMENT'] as const).map((role) => (
+                <option key={`${index}:${role}`} value={`${index}:${role}`}>
+                  {stage.name} · {ROLE_NAMES[role]}
+                </option>
+              )),
+            )}
+          </NativeSelect>
+        </Field>
+      )}
+    </FieldGroup>
   );
 }
