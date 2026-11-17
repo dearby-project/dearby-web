@@ -185,6 +185,13 @@ export function MyActivityRow({
       }`,
     });
   else if (place) lines.push({ icon: 'place', label: '장소', value: place });
+  // 수료(V61): 본인이 남긴 수료는 그렇다고 적는다
+  if (mine.completion)
+    lines.push({
+      icon: 'check',
+      label: '수료',
+      ...(mine.completion.recordedBy === 'SELF' && { value: '본인이 기록함' }),
+    });
   const timetable =
     program.kind === 'CONFERENCE' &&
     program.mode === 'EVENT' &&
