@@ -69,6 +69,7 @@ export type {
 } from './model/types';
 export { useFinishVerification } from './model/use-finish-verification';
 export { usePendingEmail } from './model/use-pending-email';
+export { ContactLinks } from './ui/ContactLinks';
 export { HandleField } from './ui/HandleField';
 export { JobLine } from './ui/JobLine';
 export { ProfileSummary } from './ui/ProfileSummary';

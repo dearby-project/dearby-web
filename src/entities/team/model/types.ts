@@ -1,3 +1,5 @@
+import type { Contact } from '@/entities/profile';
+
 // 팀(dearby-server docs/api/team.md, #274 · #275)
 
 /** 지원 방식: 개인(기본) · 팀으로만 · 개인 또는 팀 */
@@ -31,7 +33,17 @@ export type TeamPerson = {
   imageUrl: string | null;
 };
 
-export type TeamMember = TeamPerson & { leader: boolean; joinedAt: string };
+export type TeamMember = TeamPerson & {
+  leader: boolean;
+  joinedAt: string;
+  /**
+   * 내게 보이는 그 팀원의 연락처(서버 #279 "팀원의 연락처"): 공개로 켠 연락처와 그 팀원이 내게 건넨 명함에 담은 연락처.
+   * 지원 전 팀을 그 팀원이 볼 때 나를 뺀 팀원에게만 실리고, 그 밖(활동 안 팀 · 호스트가 나눈 팀 · 내 줄 · 옛 서버)은 null · 없음
+   */
+  contacts?: Contact[] | null;
+  /** 그 팀원이 내게 건넨 명함(받은 명함 id). 건네지 않았거나 거뒀으면 null */
+  receivedCardId?: string | null;
+};
 
 /** 초대(INVITE: 팀장이 회원을) · 합류 요청(JOIN_REQUEST) */
 export type TeamInvitation = {

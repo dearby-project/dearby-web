@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type FormEvent, type ReactNode } from 'react';
+import Link from 'next/link';
 import {
   Avatar,
   Badge,
@@ -27,7 +28,7 @@ import {
   Textarea,
   toast,
 } from '@dearby/design-system';
-import { useReceivedCards } from '@/entities/card';
+import { contactPath, useReceivedCards } from '@/entities/card';
 import { useMyActivity } from '@/entities/participation';
 import { useSession } from '@/entities/session';
 import {
@@ -46,12 +47,14 @@ import {
   type TeamInvitation,
   type TeamPerson,
 } from '@/entities/team';
+import { startNavigation } from '@/shared/lib';
 import {
   AdaptiveSheetContent,
   ConfirmDialog,
   LoadError,
   MORE_ICON,
 } from '@/shared/ui';
+import { MemberContacts } from './MemberContacts';
 import { TeamScreenSkeleton } from './skeletons';
 
 const MESSAGE_MAX = 300;
@@ -676,6 +679,10 @@ function MyTeam({
                     },
                   ]
                 : [];
+            // 그 팀원이 내게 건넨 명함(서버 #279 receivedCardId)
+            const card = member.receivedCardId
+              ? contactPath(member.receivedCardId)
+              : null;
             return (
               <ListRow
                 key={member.userId}
@@ -688,6 +695,16 @@ function MyTeam({
                       <Badge variant="mint" size="sm">
                         팀장
                       </Badge>
+                    )}
+                    {card && (
+                      <Button asChild variant="plain" size="sm">
+                        <Link
+                          href={card}
+                          onNavigate={() => startNavigation(card)}
+                        >
+                          받은 명함
+                        </Link>
+                      </Button>
                     )}
                     {menu.length > 0 && (
                       <DropdownMenu>
@@ -759,6 +776,8 @@ function MyTeam({
           </Button>
         )}
       </Block>
+
+      <MemberContacts members={others} />
 
       {leader && requests.length > 0 && (
         <Block title="합류 요청">
