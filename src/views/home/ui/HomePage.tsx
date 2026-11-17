@@ -17,11 +17,7 @@ import { openLogin } from '@/features/auth';
 import {
   closeQueue,
   MatchQueueModal,
-  openQueue,
-  QUEUE_COVERS,
-  QUEUE_TOTAL,
   QueueEntry,
-  useMatchQueue,
 } from '@/features/match-queue';
 import {
   startNavigation,
@@ -49,7 +45,7 @@ const OPEN_HREF = '/open';
  * 행을 누르면 넓은 화면은 반대쪽 칸에 상세(DetailPane), 좁은 화면은 상세 화면(/activities/{id})으로 간다.
  * 넓은 화면의 상세는 머리 줄의 닫기 버튼이나 골랐던 행을 다시 눌러 닫는다(#92).
  * 로그인하지 않으면 틀 ②(대기열 카드는 로그인 안내)이고 넓은 화면에서는 왼쪽 칸에 온다.
- * 모집 목록은 서버의 발견 목록(GET /v1/discover/activities)이라 로그인하지 않아도 받고, 대기열 카드는 아직 예시 데이터다
+ * 모집 목록은 서버의 발견 목록(GET /v1/discover/activities)이라 로그인하지 않아도 받고, 대기열 카드는 서버의 오늘 묶음(GET /v1/discover/queue, 로그인했을 때만)이다
  */
 export function HomePage() {
   const router = useRouter();
@@ -57,7 +53,6 @@ export function HomePage() {
   const status = useSession((state) => state.status);
   const wide = useMediaQuery(WIDE_QUERY);
   const selection = useActivitySelection((state) => state.selection);
-  const seen = useMatchQueue((state) => state.seen);
   const [closing, setClosing] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   // 내 활동(GET /v1/my-activities, 서버가 상태 순으로 준다). 묶음은 늘 있다(#192)
@@ -192,14 +187,7 @@ export function HomePage() {
           {status === 'signedIn' && <TodaySection />}
           {showQueue && (
             <div className="mb-4">
-              <QueueEntry
-                status={queueStatus}
-                covers={QUEUE_COVERS}
-                seen={seen}
-                total={QUEUE_TOTAL}
-                onOpen={openQueue}
-                onLogin={() => openLogin()}
-              />
+              <QueueEntry status={queueStatus} onLogin={() => openLogin()} />
             </div>
           )}
           <MyActivities
@@ -231,7 +219,7 @@ export function HomePage() {
           onClick={openActivity}
         />
       )}
-      <MatchQueueModal />
+      <MatchQueueModal inlineDetail />
     </AppShell>
   );
 }

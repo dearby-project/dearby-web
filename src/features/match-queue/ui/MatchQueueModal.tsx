@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { useRouter } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   Badge,
   Button,
@@ -19,29 +20,43 @@ import {
   Text,
   type Activity,
 } from '@dearby/design-system';
-import { QUEUE_PROGRAMS, selectActivity } from '@/entities/activity';
-import { startNavigation, WIDE_QUERY } from '@/shared/lib';
-import { useOpenerFocus } from '@/shared/ui';
+import {
+  nowMinute,
+  prefetchActivity,
+  selectActivity,
+} from '@/entities/activity';
+import { useSession } from '@/entities/session';
+import { startNavigation, useNow, WIDE_QUERY } from '@/shared/lib';
+import { SPARKLE_ICON, useOpenerFocus } from '@/shared/ui';
+import {
+  deleteQueueSignal,
+  postQueueSignal,
+  refetchQueue,
+  useQueue,
+  useRefillQueue,
+} from '../api/queue';
 import {
   QUEUE_SIGNAL,
-  sendQueueSignal,
   SKIP_EARLY_WITHIN,
   type QueueSignal,
+  type RemovingSignal,
 } from '../model/signals';
 import {
+  afterRefill,
   closeQueue,
+  firstUnreacted,
   goToCard,
-  QUEUE_TOTAL,
-  refillQueue,
-  remainingOf,
+  markLiked,
+  markReacted,
   removeCard,
   setQueueLeaving,
   setQueueSheet,
   startCards,
   useMatchQueue,
 } from '../model/store';
-import { FOLLOW_ICON, MORE_ICON, REASON_ICON, SKIP_ICON } from './icons';
-import { ProgramCard } from './ProgramCard';
+import type { QueueItem } from '../model/types';
+import { ActivityCard } from './ActivityCard';
+import { FLAG_ICON, MORE_ICON, SKIP_ICON } from './icons';
 import { ProgramScreen } from './ProgramScreen';
 import { QueueEnd } from './QueueEnd';
 import { QueueIntro } from './QueueIntro';
@@ -58,41 +73,79 @@ const INTRO_SURFACE =
 const INTRO_WAIT =
   'bg-[linear-gradient(180deg,rgba(255,255,255,.96),rgba(227,243,242,.96))] dark:bg-[linear-gradient(180deg,var(--glass),rgba(227,243,242,.96))]';
 
-/**
- * 맞춤 대기열(시안 "맞춤 대기열" ㉒-0 → ㉒ → ㉒-b, 흐름은 docs/flows/home.md). 홈 위에 전체 화면 모달로 뜬다.
- * 좁은 화면은 한 칸, 넓은 화면(md)은 두 칸 전체를 덮어 왼쪽 = 카드와 행동 줄, 오른쪽 = 지금 카드의 프로그램 화면이다(㉒-F).
- * 카드는 세로 9:16이고 쇼츠처럼 한 장씩 위아래로 넘긴다(계약 "맞춤 대기열 화면"): 카드 자리가 세로 스냅 스크롤이라 터치로 쓸어 넘기기 · 마우스 휠 · 화살표 키가
- * 모두 같은 스크롤이다. 마지막 카드 아래 한 장이 끝 화면이고, 위로 되돌아가 지난 카드를 다시 볼 수 있다. 시간이 지나 저절로 넘어가지는 않는다.
- * 관심 없음 · 덜 보기 · 숨기기는 카드가 위로 날아가며 목록에서 빠지고 그 자리에 다음 카드가 온다. 팔로우와 건너뛰기는 다음 카드로 넘긴다.
- * 좁은 화면에서 카드나 ⓘ를 누르면 프로그램 화면이 시트로 올라온다.
- * 프로그램 화면의 "모집 중" 행을 누르면 대기열을 닫고 그 활동의 상세로 간다: 넓은 화면은 이동 없이 홈의 두 칸 상세가 바로 뜨고, 좁은 화면은 /activities/{id}.
- * 키보드: Esc는 닫기. 아래 · 오른쪽 화살표와 PageDown은 다음 카드, 위 · 왼쪽 화살표와 PageUp은 이전 카드다(넓은 화면 오른쪽 칸에서는 스크롤, ⋯ 버튼과 메뉴에서는 메뉴의 키, 시트가 열려 있거나 누르고 있는 되풀이는 무시).
- * 진입 화면을 열면 처음 초점은 "첫 카드 보기"다. 초점은 모달 안에 머물고, 닫으면 연 곳(홈의 대기열 카드)으로, 시트를 닫으면 ⓘ나 카드로 돌아간다(useOpenerFocus).
- * 데이터와 신호 전송은 없다: 예시 프로그램과 화면 안 상태로만 움직이고, 신호는 model/signals에 이름만 있다
- */
+/** 진입 화면 더미에 쌓는 카드 수 */
+const INTRO_CARDS = 7;
+/** 마우스 끌기: 이만큼(px) 움직여야 끌기로 본다(그 전에는 누름이다) */
+const DRAG_START = 8;
+/** 마우스 끌기: 놓았을 때 이만큼(px, 카드 자리 높이의 15%와 작은 쪽) 끌었으면 다음 · 이전 장으로 넘긴다 */
+const DRAG_PAGE = 80;
+
 const reducedMotion = () =>
   matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function MatchQueueModal() {
+/** 화면이 저절로 남기는 반응(끝까지 봄 · 일찍 넘김 · 자세히 봄): 실패해도 화면은 그대로다 */
+const fire = (kind: QueueSignal, item: QueueItem) =>
+  void postQueueSignal(kind, item.activity.id).catch(() => {});
+
+/**
+ * 맞춤 대기열(시안 "맞춤 대기열" ㉒-0 → ㉒ → ㉒-b, 흐름은 docs/flows/home.md). 홈 · 발견 위에 전체 화면 모달로 뜬다.
+ * 카드는 서버의 오늘 묶음(GET /v1/discover/queue)이고 카드 한 장이 활동 하나다. 반응은 서버에 남기고(POST /v1/me/recommendation-signals) 화면은 받아 둔 묶음을 바로 고쳐 그린다.
+ * 좁은 화면은 한 칸, 넓은 화면(md)은 두 칸 전체를 덮어 왼쪽 = 카드와 행동 줄, 오른쪽 = 지금 카드의 프로그램 화면이다(㉒-F).
+ * 카드는 세로 9:16이고 쇼츠처럼 한 장씩 위아래로 넘긴다(계약 "맞춤 대기열 화면"): 카드 자리가 세로 스냅 스크롤이라 터치로 쓸어 넘기기는 브라우저의 스크롤 그대로이고,
+ * 마우스로 카드를 위아래로 끌기(놓으면 가까운 장으로 스냅) · 마우스 휠 · 화살표 키도 같은 스크롤을 움직인다. 마지막 카드 아래 한 장이 끝 화면이고, 위로 되돌아가 지난 카드를 다시 볼 수 있다.
+ * 관심 없어요 · 자격 안 됨 · 시리즈 숨기기는 카드가 위로 날아가며 묶음에서 빠지고 그 자리에 다음 카드가 온다. 관심 있어요 · 분야 덜 보기 · 건너뛰기는 다음 카드로 넘긴다.
+ * 좁은 화면에서 카드나 ⓘ를 누르면 프로그램 화면이 시트로 올라온다.
+ * 프로그램 화면의 "모집 중" 행을 누르면 대기열을 닫고 그 활동의 상세로 간다: inlineDetail(홈)의 넓은 화면은 이동 없이 홈의 두 칸 상세가 바로 뜨고, 그 밖에는 /activities/{id}.
+ * 키보드: Esc는 닫기. 아래 · 오른쪽 화살표와 PageDown은 다음 카드, 위 · 왼쪽 화살표와 PageUp은 이전 카드다(넓은 화면 오른쪽 칸에서는 스크롤, ⋯ 버튼과 메뉴에서는 메뉴의 키, 시트가 열려 있거나 누르고 있는 되풀이는 무시).
+ * 진입 화면을 열면 처음 초점은 "첫 카드 보기"다. 초점은 모달 안에 머물고, 닫으면 연 곳(대기열 카드)으로, 시트를 닫으면 ⓘ나 카드로 돌아간다(useOpenerFocus)
+ */
+export function MatchQueueModal({
+  inlineDetail = false,
+}: {
+  /** 넓은 화면에서 "모집 중" 행을 누르면 화면을 옮기지 않고 홈의 두 칸 상세로 띄운다(홈) */
+  inlineDetail?: boolean;
+}) {
   const router = useRouter();
-  const { open, stage, index, removed, sheet, leaving } = useMatchQueue();
+  const queryClient = useQueryClient();
+  const userId = useSession((state) => state.user?.id ?? null);
+  const queue = useQueue();
+  const refill = useRefillQueue();
+  const bundle = queue.data;
+  const items = bundle?.items ?? [];
+  const { open, stage, current, sheet, leaving, exhausted } = useMatchQueue();
+  const nowMin = nowMinute(useNow(60_000));
   const modalFocus = useOpenerFocus();
   const sheetFocus = useOpenerFocus();
   const shownAt = useRef(0);
-  const program = QUEUE_PROGRAMS[index];
-  // 넘김 목록의 장: 남은 카드(QUEUE_PROGRAMS 안의 자리)와 끝 화면(QUEUE_TOTAL)
-  const pages = [...remainingOf(removed), QUEUE_TOTAL];
-  const page = Math.max(pages.indexOf(index), 0);
+  // 지금 카드(없으면 끝 화면)와 그 장. 장은 카드들과 끝 화면 한 장이다
+  const index = items.findIndex((it) => it.activity.id === current);
+  const item = index >= 0 ? items[index] : undefined;
+  const page = item ? index : items.length;
   const scrollerRef = useRef<HTMLDivElement>(null);
   // 카드 자리(스크롤)가 그려져 있는지: 카드와 끝 화면 단계
   const scrolling = open && stage !== 'intro';
-  // 지금 카드에 넘김 신호를 이미 보냈는지(팔로우하고 넘기면 SKIP_EARLY · COMPLETE를 더 보내지 않는다)
+  // 지금 카드에 넘김 신호를 이미 보냈는지(관심 있어요 · 분야 덜 보기로 넘기면 SKIP_EARLY · COMPLETE를 더 보내지 않는다)
   const acted = useRef<string | null>(null);
+  // 빼는 중인 카드의 반응(날아가기가 끝나면 그것으로 묶음에서 뺀다)
+  const leavingWith = useRef<RemovingSignal>(QUEUE_SIGNAL.DISMISS);
+  // 마우스로 끄는 중인지(그동안은 스크롤이 멈춰도 카드를 바꾸지 않는다)
+  const dragging = useRef(false);
+  // 스크롤 이벤트가 읽는 지금의 카드 목록
+  const itemsRef = useRef(items);
+  useEffect(() => {
+    itemsRef.current = items;
+  });
 
   // 카드를 보기 시작한 때(건너뛰기가 이른지 가르는 기준)
   useEffect(() => {
     if (open && stage === 'cards') shownAt.current = Date.now();
-  }, [open, stage, index]);
+  }, [open, stage, current]);
+
+  // 지금 카드가 묶음에서 사라졌으면(다시 받은 묶음에서 걸러짐) 반응하지 않은 첫 카드로, 없으면 끝 화면으로 옮긴다
+  useEffect(() => {
+    if (!open || stage !== 'cards' || leaving || item || !bundle) return;
+    goToCard(firstUnreacted(bundle, userId)?.activity.id ?? null);
+  }, [open, stage, leaving, item, bundle, userId]);
 
   // 누른 버튼이 단계가 바뀌며 사라지면(첫 카드 보기, 마지막 장의 행동 줄) 초점을 닫기로 옮겨 모달 안에 둔다
   const contentRef = useRef<HTMLDivElement>(null);
@@ -106,50 +159,146 @@ export function MatchQueueModal() {
   }, [open, stage]);
 
   // 스크롤이 멈추면 보이는 장을 지금 카드로 삼는다. 아래로 넘겼으면 떠난 카드에 SKIP_EARLY(본 지 3초 안) · COMPLETE를 남긴다.
-  // 위로 되돌아갈 때는 남기지 않는다. 스와이프 · 휠 · 화살표 · 건너뛰기가 모두 이 길로 온다
+  // 위로 되돌아갈 때는 남기지 않는다. 터치 스와이프 · 마우스 끌기 · 휠 · 화살표 · 건너뛰기가 모두 이 길로 온다.
+  // 마우스 끌기도 여기서 받는다: 조금(DRAG_START) 움직이면 끌기가 되어 스냅을 잠시 끄고 스크롤을 손을 따라 옮기며(한 번에 한 장까지),
+  // 놓으면 충분히(DRAG_PAGE) 끌었을 때 다음 · 이전 장으로, 아니면 제자리로 부드럽게 붙인 뒤 스냅을 되돌린다. 끈 뒤 따라오는 누름(카드 열기 · 단추)은 한 번 막는다.
+  // 터치는 브라우저의 스크롤에 그대로 맡긴다(pointer 이벤트로 가로채지 않는다)
   useEffect(() => {
     const scroller = scrollerRef.current;
     if (!scrolling || !scroller) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const settle = () => {
       clearTimeout(timer);
-      if (!scroller.clientHeight) return;
+      const height = scroller.clientHeight;
+      if (!height || dragging.current) return;
       const state = useMatchQueue.getState();
       if (state.leaving) return;
-      const list = [...remainingOf(state.removed), QUEUE_TOTAL];
-      const at = Math.round(scroller.scrollTop / scroller.clientHeight);
-      const next = list[Math.min(Math.max(at, 0), list.length - 1)];
-      if (next === state.index) return;
-      const left = QUEUE_PROGRAMS[state.index];
-      if (next > state.index && left && acted.current !== left.id)
-        sendQueueSignal(
+      const list = itemsRef.current;
+      const at = Math.min(
+        Math.max(Math.round(scroller.scrollTop / height), 0),
+        list.length,
+      );
+      const next = list[at]?.activity.id ?? null;
+      if (next === state.current) return;
+      const from = list.findIndex((it) => it.activity.id === state.current);
+      const left = list[from];
+      if (left && at > from && acted.current !== left.activity.id) {
+        fire(
           Date.now() - shownAt.current < SKIP_EARLY_WITHIN
             ? QUEUE_SIGNAL.SKIP_EARLY
             : QUEUE_SIGNAL.COMPLETE,
-          left.id,
+          left,
         );
+        markReacted(queryClient, left);
+      }
       acted.current = null;
       goToCard(next);
     };
-    // scrollend가 없는 브라우저는 스크롤이 0.12초 멈추면 멈춘 것으로 본다
+    // scrollend가 없는 브라우저(iOS Safari 등)는 스크롤이 0.12초 멈추면 멈춘 것으로 본다
     const onScroll = () => {
       clearTimeout(timer);
       timer = setTimeout(settle, 120);
     };
+
+    let drag: { id: number; y: number; top: number } | null = null;
+    let restoreTimer: ReturnType<typeof setTimeout> | undefined;
+    const restoreSnap = () => {
+      clearTimeout(restoreTimer);
+      scroller.removeEventListener('scrollend', restoreSnap);
+      scroller.style.scrollSnapType = '';
+      delete scroller.dataset.dragging;
+      dragging.current = false;
+      settle();
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.pointerType !== 'mouse' || event.button !== 0) return;
+      drag = { id: event.pointerId, y: event.clientY, top: scroller.scrollTop };
+    };
+    const onPointerMove = (event: PointerEvent) => {
+      if (!drag || event.pointerId !== drag.id) return;
+      const dy = event.clientY - drag.y;
+      if (!dragging.current) {
+        if (Math.abs(dy) < DRAG_START) return;
+        if (useMatchQueue.getState().leaving) return void (drag = null);
+        dragging.current = true;
+        clearTimeout(restoreTimer);
+        scroller.setPointerCapture(event.pointerId);
+        scroller.style.scrollSnapType = 'none';
+        scroller.dataset.dragging = '';
+      }
+      event.preventDefault();
+      const height = scroller.clientHeight;
+      const base = Math.round(drag.top / height) * height;
+      const max = scroller.scrollHeight - height;
+      scroller.scrollTop = Math.min(
+        Math.max(drag.top - dy, base - height, 0),
+        base + height,
+        max,
+      );
+    };
+    const onPointerUp = (event: PointerEvent) => {
+      if (!drag || event.pointerId !== drag.id) return;
+      const { y, top } = drag;
+      drag = null;
+      if (!dragging.current) return;
+      if (scroller.hasPointerCapture(event.pointerId))
+        scroller.releasePointerCapture(event.pointerId);
+      const block = (click: MouseEvent) => {
+        click.preventDefault();
+        click.stopPropagation();
+      };
+      window.addEventListener('click', block, { capture: true, once: true });
+      setTimeout(() => window.removeEventListener('click', block, true));
+      const height = scroller.clientHeight;
+      const dy = event.type === 'pointercancel' ? 0 : event.clientY - y;
+      const from = Math.round(top / height);
+      const last = Math.round(scroller.scrollHeight / height) - 1;
+      const moved = Math.abs(dy) >= Math.min(DRAG_PAGE, height * 0.15);
+      const to = Math.min(
+        Math.max(from - (moved ? Math.sign(dy) : 0), 0),
+        last,
+      );
+      const target = to * height;
+      if (Math.abs(scroller.scrollTop - target) < 1) return restoreSnap();
+      scroller.addEventListener('scrollend', restoreSnap);
+      // scrollend가 없는 브라우저와 동작 줄이기(바로 옮김)를 위한 대비
+      restoreTimer = setTimeout(restoreSnap, reducedMotion() ? 0 : 600);
+      scroller.scrollTo({
+        top: target,
+        behavior: reducedMotion() ? 'instant' : 'smooth',
+      });
+    };
+    const onDragStart = (event: DragEvent) => event.preventDefault();
+
     scroller.addEventListener('scroll', onScroll, { passive: true });
     scroller.addEventListener('scrollend', settle);
+    scroller.addEventListener('pointerdown', onPointerDown);
+    scroller.addEventListener('pointermove', onPointerMove);
+    scroller.addEventListener('pointerup', onPointerUp);
+    scroller.addEventListener('pointercancel', onPointerUp);
+    scroller.addEventListener('dragstart', onDragStart);
     return () => {
       clearTimeout(timer);
+      clearTimeout(restoreTimer);
+      dragging.current = false;
+      scroller.style.scrollSnapType = '';
+      delete scroller.dataset.dragging;
       scroller.removeEventListener('scroll', onScroll);
       scroller.removeEventListener('scrollend', settle);
+      scroller.removeEventListener('scrollend', restoreSnap);
+      scroller.removeEventListener('pointerdown', onPointerDown);
+      scroller.removeEventListener('pointermove', onPointerMove);
+      scroller.removeEventListener('pointerup', onPointerUp);
+      scroller.removeEventListener('pointercancel', onPointerUp);
+      scroller.removeEventListener('dragstart', onDragStart);
     };
-  }, [scrolling]);
+  }, [scrolling, queryClient]);
 
   // 스크롤 밖에서 카드가 바뀌면(다시 열기, 더 받기) 그 장으로 바로 옮긴다. 한 장 차이(키 · 단추)만 부드럽게 넘긴다.
   // 카드를 빼면 다음 카드가 같은 장으로 올라와 스크롤은 그대로다
   useEffect(() => {
     const scroller = scrollerRef.current;
-    if (!open || !scroller) return;
+    if (!open || !scroller || dragging.current) return;
     const top = page * scroller.clientHeight;
     const gap = Math.abs(scroller.scrollTop - top);
     if (gap < 2) return;
@@ -172,7 +321,7 @@ export function MatchQueueModal() {
     content
       .querySelector<HTMLElement>('[data-queue-current] article')
       ?.focus({ preventScroll: true });
-  }, [open, index]);
+  }, [open, current]);
 
   // 마우스 휠 · 트랙패드: 스냅 스크롤에 맡기면 한 눈금(약 100px)은 제자리로 되돌아가고 트랙패드의 관성은 여러 장을 건너뛴다.
   // 그래서 휠은 직접 받아 한 번 굴릴 때(휠 이벤트가 0.2초 넘게 끊기기 전까지) 한 장만 넘긴다
@@ -205,8 +354,8 @@ export function MatchQueueModal() {
   // 한 장 위아래로 넘긴다(건너뛰기 단추 · 화살표 키 · 휠). 신호는 스크롤이 멈출 때 남긴다
   const step = (delta: number) => {
     const scroller = scrollerRef.current;
-    if (!scroller || leaving) return;
-    const to = Math.min(Math.max(page + delta, 0), pages.length - 1);
+    if (!scroller || leaving || dragging.current) return;
+    const to = Math.min(Math.max(page + delta, 0), items.length);
     scroller.scrollTo({
       top: to * scroller.clientHeight,
       behavior: reducedMotion() ? 'instant' : 'smooth',
@@ -216,34 +365,71 @@ export function MatchQueueModal() {
     stepRef.current = step;
   });
   const skip = () => step(1);
-  const follow = () => {
-    if (!program || leaving) return;
-    sendQueueSignal(QUEUE_SIGNAL.LIKE, program.id);
-    acted.current = program.id;
+  // 관심 있어요: 남기고 다음 카드로. 이미 남긴 카드면 지운다(DELETE kind=LIKE, 넘기지 않는다). 실패하면 하트를 되돌린다
+  const like = () => {
+    if (!item || leaving) return;
+    const id = item.activity.id;
+    if (item.liked) {
+      markLiked(queryClient, id, false);
+      deleteQueueSignal(QUEUE_SIGNAL.LIKE, id).catch(() =>
+        markLiked(queryClient, id, true),
+      );
+      return;
+    }
+    markLiked(queryClient, id, true);
+    postQueueSignal(QUEUE_SIGNAL.LIKE, id).catch(() =>
+      markLiked(queryClient, id, false),
+    );
+    acted.current = id;
     step(1);
   };
-  // 카드를 뺀다: 위로 날아간 뒤 목록에서 빠지고 그 자리에 다음 카드. 동작 줄이기면 바로 뺀다
-  const leave = (signal: QueueSignal) => {
-    if (!program || leaving) return;
-    sendQueueSignal(signal, program.id);
-    if (reducedMotion()) removeCard();
+  // 카드 두 번 누르기는 남기기만 한다(이미 남겼으면 그대로)
+  const likeByTap = () => {
+    if (item && !item.liked) like();
+  };
+  // 카드를 뺀다: 위로 날아간 뒤 묶음에서 빠지고 그 자리에 다음 카드. 동작 줄이기면 바로 뺀다. 남기지 못했으면 서버의 묶음을 다시 받는다
+  const leave = (signal: RemovingSignal) => {
+    if (!item || leaving) return;
+    postQueueSignal(signal, item.activity.id).catch(() =>
+      refetchQueue(queryClient),
+    );
+    leavingWith.current = signal;
+    if (reducedMotion()) removeCard(queryClient, item, signal);
     else setQueueLeaving(true);
   };
+  // 분야 덜 보기: 고른 분야를 덜 보이게 하고 다음 카드로(카드는 묶음에 남는다)
+  const lessField = (tagId: string) => {
+    if (!item || leaving) return;
+    fireLessField(item, tagId);
+    markReacted(queryClient, item);
+    acted.current = item.activity.id;
+    step(1);
+  };
   const openDetail = () => {
-    if (!program) return;
-    sendQueueSignal(QUEUE_SIGNAL.OPEN_DETAIL, program.id);
+    if (!item) return;
+    fire(QUEUE_SIGNAL.OPEN_DETAIL, item);
     // 넓은 화면은 오른쪽 칸에 이미 프로그램 화면이 있다
     if (!matchMedia(WIDE_QUERY).matches) setQueueSheet(true);
   };
-  // 프로그램 화면의 "모집 중" 행: 대기열을 닫고 그 활동의 상세로. 넓은 화면은 홈에서 고른 것으로만 바꿔 바로 두 칸 상세가 뜨고
-  // (한 열 화면을 스치지 않고 이력도 남지 않는다), 좁은 화면은 상세 화면으로 간다
+  // 프로그램 화면의 "모집 중" 행: 대기열을 닫고 그 활동의 상세로. 홈의 넓은 화면은 홈에서 고른 것으로만 바꿔 바로 두 칸 상세가 뜨고
+  // (한 열 화면을 스치지 않고 이력도 남지 않는다), 그 밖에는 상세 화면으로 간다
   const openActivity = (row: Activity) => {
     closeQueue();
-    selectActivity({ id: row.id, from: 'feed' });
-    if (matchMedia(WIDE_QUERY).matches) return;
+    prefetchActivity(queryClient, row.id);
+    if (inlineDetail) {
+      selectActivity({ id: row.id, from: 'feed' });
+      if (matchMedia(WIDE_QUERY).matches) return;
+    }
     const href = `/activities/${row.id}`;
     startNavigation(href);
     router.push(href);
+  };
+  const more = () => {
+    if (!bundle || refill.isPending) return;
+    const before = bundle.totalCount;
+    refill.mutate(undefined, {
+      onSuccess: (next) => afterRefill(before, next, userId),
+    });
   };
   // 화살표로 넘기기: 모달 어디에 초점이 있어도(카드가 새로 그려져 초점이 모달 상자로 떨어졌을 때 포함) 듣는다.
   // 다만 넓은 화면 오른쪽 칸(화살표는 스크롤), ⋯ 버튼과 그 메뉴(메뉴의 키), 시트가 열려 있을 때, 누르고 있어 되풀이되는 키는 넘기지 않는다
@@ -271,12 +457,17 @@ export function MatchQueueModal() {
     step(delta);
   };
 
+  const total = bundle?.totalCount ?? 0;
+  const seen = bundle?.seen ?? 0;
   // 진입 화면의 카드 더미: 지금 볼 카드가 맨 위, 이어서 남은 카드, 이미 본 카드
   const stack = [
-    ...QUEUE_PROGRAMS.slice(index),
-    ...QUEUE_PROGRAMS.slice(0, index),
-  ];
-  const position = stage === 'end' ? QUEUE_TOTAL : index + 1;
+    ...items.slice(Math.max(index, 0)),
+    ...items.slice(0, Math.max(index, 0)),
+  ].slice(0, INTRO_CARDS);
+  // "3 / 7": 본 수 + 1 / 전체(서버 안내). 끝 화면은 전체 / 전체
+  const position = stage === 'end' ? total : Math.min(seen + 1, total);
+  // 끝 화면의 글: 더 받아도 그대로였거나 오늘 고른 활동이 없다
+  const nothingMore = exhausted || total === 0;
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && closeQueue()}>
@@ -320,7 +511,12 @@ export function MatchQueueModal() {
             className={`relative min-h-0 ${stage === 'intro' ? INTRO_SURFACE : ''}`}
           >
             {stage === 'intro' ? (
-              <QueueIntro programs={stack} onStart={startCards} />
+              <QueueIntro
+                items={stack}
+                total={total}
+                personalized={bundle?.personalized ?? false}
+                onStart={startCards}
+              />
             ) : (
               <>
                 <div className="absolute inset-x-4 top-4 flex items-center justify-between md:top-2">
@@ -331,20 +527,20 @@ export function MatchQueueModal() {
                     aria-label="닫기"
                     onClick={closeQueue}
                   />
-                  {/* 보이는 글은 "3 / 7", 읽히는 글은 "7개 중 3번째". 카드를 넘기면 바뀐 순서를 알린다 */}
+                  {/* 보이는 글은 "3 / 7", 읽히는 글은 "7개 중 3번째". 카드를 넘기면 바뀐 순서를 알린다. 오늘 고른 활동이 없으면 비운다 */}
                   <Text
                     as="span"
                     role="status"
                     variant="control"
                     weight="bold"
                     tabular
-                    className="flex h-9 items-center rounded-full border-[.5px] border-black/8 bg-glass px-3.5 shadow-[0_4px_16px_rgba(0,0,0,.08)] backdrop-blur-[18px] dark:border-white/8 dark:shadow-control"
+                    className={`flex h-9 items-center rounded-full border-[.5px] border-black/8 bg-glass px-3.5 shadow-[0_4px_16px_rgba(0,0,0,.08)] backdrop-blur-[18px] dark:border-white/8 dark:shadow-control ${total === 0 ? 'invisible' : ''}`}
                   >
                     <span aria-hidden>
-                      {position} / {QUEUE_TOTAL}
+                      {position} / {total}
                     </span>
                     <span className="sr-only">
-                      {QUEUE_TOTAL}개 중 {position}번째
+                      {total}개 중 {position}번째
                     </span>
                   </Text>
                   <DropdownMenu>
@@ -353,7 +549,7 @@ export function MatchQueueModal() {
                         variant="glass"
                         size="icon"
                         aria-label="더 보기"
-                        disabled={stage === 'end'}
+                        disabled={stage === 'end' || !item}
                       >
                         <Svg src={MORE_ICON} />
                       </Button>
@@ -364,74 +560,102 @@ export function MatchQueueModal() {
                       >
                         관심 없어요
                       </DropdownMenuItem>
-                      <DropdownMenuItem
-                        onSelect={() => leave(QUEUE_SIGNAL.LESS_FIELD)}
-                      >
-                        이 분야는 덜 보기
-                      </DropdownMenuItem>
+                      {/* 분야 덜 보기: 그 카드의 분야마다 한 줄(분야가 없으면 없다) */}
+                      {item?.fields.map((field) => (
+                        <DropdownMenuItem
+                          key={field.id}
+                          onSelect={() => lessField(field.id)}
+                        >
+                          {field.name} 분야 덜 보기
+                        </DropdownMenuItem>
+                      ))}
                       <DropdownMenuItem
                         onSelect={() => leave(QUEUE_SIGNAL.HIDE_PROGRAM)}
                       >
                         이 프로그램 숨기기
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onSelect={() => leave(QUEUE_SIGNAL.INELIGIBLE)}
+                      >
+                        지원 자격이 안 돼요
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </div>
                 {/* 카드 자리: 세로 스냅 스크롤. 한 장이 이 자리의 높이이고 그 안에 이유 칩과 9:16 카드를 가운데 둔다.
                     카드 폭은 자리 폭과 (높이 - 이유 칩 줄) × 9/16 가운데 작은 쪽이다(폰에서는 거의 가득). 지금 장이 아닌 장은 초점 · 읽기에서 뺀다.
-                    카드를 빼면 다음 카드가 같은 자리로 올라와야 해서 브라우저의 스크롤 고정(overflow-anchor)을 끈다 */}
+                    카드를 빼면 다음 카드가 같은 자리로 올라와야 해서 브라우저의 스크롤 고정(overflow-anchor)을 끈다.
+                    터치는 브라우저의 스크롤 그대로이고(touch-action을 막지 않는다) 마우스는 끌기로 넘긴다(위 효과) */}
                 <div
                   ref={scrollerRef}
-                  className="absolute inset-x-0 bottom-[118px] top-[76px] snap-y snap-mandatory overflow-y-auto overscroll-contain [overflow-anchor:none] md:bottom-[100px] md:top-[60px]"
+                  className="absolute inset-x-0 bottom-[118px] top-[76px] select-none snap-y snap-mandatory overflow-y-auto overscroll-contain [overflow-anchor:none] data-dragging:cursor-grabbing md:bottom-[100px] md:top-[60px]"
                 >
-                  {pages.map((at) => {
-                    const item = QUEUE_PROGRAMS[at];
-                    const current = at === index;
+                  {items.map((it, at) => {
+                    const here = at === page;
                     return (
                       <div
-                        key={item?.id ?? 'end'}
-                        data-queue-current={current || undefined}
-                        inert={!current}
+                        key={it.activity.id}
+                        data-queue-current={here || undefined}
+                        inert={!here}
                         className="flex h-full snap-start snap-always items-center justify-center px-6 py-3 [container-type:size] md:px-4"
                       >
-                        {item ? (
-                          <div className="flex w-[min(100%,calc((100cqh-36px)*9/16))] flex-col">
-                            <ul className="mb-3 flex h-6 flex-wrap gap-1.5 overflow-hidden">
-                              {item.reasons.map((reason) => (
-                                <li key={reason.text} className="flex">
-                                  <Badge variant="mint">
-                                    <Svg src={REASON_ICON[reason.kind]} />
-                                    {reason.text}
-                                  </Badge>
-                                </li>
-                              ))}
-                            </ul>
-                            <ProgramCard
-                              program={item}
-                              leaving={current && leaving}
-                              onOpen={openDetail}
-                              onFollow={follow}
-                              onLeft={removeCard}
-                            />
-                          </div>
-                        ) : (
-                          <div className="size-full">
-                            <QueueEnd />
-                          </div>
-                        )}
+                        <div className="flex w-[min(100%,calc((100cqh-36px)*9/16))] flex-col">
+                          <ul className="mb-3 flex h-6 flex-wrap gap-1.5 overflow-hidden">
+                            {it.reasons.map((reason) => (
+                              <li key={reason} className="flex">
+                                <Badge variant="mint">
+                                  <Svg
+                                    src={
+                                      reason.endsWith('마감')
+                                        ? FLAG_ICON
+                                        : SPARKLE_ICON
+                                    }
+                                  />
+                                  {reason}
+                                </Badge>
+                              </li>
+                            ))}
+                          </ul>
+                          <ActivityCard
+                            item={it}
+                            nowMin={nowMin}
+                            leaving={here && leaving}
+                            onOpen={openDetail}
+                            onLike={likeByTap}
+                            onLeft={() =>
+                              removeCard(queryClient, it, leavingWith.current)
+                            }
+                          />
+                        </div>
                       </div>
                     );
                   })}
+                  <div
+                    key="end"
+                    data-queue-current={page === items.length || undefined}
+                    inert={page !== items.length}
+                    className="flex h-full snap-start snap-always items-center justify-center px-6 py-3 md:px-4"
+                  >
+                    <div className="size-full">
+                      <QueueEnd exhausted={nothingMore} />
+                    </div>
+                  </div>
                 </div>
                 {/* 행동 줄: 상세와 같은 고정 CTA 줄을 셋(끝 화면은 둘)으로 나눈다 */}
                 <div className="absolute inset-x-0 bottom-0 px-6 pb-9 md:px-4 md:pb-5">
                   {stage === 'end' ? (
                     <div key="end" className="grid grid-cols-2 gap-3">
-                      <Button variant="mint" size="lg" onClick={refillQueue}>
-                        더 받기
+                      <Button
+                        variant="mint"
+                        size="lg"
+                        disabled={exhausted}
+                        aria-busy={refill.isPending || undefined}
+                        onClick={more}
+                      >
+                        {refill.isError ? '다시 받기' : '더 받기'}
                       </Button>
                       <Button size="lg" onClick={closeQueue}>
-                        홈으로
+                        {inlineDetail ? '홈으로' : '닫기'}
                       </Button>
                     </div>
                   ) : (
@@ -448,9 +672,13 @@ export function MatchQueueModal() {
                         <Svg src={SKIP_ICON} />
                         건너뛰기
                       </Button>
-                      <Button size="lg" onClick={follow}>
-                        <Svg src={FOLLOW_ICON} />
-                        팔로우
+                      <Button
+                        size="lg"
+                        icon={item?.liked ? 'heartFill' : 'heart'}
+                        aria-pressed={item?.liked ?? false}
+                        onClick={like}
+                      >
+                        관심 있어요
                       </Button>
                     </div>
                   )}
@@ -463,13 +691,14 @@ export function MatchQueueModal() {
             data-queue-program
             className={`hidden min-h-0 md:block ${stage === 'intro' ? INTRO_WAIT : ''}`}
           >
-            {stage === 'cards' && program && (
+            {stage === 'cards' && item && (
               <div
-                key={program.id}
+                key={item.activity.id}
                 className="h-full overflow-y-auto px-6 pt-14 animate-in fade-in-0 duration-100"
               >
                 <ProgramScreen
-                  program={program}
+                  program={item.program}
+                  nowMin={nowMin}
                   onSelectActivity={openActivity}
                 />
               </div>
@@ -477,17 +706,18 @@ export function MatchQueueModal() {
           </div>
         </div>
         {/* 좁은 화면: 카드나 ⓘ를 누르면 프로그램 화면이 시트로 */}
-        {program && (
+        {item && (
           <Sheet open={sheet} onOpenChange={setQueueSheet}>
             <SheetContent
               aria-describedby={undefined}
               onCloseAutoFocus={sheetFocus.restoreFocus}
             >
               {sheetFocus.capture}
-              <SheetHeader title={program.title} />
+              <SheetHeader title={item.program.name} />
               <div className="-mx-5 min-h-0 overflow-y-auto px-5">
                 <ProgramScreen
-                  program={program}
+                  program={item.program}
+                  nowMin={nowMin}
                   onSelectActivity={openActivity}
                 />
               </div>
@@ -496,5 +726,12 @@ export function MatchQueueModal() {
         )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** 분야 덜 보기를 남긴다. 그 카드의 fields에서 고른 분야 id를 함께 보낸다 */
+function fireLessField(item: QueueItem, tagId: string) {
+  void postQueueSignal(QUEUE_SIGNAL.LESS_FIELD, item.activity.id, tagId).catch(
+    () => {},
   );
 }

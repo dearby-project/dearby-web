@@ -1,29 +1,30 @@
 /**
- * 맞춤 대기열이 서버에 보낼 신호(시안 "맞춤 대기열 화면", 계약 "맞춤 대기열" 2026-10-24). 프로그램 id 기준이다.
- * 신호를 받는 서버 API가 아직 없어 이름만 한 곳에 모아 둔다: 화면은 sendQueueSignal만 부르고, API가 생기면 이 함수만 채운다.
+ * 맞춤 대기열의 반응(dearby-server docs/api/recommendation.md "신호", 계약 "맞춤 대기열의 추천"). 활동 id 기준이다.
+ * 직접 누르는 것: 관심 있어요 · 관심 없어요 · 분야 덜 보기 · 시리즈 숨기기 · 자격 안 됨. 화면이 저절로 남기는 것: 끝까지 봄 · 일찍 넘김 · 자세히 봄
  */
 export const QUEUE_SIGNAL = {
-  /** 관심 없음 */
-  DISMISS: 'DISMISS',
-  /** 건너뛰기 · 아래 카드로 넘김: 카드를 본 지 SKIP_EARLY_WITHIN 안 */
-  SKIP_EARLY: 'SKIP_EARLY',
-  /** 건너뛰기 · 아래 카드로 넘김: 그보다 오래 본 뒤(끝까지 봄) */
-  COMPLETE: 'COMPLETE',
-  /** 팔로우(프로그램 팔로우) */
+  /** 관심 있어요(행동 줄 · 카드 두 번 누르기). 다시 누르면 DELETE kind=LIKE */
   LIKE: 'LIKE',
-  /** 카드나 ⓘ를 눌러 프로그램 화면을 봄 */
-  OPEN_DETAIL: 'OPEN_DETAIL',
-  /** ⋯ 메뉴의 "이 분야는 덜 보기"(시안 "분야 팔로우"의 반대 신호) */
+  /** 관심 없어요(행동 줄 · ⋯) */
+  DISMISS: 'DISMISS',
+  /** ⋯ 분야 덜 보기(+ 그 카드 fields의 id). 카드는 묶음에 남고 다음 카드로 넘어간다 */
   LESS_FIELD: 'LESS_FIELD',
-  /** ⋯ 메뉴의 "이 프로그램 숨기기"(계약 "시리즈 숨기기") */
+  /** ⋯ 이 시리즈 숨기기: 그 활동의 시리즈 전체가 빠진다 */
   HIDE_PROGRAM: 'HIDE_PROGRAM',
+  /** ⋯ 자격이 안 돼요 */
+  INELIGIBLE: 'INELIGIBLE',
+  /** 아래 카드로 넘김: 카드를 본 지 SKIP_EARLY_WITHIN 뒤(끝까지 봄) */
+  COMPLETE: 'COMPLETE',
+  /** 아래 카드로 넘김: 카드를 본 지 SKIP_EARLY_WITHIN 안 */
+  SKIP_EARLY: 'SKIP_EARLY',
+  /** 카드나 ⓘ를 눌러 프로그램 화면을 봄. 본 수에 세지 않는다 */
+  OPEN_DETAIL: 'OPEN_DETAIL',
 } as const;
 
 export type QueueSignal = (typeof QUEUE_SIGNAL)[keyof typeof QUEUE_SIGNAL];
 
+/** 카드를 묶음에서 빼는 반응(서버가 다음에 읽을 때 거른다). 뺀 카드는 본 수에도 세지 않는다 */
+export type RemovingSignal = 'DISMISS' | 'HIDE_PROGRAM' | 'INELIGIBLE';
+
 /** 건너뛰기를 SKIP_EARLY로 보는 시간(ms) */
 export const SKIP_EARLY_WITHIN = 3000;
-
-/** 신호를 보낸다. 지금은 보낼 곳이 없어 아무것도 하지 않는다 */
-// oxlint-disable-next-line no-unused-vars
-export function sendQueueSignal(signal: QueueSignal, programId: string) {}
