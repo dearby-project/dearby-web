@@ -41,6 +41,11 @@ import { startNavigation, useNow } from '@/shared/lib';
 import { LoadError } from '@/shared/ui';
 import { useTimeline } from '../model/use-timeline';
 import { ProgressBar } from './ProgressBar';
+import {
+  ScheduleCalendar,
+  ScheduleViewSwitch,
+  type ScheduleView,
+} from './ScheduleViews';
 import { TrackSheet } from './TrackSheet';
 
 /**
@@ -59,6 +64,8 @@ export function TimelineCards({
 }) {
   const { timeline, loading, failed, retry, pick } = useTimeline(activity.id);
   const [choosing, setChoosing] = useState(false);
+  // 프로그램의 일정은 달력이 기본(계약 02 "활동의 시간표")
+  const [view, setView] = useState<ScheduleView>('calendar');
   const nowMin = nowMinute(useNow(60_000));
   // 쉬는 날은 반복 일정에만 걸린다(반복이 없으면 받지 않는다)
   const holidays = useActivityHolidays(activity.id, {
@@ -87,6 +94,11 @@ export function TimelineCards({
   const selecting =
     applicant && !isConfirmed(selection) && !failedStage(selection);
   const links = timeline.schedules.filter((item) => item.onlineUrl);
+  // 달력 · 주간 보기는 날짜 있는 일정이 있는 프로그램에만(이벤트는 시간표로 본다)
+  const viewable =
+    activity.program.mode !== 'EVENT' &&
+    timeline.schedules.some((item) => item.from !== null);
+  const shown = viewable ? view : 'list';
   // 바뀐 일정: "이 일정만" 고치거나 취소한 회차와 쉬는 날(지나간 것은 빼고)
   const changes = scheduleChanges(
     timeline.schedules,
@@ -139,14 +151,27 @@ export function TimelineCards({
       {schedule.length > 0 ? (
         <ScheduleCard groups={[]}>
           <ScheduleCard.Title />
-          <Timeline groups={[]}>
-            <Timeline.Group group={{ title: '활동', items: [] }}>
-              {schedule.map((row) => (
-                <Timeline.Item key={row.id} item={row} />
-              ))}
-            </Timeline.Group>
-          </Timeline>
-          <ScheduleChangeList changes={changes} className="mt-1" />
+          {viewable && <ScheduleViewSwitch value={view} onChange={setView} />}
+          {shown === 'list' ? (
+            <>
+              <Timeline groups={[]}>
+                <Timeline.Group group={{ title: '활동', items: [] }}>
+                  {schedule.map((row) => (
+                    <Timeline.Item key={row.id} item={row} />
+                  ))}
+                </Timeline.Group>
+              </Timeline>
+              <ScheduleChangeList changes={changes} className="mt-1" />
+            </>
+          ) : (
+            <ScheduleCalendar
+              activityId={activity.id}
+              view={shown}
+              schedules={timeline.schedules}
+              holidays={holidays.data?.holidays ?? []}
+              today={dayKeyAt(nowMin)}
+            />
+          )}
           {selecting && (
             <ScheduleCard.Note className="mt-1">
               {/* 캘린더 구독으로(그 주소를 캘린더 앱에 넣어 두면 합격한 뒤 일정이 들어온다) */}
