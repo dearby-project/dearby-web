@@ -158,3 +158,16 @@ html {
 iframe[src*='recaptcha'] {
   pointer-events: auto;
 }
+
+/*
+ * 모든 글자는 Pretendard(2026-11-17 결정). Tailwind 기본 스타일이 pre · code · kbd · samp를 시스템 고정폭 글꼴로 되돌려 두어
+ * 이 요소를 쓰는 화면(오픈소스 라이선스 원문 등)이 브라우저 기본 글꼴로 그려졌다. 폼 컨트롤(input · textarea · select · button)은 기본 스타일이 글꼴을 물려받게 해 두었다
+ */
+@layer base {
+  pre,
+  code,
+  kbd,
+  samp {
+    @apply font-sans;
+  }
+}
