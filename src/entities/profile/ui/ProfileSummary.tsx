@@ -22,7 +22,7 @@ import { JobLine } from './JobLine';
  * 토스트는 행동 버튼이 있어 스스로 닫히지 않는다(Material 3 스낵바 접근성 "Snackbars with actions shouldn't auto-dismiss").
  * 같은 id라 여러 번 눌러도 하나만 남는다
  */
-function openDiscordApp(event: MouseEvent<HTMLElement>) {
+export function openDiscordApp(event: MouseEvent<HTMLElement>) {
   if (event.button !== 0 || event.metaKey || event.ctrlKey) return;
   if (event.shiftKey || event.altKey) return;
   const link = (event.target as Element).closest('a');

@@ -25,11 +25,17 @@ const KINDS: Partial<Record<ContactType, { icon: IconName; action: string }>> =
  * 서버가 인증한 이메일 · 전화(`verified: true`)는 화면 읽기 이름에만 "(인증됨)"을 붙인다(시안 ㉗-a에 표시가 없어 보이는 글자는 더하지 않는다).
  * 인증한 전화는 E.164(+821012345678)로 저장돼 있어 국내 표기(010-1234-5678)로 바꿔 보이고, 복사도 보이는 값을 복사한다(전화 걸기 주소는 받은 값 그대로).
  */
-export function ContactList({ contacts }: { contacts: Contact[] }) {
+export function ContactList({
+  contacts,
+  className = 'mt-4',
+}: {
+  contacts: Contact[];
+  className?: string;
+}) {
   const rows = contacts.filter((contact) => KINDS[contact.type]);
   if (rows.length === 0) return null;
   return (
-    <ListGroup className="mt-4">
+    <ListGroup className={className}>
       {rows.map((contact) => {
         const { type } = contact;
         const value =
