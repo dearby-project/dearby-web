@@ -34,7 +34,7 @@ export function SaveActivityTile({ activity }: { activity: ActivityRecord }) {
           flow.saveType === 'APPLIED'
             ? 'check'
             : flow.saveType === 'BOOKMARKED'
-              ? 'heartFill'
+              ? 'bookmarkFill'
               : 'addCircle'
         }
         label={flow.label}
@@ -56,7 +56,7 @@ export function SaveActivityTile({ activity }: { activity: ActivityRecord }) {
                 {choices.map((choice) => (
                   <ListRow
                     key={choice.type}
-                    icon={choice.type === 'APPLIED' ? 'flag' : 'heart'}
+                    icon={choice.type === 'APPLIED' ? 'flag' : 'bookmark'}
                     title={choice.title}
                     subtitle={choice.subtitle}
                     selected={flow.saveType === choice.type}

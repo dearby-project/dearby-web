@@ -117,7 +117,7 @@ export function TimetableScreen({ activity }: { activity: ActivityRecord }) {
                 >
                   {flow.pickedCount > 0
                     ? `${flow.pickedCount}개를 내 일정에 담았어요`
-                    : '들을 항목을 하트로 담아 보세요'}
+                    : '들을 항목을 더하기로 담아 보세요'}
                 </Text>
               )}
               {flow.tags.length > 0 && (

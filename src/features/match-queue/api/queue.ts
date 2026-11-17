@@ -85,11 +85,3 @@ export function postQueueSignal(
     body: { activityId, kind, ...(tagId && { tagId }) },
   });
 }
-
-/** 반응을 지운다(DELETE …?activityId=&kind= → 204, 없어도 204). 관심 취소는 kind=LIKE다 */
-export function deleteQueueSignal(kind: QueueSignal, activityId: string) {
-  const query = new URLSearchParams({ activityId, kind });
-  return authorizedFetch<unknown>(`/v1/me/recommendation-signals?${query}`, {
-    method: 'DELETE',
-  });
-}

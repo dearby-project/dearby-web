@@ -1,7 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { Button, RowList, Text } from '@dearby/design-system';
+import {
+  Button,
+  Icon,
+  ListGroup,
+  ListRow,
+  RowList,
+  Text,
+} from '@dearby/design-system';
 import {
   isProfileMissing,
   ProfileSummary,
@@ -64,6 +71,7 @@ export function ProfilePage() {
           <>
             <ProfileSummary profile={profile} joinedAt={profile.joinedAt} />
             <MyCards />
+            <BookmarksRow />
             <MyActivityHistory />
             <MyProjects />
           </>
@@ -108,6 +116,26 @@ function MyActivityHistory() {
       ]}
       onNavigate={startNavigation}
     />
+  );
+}
+
+/** 찜한 활동(북마크 "찜", 맞춤 대기열 · 활동 상세 어디서 찜해도 같은 찜)을 다시 보는 줄(2026-11-17 결정) */
+const BOOKMARKS_PATH = '/profile/bookmarks';
+function BookmarksRow() {
+  return (
+    <ListGroup className="mt-3">
+      <ListRow
+        asChild
+        icon="bookmark"
+        title="찜한 활동"
+        trailing={<Icon name="chevronRight" className="size-4" />}
+      >
+        <Link
+          href={BOOKMARKS_PATH}
+          onNavigate={() => startNavigation(BOOKMARKS_PATH)}
+        />
+      </ListRow>
+    </ListGroup>
   );
 }
 

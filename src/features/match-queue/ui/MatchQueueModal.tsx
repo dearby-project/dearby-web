@@ -25,11 +25,15 @@ import {
   prefetchActivity,
   selectActivity,
 } from '@/entities/activity';
+import {
+  deleteBookmark,
+  putBookmark,
+  refreshBookmarks,
+} from '@/entities/bookmark';
 import { useSession } from '@/entities/session';
 import { startNavigation, useNow, WIDE_QUERY } from '@/shared/lib';
 import { SPARKLE_ICON, useOpenerFocus } from '@/shared/ui';
 import {
-  deleteQueueSignal,
   postQueueSignal,
   refetchQueue,
   useQueue,
@@ -46,7 +50,7 @@ import {
   closeQueue,
   firstUnreacted,
   goToCard,
-  markLiked,
+  markBookmarked,
   markReacted,
   removeCard,
   setQueueLeaving,
@@ -93,7 +97,7 @@ const fire = (kind: QueueSignal, item: QueueItem) =>
  * 좁은 화면은 한 칸, 넓은 화면(md)은 두 칸 전체를 덮어 왼쪽 = 카드와 행동 줄, 오른쪽 = 지금 카드의 프로그램 화면이다(㉒-F).
  * 카드는 세로 9:16이고 쇼츠처럼 한 장씩 위아래로 넘긴다(계약 "맞춤 대기열 화면"): 카드 자리가 세로 스냅 스크롤이라 터치로 쓸어 넘기기는 브라우저의 스크롤 그대로이고,
  * 마우스로 카드를 위아래로 끌기(놓으면 가까운 장으로 스냅) · 마우스 휠 · 화살표 키도 같은 스크롤을 움직인다. 마지막 카드 아래 한 장이 끝 화면이고, 위로 되돌아가 지난 카드를 다시 볼 수 있다.
- * 관심 없어요 · 자격 안 됨 · 시리즈 숨기기는 카드가 위로 날아가며 묶음에서 빠지고 그 자리에 다음 카드가 온다. 관심 있어요 · 분야 덜 보기 · 건너뛰기는 다음 카드로 넘긴다.
+ * 관심 없어요 · 자격 안 됨 · 시리즈 숨기기는 카드가 위로 날아가며 묶음에서 빠지고 그 자리에 다음 카드가 온다. 찜 · 분야 덜 보기 · 건너뛰기는 다음 카드로 넘긴다.
  * 좁은 화면에서 카드나 ⓘ를 누르면 프로그램 화면이 시트로 올라온다.
  * 프로그램 화면의 "모집 중" 행을 누르면 대기열을 닫고 그 활동의 상세로 간다: inlineDetail(홈)의 넓은 화면은 이동 없이 홈의 두 칸 상세가 바로 뜨고, 그 밖에는 /activities/{id}.
  * 키보드: Esc는 닫기. 아래 · 오른쪽 화살표와 PageDown은 다음 카드, 위 · 왼쪽 화살표와 PageUp은 이전 카드다(넓은 화면 오른쪽 칸에서는 스크롤, ⋯ 버튼과 메뉴에서는 메뉴의 키, 시트가 열려 있거나 누르고 있는 되풀이는 무시).
@@ -124,7 +128,7 @@ export function MatchQueueModal({
   const scrollerRef = useRef<HTMLDivElement>(null);
   // 카드 자리(스크롤)가 그려져 있는지: 카드와 끝 화면 단계
   const scrolling = open && stage !== 'intro';
-  // 지금 카드에 넘김 신호를 이미 보냈는지(관심 있어요 · 분야 덜 보기로 넘기면 SKIP_EARLY · COMPLETE를 더 보내지 않는다)
+  // 지금 카드에 넘김 신호를 이미 보냈는지(찜 · 분야 덜 보기로 넘기면 SKIP_EARLY · COMPLETE를 더 보내지 않는다)
   const acted = useRef<string | null>(null);
   // 빼는 중인 카드의 반응(날아가기가 끝나면 그것으로 묶음에서 뺀다)
   const leavingWith = useRef<RemovingSignal>(QUEUE_SIGNAL.DISMISS);
@@ -365,27 +369,28 @@ export function MatchQueueModal({
     stepRef.current = step;
   });
   const skip = () => step(1);
-  // 관심 있어요: 남기고 다음 카드로. 이미 남긴 카드면 지운다(DELETE kind=LIKE, 넘기지 않는다). 실패하면 하트를 되돌린다
-  const like = () => {
+  // 찜(북마크, 2026-11-17 결정: 찜과 관심 있어요는 하나): 찜하고 다음 카드로. 이미 찜한 카드면 찜을 취소한다(넘기지 않는다).
+  // PUT · DELETE /v1/bookmarks/{id}. 실패하면 표시를 되돌린다
+  const bookmark = () => {
     if (!item || leaving) return;
     const id = item.activity.id;
-    if (item.liked) {
-      markLiked(queryClient, id, false);
-      deleteQueueSignal(QUEUE_SIGNAL.LIKE, id).catch(() =>
-        markLiked(queryClient, id, true),
-      );
+    if (item.bookmarked) {
+      markBookmarked(queryClient, id, false);
+      deleteBookmark(id)
+        .then(() => refreshBookmarks(queryClient))
+        .catch(() => markBookmarked(queryClient, id, true));
       return;
     }
-    markLiked(queryClient, id, true);
-    postQueueSignal(QUEUE_SIGNAL.LIKE, id).catch(() =>
-      markLiked(queryClient, id, false),
-    );
+    markBookmarked(queryClient, id, true);
+    putBookmark(id)
+      .then(() => refreshBookmarks(queryClient))
+      .catch(() => markBookmarked(queryClient, id, false));
     acted.current = id;
     step(1);
   };
-  // 카드 두 번 누르기는 남기기만 한다(이미 남겼으면 그대로)
-  const likeByTap = () => {
-    if (item && !item.liked) like();
+  // 카드 두 번 누르기는 찜하기만 한다(이미 찜했으면 그대로)
+  const bookmarkByTap = () => {
+    if (item && !item.bookmarked) bookmark();
   };
   // 카드를 뺀다: 위로 날아간 뒤 묶음에서 빠지고 그 자리에 다음 카드. 동작 줄이기면 바로 뺀다. 남기지 못했으면 서버의 묶음을 다시 받는다
   const leave = (signal: RemovingSignal) => {
@@ -627,7 +632,7 @@ export function MatchQueueModal({
                             nowMin={nowMin}
                             leaving={here && leaving}
                             onOpen={openDetail}
-                            onLike={likeByTap}
+                            onLike={bookmarkByTap}
                             onLeft={() =>
                               removeCard(queryClient, it, leavingWith.current)
                             }
@@ -643,7 +648,12 @@ export function MatchQueueModal({
                     className="flex h-full snap-start snap-always items-center justify-center px-6 py-3 md:px-4"
                   >
                     <div className="size-full">
-                      <QueueEnd exhausted={nothingMore} />
+                      <QueueEnd
+                        exhausted={nothingMore}
+                        bookmarked={items.filter((it) => it.bookmarked)}
+                        nowMin={nowMin}
+                        onSelect={openActivity}
+                      />
                     </div>
                   </div>
                 </div>
@@ -680,11 +690,11 @@ export function MatchQueueModal({
                       </Button>
                       <Button
                         size="lg"
-                        icon={item?.liked ? 'heartFill' : 'heart'}
-                        aria-pressed={item?.liked ?? false}
-                        onClick={like}
+                        icon={item?.bookmarked ? 'bookmarkFill' : 'bookmark'}
+                        aria-pressed={item?.bookmarked ?? false}
+                        onClick={bookmark}
                       >
-                        관심 있어요
+                        찜
                       </Button>
                     </div>
                   )}

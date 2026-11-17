@@ -7,7 +7,7 @@ import type { QueueBundle, QueueItem } from './types';
 /** 진입 화면(㉒-0) → 카드(㉒) → 다 봤을 때(㉒-b) */
 type QueueStage = 'intro' | 'cards' | 'end';
 
-/** 오늘 이 기기에서 반응을 남긴 활동(이어 보기). 서버는 항목마다 반응 여부를 주지 않아(liked만) 이 기기가 기억한다 */
+/** 오늘 이 기기에서 반응을 남긴 활동(이어 보기). 서버는 항목마다 반응 여부를 주지 않아(bookmarked만) 이 기기가 기억한다 */
 type Reacted = { userId: string | null; date: string; ids: string[] };
 
 type QueueState = {
@@ -73,9 +73,9 @@ function reactedOf(bundle: QueueBundle, userId: string | null) {
     : { userId, date: bundle.date, ids: [] };
 }
 
-/** 본 수에 든 카드인지: 관심 있어요를 남겼거나 이 기기에서 반응을 남겼다 */
+/** 본 수에 든 카드인지: 찜했거나 이 기기에서 반응을 남겼다 */
 const counted = (item: QueueItem, ids: string[]) =>
-  item.liked || ids.includes(item.activity.id);
+  item.bookmarked || ids.includes(item.activity.id);
 
 /** 반응하지 않은 첫 카드(이어 보기의 시작). 없으면 undefined */
 export function firstUnreacted(bundle: QueueBundle, userId: string | null) {
@@ -144,24 +144,28 @@ export function markReacted(client: QueryClient, item: QueueItem) {
   const next = { ...reacted, ids: [...reacted.ids, id] };
   useMatchQueue.setState({ reacted: next });
   saveReacted(next);
-  if (item.liked) return;
+  if (item.bookmarked) return;
   patchQueue(client, (bundle) => ({
     ...bundle,
     seen: Math.min(bundle.seen + 1, bundle.totalCount),
   }));
 }
 
-/** 관심 있어요를 남기거나 지운 것을 그린다. 지우면 다른 반응이 없는 한 본 수에서 빠진다 */
-export function markLiked(client: QueryClient, id: string, liked: boolean) {
+/** 찜하거나 찜 취소한 것을 그린다. 지우면 다른 반응이 없는 한 본 수에서 빠진다 */
+export function markBookmarked(
+  client: QueryClient,
+  id: string,
+  bookmarked: boolean,
+) {
   const { ids } = useMatchQueue.getState().reacted;
   patchQueue(client, (bundle) => {
     const item = bundle.items.find((it) => it.activity.id === id);
-    if (!item || item.liked === liked) return bundle;
+    if (!item || item.bookmarked === bookmarked) return bundle;
     const wasCounted = counted(item, ids);
     const items = bundle.items.map((it) =>
-      it === item ? { ...it, liked } : it,
+      it === item ? { ...it, bookmarked } : it,
     );
-    const nowCounted = counted({ ...item, liked }, ids);
+    const nowCounted = counted({ ...item, bookmarked }, ids);
     const seen = bundle.seen + Number(nowCounted) - Number(wasCounted);
     return {
       ...bundle,

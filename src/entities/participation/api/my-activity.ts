@@ -128,6 +128,8 @@ export function useCancelMyActivity(activityId: string) {
       queryClient.setQueryData(myActivityKey(activityId, userId), null);
       // 취소하면 답도 함께 지워진다
       queryClient.setQueryData(myApplicationKey(activityId, userId), null);
+      // 찜을 뺐을 수 있어 찜한 활동 목록과 받아 둔 대기열의 찜 표시도 다시 받는다
+      void queryClient.invalidateQueries({ queryKey: ['bookmarks'] });
       return queryClient.invalidateQueries({
         queryKey: ['my-activities', 'list'],
       });
@@ -209,6 +211,9 @@ export function useSaveMyActivity(activityId: string) {
       queryClient.setQueryData(myActivityKey(activityId, userId), mine);
       return Promise.all([
         queryClient.invalidateQueries({ queryKey: ['my-activities', 'list'] }),
+        // 활동 상세의 찜과 대기열 · 찜한 활동의 찜은 같은 찜이다
+        queryClient.invalidateQueries({ queryKey: ['bookmarks'] }),
+        queryClient.invalidateQueries({ queryKey: ['discover', 'queue'] }),
         queryClient.invalidateQueries({
           queryKey: ['activity', activityId, 'timeline'],
         }),
