@@ -143,7 +143,7 @@ html {
   }
 }
 
-/* 맞춤 대기열 모달(features/match-queue)은 바탕을 스스로 그린다(전체 화면, 불투명): 디자인 시스템 Dialog의 어두운 덮개를 이 모달에서만 끈다 */
+/* 맞춤 대기열 모달(features/match-queue)은 뒤의 홈이 비치는 바탕을 스스로 그린다: 디자인 시스템 Dialog의 어두운 덮개를 이 모달에서만 끈다 */
 [data-slot='dialog-overlay']:has(+ [data-queue-modal]) {
   background: transparent;
 }

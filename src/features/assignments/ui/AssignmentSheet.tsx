@@ -341,7 +341,7 @@ function AssignmentBody({
 function SubmittedView({ assignment }: { assignment: Assignment }) {
   const submission = assignment.submission!;
   return (
-    <div className="flex flex-col gap-1.5 rounded-xl bg-card dark:bg-transparent dark:border dark:border-border px-4 py-3">
+    <div className="flex flex-col gap-1.5 rounded-xl border border-border px-4 py-3">
       {submission.links.map((link) => (
         <a
           key={link}

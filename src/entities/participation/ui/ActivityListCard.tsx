@@ -21,15 +21,6 @@ export const cardThumbOf = (program: Program): Thumb =>
 /** 이름표(굵은 글씨)와 값이 있는 정보 줄 하나. icon은 줄 앞 아이콘 */
 export type CardLine = { icon: IconName; label: string; value?: string };
 
-/** 오른쪽 위 배지("D-3 · 발표"). 글이 길면 말줄임 */
-export function DdayBadge({ children }: { children: string }) {
-  return (
-    <Badge className="max-w-40">
-      <span className="truncate tabular-nums">{children}</span>
-    </Badge>
-  );
-}
-
 /**
  * 홈 내 활동 카드의 틀(시안 "홈의 내 활동: 목록 행 카드", 2026-11-17): 그림자 카드, 라운드 16, 안쪽 여백 14.
  * 카드 안 두 열이다. 왼쪽은 너비 64의 열(위에 종류, 64 × 64 썸네일, 오늘 진행 중이면 아래에 LIVE 알약), 오른쪽은 글 열

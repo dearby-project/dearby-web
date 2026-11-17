@@ -43,5 +43,5 @@ export function PickButton({
 export function itemSurface(item: TimetableItem) {
   if (item.picked) return 'bg-primary text-primary-foreground';
   if (item.trackIds.length === 0) return 'bg-accent text-foreground';
-  return 'bg-card shadow-card';
+  return 'bg-card shadow-card border border-border';
 }

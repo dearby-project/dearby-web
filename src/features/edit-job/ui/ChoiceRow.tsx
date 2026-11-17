@@ -62,4 +62,4 @@ export function ChoiceRow({
 
 /** 묶음 목록(둥근 테두리 · 줄 사이 선). 라디오 묶음(RadioGroup)의 className으로도 쓴다 */
 export const GROUPED =
-  'grid gap-0 overflow-hidden rounded-md bg-card dark:bg-transparent dark:border dark:border-border [&>label+label]:border-t [&>label+label]:border-border';
+  'grid gap-0 overflow-hidden rounded-md border border-border [&>label+label]:border-t [&>label+label]:border-border';

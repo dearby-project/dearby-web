@@ -253,7 +253,7 @@ function AppPreviewSkeleton() {
   return (
     <div
       aria-hidden
-      className="flex items-center gap-3 rounded-[14px] bg-card dark:bg-transparent dark:border dark:border-border px-3.5 py-2.5"
+      className="flex items-center gap-3 rounded-[14px] border border-border px-3.5 py-2.5"
     >
       <Skeleton className="size-[34px] shrink-0 rounded-[9px]" />
       <div className="flex flex-1 flex-col">
