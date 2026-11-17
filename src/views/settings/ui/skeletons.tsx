@@ -25,7 +25,7 @@ export function ProfileCardSkeleton() {
   return (
     <div
       aria-hidden
-      className="flex items-center gap-3.5 rounded-md border border-border p-3.5"
+      className="flex items-center gap-3.5 rounded-md bg-card dark:bg-transparent dark:border dark:border-border p-3.5"
     >
       <Skeleton className="size-14 shrink-0 rounded-full" />
       <div className="flex flex-col gap-1">
@@ -52,7 +52,10 @@ export function LoginMethodsSkeleton() {
 /** 불러오는 동안의 핸들 줄 */
 export function HandleRowSkeleton() {
   return (
-    <div aria-hidden className="rounded-md border border-border">
+    <div
+      aria-hidden
+      className="rounded-md bg-card dark:bg-transparent dark:border dark:border-border"
+    >
       <SettingsRowSkeleton />
     </div>
   );

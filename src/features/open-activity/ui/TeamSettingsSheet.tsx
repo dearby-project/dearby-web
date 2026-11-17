@@ -218,7 +218,7 @@ function TeamSettingsForm({
         </FieldGroup>
       )}
       <div className="flex flex-col gap-2">
-        <label className="flex min-h-11 items-center gap-3 rounded-md border border-border px-4 py-2">
+        <label className="flex min-h-11 items-center gap-3 rounded-md bg-card dark:bg-transparent dark:border dark:border-border px-4 py-2">
           <span className="flex min-w-0 flex-1 flex-col">
             <Text as="span" variant="bodyLarge">
               활동 안에서 팀 꾸리기

@@ -323,7 +323,7 @@ function AnswerForm({
           as="p"
           variant="body"
           tone="muted"
-          className="whitespace-pre-line rounded-md border border-border px-4 py-3"
+          className="whitespace-pre-line rounded-md bg-card dark:bg-transparent dark:border dark:border-border px-4 py-3"
         >
           {invitation.message}
         </Text>
@@ -941,7 +941,7 @@ function MyTeam({
                     aria-label="팀장을 넘길 사람"
                     value={successor}
                     onValueChange={setSuccessor}
-                    className="grid gap-0 overflow-hidden rounded-md border border-border [&>label+label]:border-t [&>label+label]:border-border"
+                    className="grid gap-0 overflow-hidden rounded-md bg-card dark:bg-transparent dark:border dark:border-border [&>label+label]:border-t [&>label+label]:border-border"
                   >
                     {others.map((member) => (
                       <label
@@ -1088,7 +1088,7 @@ function InviteForm({
           aria-label="초대할 사람"
           value={handle}
           onValueChange={setHandle}
-          className="grid gap-0 overflow-hidden rounded-md border border-border [&>label+label]:border-t [&>label+label]:border-border"
+          className="grid gap-0 overflow-hidden rounded-md bg-card dark:bg-transparent dark:border dark:border-border [&>label+label]:border-t [&>label+label]:border-border"
         >
           {options.map((option) => (
             <label

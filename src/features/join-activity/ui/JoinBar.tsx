@@ -125,7 +125,7 @@ function TrackPicker({
         aria-required
         value={value ?? ''}
         onValueChange={onChange}
-        className="grid gap-0 overflow-hidden rounded-md border border-border [&>label+label]:border-t [&>label+label]:border-border"
+        className="grid gap-0 overflow-hidden rounded-md bg-card dark:bg-transparent dark:border dark:border-border [&>label+label]:border-t [&>label+label]:border-border"
       >
         {group.tracks.map((track) => {
           const isFull = full.includes(track.id);

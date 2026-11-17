@@ -283,7 +283,7 @@ function RepositoryListSkeleton() {
   return (
     <div
       aria-hidden
-      className="flex flex-col divide-y divide-border overflow-hidden rounded-md border border-border"
+      className="flex flex-col divide-y divide-border overflow-hidden rounded-md bg-card dark:bg-transparent dark:border dark:border-border"
     >
       {[0, 1, 2].map((i) => (
         <div key={i} className="flex h-11 items-center gap-3 px-4">

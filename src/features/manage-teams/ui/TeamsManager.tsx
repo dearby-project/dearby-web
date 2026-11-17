@@ -637,7 +637,7 @@ function MoveForm({
           aria-label="팀"
           value={teamId}
           onValueChange={setTeamId}
-          className="grid gap-0 overflow-hidden rounded-md border border-border [&>label+label]:border-t [&>label+label]:border-border"
+          className="grid gap-0 overflow-hidden rounded-md bg-card dark:bg-transparent dark:border dark:border-border [&>label+label]:border-t [&>label+label]:border-border"
         >
           {teams.map((item) => (
             <label
