@@ -36,6 +36,12 @@ export {
   type AnswerValue,
 } from './lib/questions';
 export { historySubtitle, myRow, nextOf } from './lib/row';
+export {
+  ActivityListCard,
+  cardThumbOf,
+  DdayBadge,
+  type CardLine,
+} from './ui/ActivityListCard';
 export { ActivityHistory, type HistoryItem } from './ui/ActivityHistory';
 export type {
   AnnouncePreview,

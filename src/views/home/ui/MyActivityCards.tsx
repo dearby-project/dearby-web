@@ -1,91 +1,59 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import { Badge, Skeleton, Text } from '@dearby/design-system';
 import {
-  Badge,
-  Card,
-  cn,
-  KINDS,
-  Skeleton,
-  Text,
-  type ActivityKind,
-} from '@dearby/design-system';
-import {
+  dateOf,
   ddayAt,
   minuteAt,
   placeLine,
   useActivityTimeline,
+  type Selection,
 } from '@/entities/activity';
-import { nextOf, type MyActivity } from '@/entities/participation';
-import { hostOf } from '@/entities/program';
+import {
+  ActivityListCard,
+  DdayBadge,
+  nextOf,
+  type CardLine,
+  type MyActivity,
+} from '@/entities/participation';
+import { dueDday } from '@/entities/assignment';
 import { useAssignmentTodo } from '@/features/assignments';
 import { ProgressBar } from '@/features/activity-timeline';
-import { dueDday } from '@/entities/assignment';
 import { CARDS_ICON, EmptyState, emptyText } from '@/shared/ui';
 
 /** 지원 중 · 참가 중 묶음이 보이는 카드 수(서버가 상태 순으로 준 것의 앞에서부터) */
 const SHOWN = 5;
 
-/** 카드의 오른쪽 위 배지("D-3 · 발표"). 글이 길면 말줄임 */
-function DdayBadge({ children }: { children: string }) {
-  return (
-    <Badge className="max-w-40">
-      <span className="truncate tabular-nums">{children}</span>
-    </Badge>
-  );
-}
+/** 날짜와 시각 글("11월 21일 (토) 14:00") */
+const momentLine = (
+  at: { date: string; time: string | null },
+  nowMin: number,
+) => `${dateOf(at, nowMin)}${at.time ? ` ${at.time}` : ''}`;
 
-/**
- * 내 활동 카드 하나(시안 14번 "홈의 내 활동"): 그림자 카드(라운드 16, 안쪽 여백 16), 윗줄은 종류 · 조직(11), 활동 이름(15/700), 오른쪽 위 배지.
- * 카드 전체가 활동 상세를 여는 하나의 단추다(이름이 그 단추이고 면이 카드를 덮는다). 넓은 화면에서 고른 카드는 민트 면
- */
-function ActivityCard({
+/** 카드 전체를 덮는 단추(이름이 단추이고 면이 카드를 덮는다) */
+function CardButton({
   mine,
   selected,
   onSelect,
-  badge,
-  children,
 }: {
   mine: MyActivity;
   selected: boolean;
   onSelect: (id: string) => void;
-  badge?: ReactNode;
-  children?: ReactNode;
 }) {
-  const { activity } = mine;
-  const kind = KINDS[activity.program.kind as ActivityKind]?.label;
-  const host = hostOf(activity.program).text;
   return (
-    <Card
-      className={cn(
-        'relative flex flex-col gap-3 p-4 transition-colors',
-        selected && 'bg-accent',
-      )}
+    <button
+      type="button"
+      aria-current={selected || undefined}
+      onClick={() => onSelect(mine.activityId)}
+      className="text-left outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-ring"
     >
-      <div className="flex items-start gap-3">
-        <div className="flex min-w-0 flex-1 flex-col gap-px">
-          <Text as="p" variant="micro" tone="muted" truncate>
-            {[kind, host].filter(Boolean).join(' · ')}
-          </Text>
-          <Text as="p" variant="body" weight="bold" className="leading-[1.4]">
-            <button
-              type="button"
-              aria-current={selected || undefined}
-              onClick={() => onSelect(activity.id)}
-              className="text-left outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-ring"
-            >
-              {activity.name}
-            </button>
-          </Text>
-        </div>
-        {badge && <div className="shrink-0 pt-0.5">{badge}</div>}
-      </div>
-      {children}
-    </Card>
+      {mine.activity.name}
+    </button>
   );
 }
 
-/** 지원 중 카드: 선발 단계가 있으면 "D-3 · 발표" 배지와 단계 막대, 없으면 "승인 대기"와 안내 한 줄 */
+/** 지원 중 카드: 선발 단계가 있으면 "D-3 · 적성진단" 배지, 다음 일정 줄, 글 열 아래 단계 막대. 없으면 "승인 대기"와 안내 한 줄 */
 function ApplyingCard({
   mine,
   nowMin,
@@ -116,11 +84,15 @@ function ApplyingCard({
           nowMin,
         )
       : undefined;
+  const lines: CardLine[] =
+    next && label
+      ? [{ icon: 'calendar', label, value: momentLine(next.at, nowMin) }]
+      : [];
   return (
-    <ActivityCard
-      mine={mine}
+    <ActivityListCard
+      program={mine.activity.program}
       selected={selected}
-      onSelect={onSelect}
+      title={<CardButton mine={mine} selected={selected} onSelect={onSelect} />}
       badge={
         staged ? (
           dday && label ? (
@@ -132,21 +104,43 @@ function ApplyingCard({
           </Badge>
         ) : null
       }
-    >
-      {staged ? (
-        <ProgressBar selection={staged} />
-      ) : timeline.isPending ? (
-        <Skeleton className="h-9" />
-      ) : (
-        <Text as="p" variant="caption" tone="muted">
-          결과가 나오면 알려 드려요.
-        </Text>
-      )}
-    </ActivityCard>
+      lines={lines}
+      note={
+        staged || timeline.isPending ? undefined : '결과가 나오면 알려 드려요.'
+      }
+      bar={staged ? <ProgressBar selection={staged} /> : undefined}
+    />
   );
 }
 
-/** 참가 중 카드: 지금 할 과제가 있으면 "D-4 · 과제"와 "3주차 과제 4개 중 1개를 냈어요", 없으면 다음 일정과 장소 */
+/** 지난 선발 단계를 채우고 "활동"을 지금 단계로 둔 막대 재료(선발 단계가 없는 활동은 막대가 없다) */
+function participatingBar(selection: Selection | undefined): Selection | null {
+  if (!selection || selection.stages.length === 0) return null;
+  return {
+    ...selection,
+    stages: [
+      ...selection.stages.map((stage) => ({
+        ...stage,
+        status: 'PASSED' as const,
+      })),
+      {
+        id: 'activity',
+        name: '활동',
+        steps: [],
+        announcement: null,
+        status: 'CURRENT' as const,
+      },
+    ],
+    currentStageId: 'activity',
+    awaitingResult: false,
+    next: null,
+  };
+}
+
+/**
+ * 참가 중 카드: 지금 낼 과제가 있으면 "D-4 · 과제" 배지와 "과제 3주차 4개 중 1개를 냈어요" 줄,
+ * 없으면 다음 일정의 "D-n · 이름" 배지. 다음 일정 줄, 선발을 거친 활동은 글 열 아래에 지난 단계가 채워진 막대
+ */
 function ParticipatingCard({
   mine,
   nowMin,
@@ -162,6 +156,8 @@ function ParticipatingCard({
     mine.activityId,
     mine.activity.program.mode !== 'EVENT',
   );
+  const timeline = useActivityTimeline(mine.activityId, undefined);
+  const bar = participatingBar(timeline.data?.selection);
   const next = nextOf(mine, nowMin);
   const due = todo && dueDday(todo.first, nowMin);
   const place = placeLine(mine.resolved.place);
@@ -172,26 +168,41 @@ function ParticipatingCard({
     : next?.dday
       ? `${next.dday} · ${next.label}`
       : null;
-  const line = todo
-    ? `${todo.chapter ? `${todo.chapter} ` : ''}${
-        todo.count > 1
-          ? `과제 ${todo.count}개 중 ${todo.done}개를 냈어요`
-          : todo.first.title
-      }`
-    : place;
+  const lines: CardLine[] = [
+    ...(todo
+      ? [
+          {
+            icon: 'check' as const,
+            label: '과제',
+            value: `${todo.chapter ? `${todo.chapter} ` : ''}${
+              todo.count > 1
+                ? `${todo.count}개 중 ${todo.done}개를 냈어요`
+                : todo.first.title
+            }`,
+          },
+        ]
+      : []),
+    ...(mine.next && next
+      ? [
+          {
+            icon: 'calendar' as const,
+            label: next.label,
+            value: momentLine(mine.next.at, nowMin),
+          },
+        ]
+      : place
+        ? [{ icon: 'place' as const, label: '장소', value: place }]
+        : []),
+  ];
   return (
-    <ActivityCard
-      mine={mine}
+    <ActivityListCard
+      program={mine.activity.program}
       selected={selected}
-      onSelect={onSelect}
+      title={<CardButton mine={mine} selected={selected} onSelect={onSelect} />}
       badge={badge && <DdayBadge>{badge}</DdayBadge>}
-    >
-      {line && (
-        <Text as="p" variant="caption" tone="muted">
-          {line}
-        </Text>
-      )}
-    </ActivityCard>
+      lines={lines}
+      bar={bar ? <ProgressBar selection={bar} /> : undefined}
+    />
   );
 }
 
@@ -279,8 +290,8 @@ export function MyActivityCards({
         {today}
         {loading ? (
           <div aria-hidden className="flex flex-col gap-2.5">
-            <Skeleton className="h-24 rounded-lg" />
-            <Skeleton className="h-24 rounded-lg" />
+            <Skeleton className="h-32 rounded-lg" />
+            <Skeleton className="h-32 rounded-lg" />
           </div>
         ) : (
           <>
