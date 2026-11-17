@@ -37,6 +37,7 @@ export {
   type AnswerValue,
 } from './lib/questions';
 export { historySubtitle, myRow, nextOf } from './lib/row';
+export { stageQuestionOf, type StageQuestion } from './lib/stage-question';
 export {
   ActivityListCard,
   cardThumbOf,

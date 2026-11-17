@@ -129,6 +129,12 @@ export function useApply(activityId: string) {
       return Promise.all([
         queryClient.invalidateQueries({ queryKey: ['my-activities', 'list'] }),
         queryClient.invalidateQueries({
+          queryKey: ['my-activities', 'history'],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ['my-activities', 'profile'],
+        }),
+        queryClient.invalidateQueries({
           queryKey: myApplicationKey(activityId, userId),
         }),
       ]);
