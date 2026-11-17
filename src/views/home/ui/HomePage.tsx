@@ -27,7 +27,7 @@ import {
 } from '@/shared/lib';
 import { AppShell } from '@/widgets/app-shell';
 import { DetailClose, DetailPane } from './DetailPane';
-import { MyActivityCards } from './MyActivityCards';
+import { MyActivityRows } from './MyActivityRows';
 import { FeedSection } from './sections';
 import { TodaySection } from '@/features/timetable';
 
@@ -184,8 +184,8 @@ export function HomePage() {
               <QueueEntry status={queueStatus} onLogin={() => openLogin()} />
             </div>
           )}
-          {/* 내 활동(시안 14번): 오늘 시간표 단추 · 오늘 · 지원 중 · 참가 중. 오늘은 시간표 쪽이 그린다(없으면 아무것도 없다) */}
-          <MyActivityCards
+          {/* 내 활동(시안 ① 간결 행): 오늘 시간표 단추 · 오늘 · 지원 중 · 참가 중. 오늘은 시간표 쪽이 그린다(없으면 아무것도 없다) */}
+          <MyActivityRows
             items={myItems}
             loading={status === 'loading' || mineLoading}
             nowMin={nowMin}
@@ -234,7 +234,7 @@ function CreateButton({
       type="button"
       size="lg"
       icon="add"
-      className={`h-14 rounded-full px-5 ${className ?? ''}`}
+      className={`h-14 rounded-full px-5 shadow-lg ${className ?? ''}`}
       onClick={onClick}
     >
       활동 만들기

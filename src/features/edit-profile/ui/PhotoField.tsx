@@ -57,7 +57,7 @@ export function PhotoField({ profile }: { profile: MyProfile }) {
         size="lg"
         src={profile.imageUrl ?? undefined}
         fallback={Array.from(profile.name)[0] ?? ''}
-        className="size-24 text-[38px] shadow-card transition-opacity duration-200 data-[busy=true]:opacity-50 motion-reduce:transition-none"
+        className="size-24 text-[38px] shadow-[0_2px_14px_rgba(20,32,31,.08)] transition-opacity duration-200 data-[busy=true]:opacity-50 dark:shadow-none motion-reduce:transition-none"
         data-busy={photo.isPending}
       />
       {/* 같은 파일을 다시 골라도 change가 나게 고른 뒤 비운다 */}

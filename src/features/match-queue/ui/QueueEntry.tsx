@@ -70,7 +70,7 @@ export function QueueEntry({
       sub="나에게 맞는 활동을 골라 드려요"
       onClick={onLogin}
     >
-      <span className="grid h-11 w-[34px] shrink-0 place-items-center rounded-sm border-2 border-white bg-primary text-primary-foreground dark:border-white/8 [&_svg]:size-[18px]">
+      <span className="grid h-11 w-[34px] shrink-0 place-items-center rounded-sm border-2 border-white bg-primary text-primary-foreground shadow-[0_1px_3px_rgba(0,0,0,.12)] dark:border-white/8 [&_svg]:size-[18px]">
         <Svg src={SPARKLE_ICON} />
       </span>
       <QueueCard.Text />

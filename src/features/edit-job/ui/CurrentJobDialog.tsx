@@ -194,7 +194,7 @@ export function CurrentJobDialog({
             }}
             className="flex flex-col gap-4 pt-2"
           >
-            <div className="overflow-hidden rounded-md bg-card dark:bg-transparent dark:border dark:border-border [&>div+div]:border-t [&>div+div]:border-border">
+            <div className="overflow-hidden rounded-md border border-border [&>div+div]:border-t [&>div+div]:border-border">
               <FieldRow
                 row="organization"
                 label="조직"

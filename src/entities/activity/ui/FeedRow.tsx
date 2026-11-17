@@ -82,8 +82,6 @@ export function FeedRow({
           ))}
         </div>
       </ActivityRow.Body>
-      {/* 다른 화면으로 가는 줄의 끝 화살표(2026-11-17 UI/UX 평가 반영) */}
-      <ActivityRow.Chevron />
     </ActivityRow>
   );
   if (!action) return item;
