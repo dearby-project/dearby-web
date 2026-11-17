@@ -6,6 +6,10 @@ import type { OrganizationSummary, Program } from '@/entities/program';
 export type Organization = OrganizationSummary & {
   logoInherited: boolean;
   ancestors: OrganizationSummary[];
+  /** 팔로워 수(조직 한 건에만 붙는다). 팔로우 단추가 쓴다 */
+  followerCount?: number;
+  /** 내가 팔로우했는지. 서버 컴포넌트가 토큰 없이 받으면 null이라 화면이 로그인한 뒤 다시 받는다(entities/follow) */
+  following?: boolean | null;
 };
 
 export type ActivityCounts = { open: number; upcoming: number; closed: number };
