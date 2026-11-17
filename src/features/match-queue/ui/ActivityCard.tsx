@@ -7,8 +7,8 @@ import { KindText, markOf } from '@/entities/program';
 import type { QueueItem } from '../model/types';
 import { FLAG_ICON, TAG_ICON } from './icons';
 
-// 흰 22% 유리(시안 ㉒ 한정: 커버 위 칩과 ⓘ)
-const GLASS = 'bg-white/22 text-white backdrop-blur-[12px]';
+// 커버 위 칩과 ⓘ(시안 ㉒ 한정): 흐림 없이 어두운 반투명 면(글자 대비를 위해 사진 위에 까는 덮개)
+const GLASS = 'bg-black/45 text-white';
 const CHIP = `inline-flex h-[30px] items-center gap-[5px] whitespace-nowrap rounded-full px-[11px] text-caption [&_svg]:size-3.5 ${GLASS}`;
 
 /**
@@ -78,12 +78,12 @@ export function ActivityCard({
               src={thumb.logo}
               alt=""
               draggable={false}
-              className="size-[76px] rounded-md bg-white object-contain p-2.5 shadow-[0_6px_18px_rgba(0,0,0,.18)]"
+              className="size-[76px] rounded-md bg-white object-contain p-2.5"
             />
           ) : (
             <span
               aria-hidden
-              className="grid size-[76px] place-items-center rounded-md bg-white text-[32px] font-bold shadow-[0_6px_18px_rgba(0,0,0,.18)]"
+              className="grid size-[76px] place-items-center rounded-md bg-white text-[32px] font-bold"
               style={{ color: thumb.color }}
             >
               {thumb.letter}
@@ -141,7 +141,7 @@ export function ActivityCard({
         )}
         <div className="mt-1 flex w-full items-center justify-between">
           {dday ? (
-            <span className="inline-flex h-8 items-center gap-[5px] rounded-full bg-primary px-3 text-caption font-bold text-primary-foreground shadow-primary [&_svg]:size-[15px]">
+            <span className="inline-flex h-8 items-center gap-[5px] rounded-full bg-primary px-3 text-caption font-bold text-primary-foreground [&_svg]:size-[15px]">
               <Svg src={FLAG_ICON} />
               마감 {dday}
             </span>

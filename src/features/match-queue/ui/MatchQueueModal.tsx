@@ -62,16 +62,16 @@ import { QueueEnd } from './QueueEnd';
 import { QueueIntro } from './QueueIntro';
 
 // 전체 화면 모달: 디자인 시스템 Dialog(초점 가두기 · Esc · 닫으면 연 곳으로 초점)의 가운데 상자를 화면 전체로 편다.
-// 바탕은 단계마다 안쪽에서 그린다(진입 화면은 뒤의 홈이 비친다). 어두운 덮개는 globals.css에서 끈다
+// 바탕은 단계마다 안쪽에서 그린다(불투명). 어두운 덮개는 globals.css에서 끈다
 const FULLSCREEN =
   'inset-0 left-0 top-0 h-dvh max-h-none w-screen max-w-none translate-x-0 translate-y-0 rounded-none bg-transparent shadow-none';
 
-// 진입 화면의 바탕(시안 .qintro · .qpane .qintro · .qwait와 다크): 좁은 화면은 뒤의 홈이 비치는 반투명 그라데이션 + 흐림,
+// 진입 화면의 바탕(시안 .qintro · .qpane .qintro · .qwait와 다크): 좁은 화면은 불투명 그라데이션(비침 · 흐림 없음),
 // 넓은 화면은 왼쪽 칸이 흰색에서 민트로, 오른쪽 칸은 옅은 그라데이션만
 const INTRO_SURFACE =
-  'bg-[linear-gradient(180deg,rgba(255,255,255,.96)_0,rgba(255,255,255,.9)_38%,rgba(210,240,238,.92)_72%,rgba(0,127,128,.22)_100%)] backdrop-blur-[6px] dark:bg-[linear-gradient(180deg,var(--glass)_0,var(--glass)_38%,rgba(210,240,238,.92)_72%,rgba(0,127,128,.22)_100%)] md:bg-[linear-gradient(180deg,#fff_0,#fff_40%,#E3F3F2_100%)] md:backdrop-blur-none dark:md:bg-[linear-gradient(180deg,var(--background)_0,var(--background)_40%,rgba(47,179,180,.16)_100%)]';
+  'bg-[linear-gradient(180deg,#fff_0,#fff_38%,#D2F0EE_72%,#C7E3E3_100%)] dark:bg-[linear-gradient(180deg,var(--background)_0,var(--background)_38%,var(--mint)_100%)] md:bg-[linear-gradient(180deg,#fff_0,#fff_40%,#E3F3F2_100%)] dark:md:bg-[linear-gradient(180deg,var(--background)_0,var(--background)_40%,rgba(47,179,180,.16)_100%)]';
 const INTRO_WAIT =
-  'bg-[linear-gradient(180deg,rgba(255,255,255,.96),rgba(227,243,242,.96))] dark:bg-[linear-gradient(180deg,var(--glass),rgba(227,243,242,.96))]';
+  'bg-[linear-gradient(180deg,#fff,#E3F3F2)] dark:bg-[linear-gradient(180deg,var(--background),var(--mint))]';
 
 /** 진입 화면 더미에 쌓는 카드 수 */
 const INTRO_CARDS = 7;
@@ -534,7 +534,7 @@ export function MatchQueueModal({
                     variant="control"
                     weight="bold"
                     tabular
-                    className={`flex h-9 items-center rounded-full border-[.5px] border-black/8 bg-glass px-3.5 shadow-[0_4px_16px_rgba(0,0,0,.08)] backdrop-blur-[18px] dark:border-white/8 dark:shadow-control ${total === 0 ? 'invisible' : ''}`}
+                    className={`flex h-9 items-center rounded-full bg-control px-3.5 shadow-control ${total === 0 ? 'invisible' : ''}`}
                   >
                     <span aria-hidden>
                       {position} / {total}

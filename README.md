@@ -430,7 +430,11 @@ curl -s  https://app-site-association.cdn-apple.com/a/v1/dearby.wid.io.kr  # App
 - `allowScripts`: npm 11.19부터 git 의존성의 `prepare`도 허용 목록으로 확인해서 적어 둡니다. 커밋 없이 적었으니 버전을 올려도 고칠 필요가 없습니다.
 - 글꼴은 Pretendard 다이나믹 서브셋(woff2 92개)이고 빌드하면 `.next/static/media`로 나갑니다. SIL OFL 1.1에 따라 라이선스 전문을 `public/licenses/Pretendard-LICENSE.txt`(주소 `/licenses/Pretendard-LICENSE.txt`)로 함께 냅니다. 디자인 시스템의 `static/fonts/pretendard/LICENSE.txt`를 그대로 복사한 파일입니다.
 
-- 면(2026-11-16, 디자인 시스템 #117): 다크 모드는 바탕 → 카드(`bg-card`) → 조작 면(`bg-control`) 순서로 밝아집니다. 웹이 면을 직접 만들 때 누르는 면은 `bg-control shadow-control`(다크: 위쪽 밝은 선), 누르지 않는 면은 `bg-card shadow-card`(다크: 0.5px 선), 유리는 `bg-glass`를 씁니다. 다크 값을 `dark:`로 따로 적지 않습니다(개설 시작 카드 `views/open/ui/OpenStartCard.tsx`, 맞춤 대기열의 순서 캡슐 · 뒤 카드 `features/match-queue`). 입력 칸 · 묶음은 면을 올리지 않고 선으로 구분합니다.
+- 면(2026-11-17 사용자 결정, 디자인 시스템 #120): 그림자(뉴모피즘)와 유리(반투명 + `backdrop-blur`)는 쓰지 않고 평평한 면 + 1px 테두리입니다. 웹이 면을 직접 만들 때 누르는 면은 `bg-control shadow-control`, 누르지 않는 면은 `bg-card shadow-card`(이름은 shadow지만 값은 테두리 선)를 씁니다. 다크는 바탕 → 카드 → 조작 면 순서로 밝아지고 `dark:`로 따로 적지 않습니다. `bg-glass` 토큰은 없어졌고 `glass` 변형은 평평한 조작 면 별칭입니다. 화면에 직접 쓰는 `shadow-[…]` · `shadow-lg` · `backdrop-blur-*` · 반투명 면(`bg-…/82`)은 넣지 않습니다(화면 머리는 불투명 `bg-background`, 커버 위 칩은 흐림 없는 `bg-black/45`, 맞춤 대기열 진입 바탕은 불투명 그라데이션). 입력 칸 · 묶음은 면을 올리지 않고 선으로 구분합니다.
+- 전환(2026-11-17 사용자 결정): 화면 이동 · 시트 · 대화상자 열고 닫기는 브라우저 View Transitions의 기본 전환(교차 페이드)을 씁니다. 직접 만든 긴 애니메이션은 만들지 않고, 동작 줄이기(`prefers-reduced-motion`)면 디자인 시스템 `styles.css`가 `::view-transition-*`를 끕니다.
+  - 화면 이동: `src/app/template.tsx`의 `<ViewTransition enter="auto" exit="auto" default="none">`(React 19.3, Next 16 App Router는 설정 없이 동작, `node_modules/next/dist/docs/01-app/02-guides/view-transitions.md`). 이동은 Next가 Transition으로 돌려서 켜집니다. template은 이동마다 새로 그려져 layout이 아닌 자리에서 enter · exit이 켜집니다. 화면 머리와 탭 막대는 `view-transition-name`(`screen-header` · `tab-bar`, `AppShell`)을 붙여 이동 중에도 같은 자리에 있는 것으로 다룹니다.
+  - 시트 · 대화상자: 디자인 시스템 `Sheet` · `Dialog`가 안에서 합니다(`open`을 평범한 state로 넘겨도 됨, 디자인 시스템 #121).
+  - 지원하지 않는 브라우저는 전환 없이 바로 바뀝니다. 홈 상세 · 맞춤 대기열의 기존 전환(`globals.css`)은 홈 흐름 문서의 것을 그대로 둡니다.
 
 ### 버전 올리기
 
