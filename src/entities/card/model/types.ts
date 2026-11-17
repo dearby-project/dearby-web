@@ -1,4 +1,5 @@
 import type { ActivitySummary } from '@/entities/activity';
+import type { PersonalRecord } from '@/entities/participation';
 import type { PublicProfile } from '@/entities/profile';
 import type { Project } from '@/entities/project';
 
@@ -55,12 +56,16 @@ export type ExchangeCodeStatus = {
   givenCardId: string | null;
 };
 
-/** 활동 기록 한 줄: selfRecorded면 본인이 남긴 기록("본인이 기록함") */
-/** 명함으로 받은 활동 기록 한 줄. completion은 수료(서버 #266, 수료가 아니거나 옛 서버면 null · 없음) */
+/**
+ * 명함으로 받은 활동 기록 한 줄. selfRecorded면 본인이 남긴 기록("본인이 기록함"), completion은 수료(서버 #266, 수료가 아니거나 옛 서버면 null · 없음).
+ * 목록에 없는 지난 활동의 개인 기록은 kind가 PERSONAL이고 activity가 null이며 personal에 적은 값이 실린다(지난 활동 추가)
+ */
 export type CardActivity = {
-  activity: ActivitySummary;
+  activity: ActivitySummary | null;
   selfRecorded: boolean;
   completion?: { completedAt: string; recordedBy: 'HOST' | 'SELF' } | null;
+  kind?: 'ACTIVITY' | 'PERSONAL';
+  personal?: PersonalRecord | null;
 };
 
 /** 받은 사람에게 보이는 프로필: 공개 프로필에 건넨 명함의 항목을 합친 것. 받지 못한 항목은 비어 있는 것과 구분되지 않는다 */

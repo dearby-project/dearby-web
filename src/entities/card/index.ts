@@ -43,7 +43,7 @@ export {
   contactPath,
   myCardPath,
 } from './lib/paths';
-export { cardActivitySubtitle } from './lib/activity-line';
+export { cardActivityItem, cardActivitySubtitle } from './lib/activity-line';
 export { MyCardsRow } from './ui/MyCardsRow';
 export type {
   Card,

@@ -14,7 +14,7 @@ import {
   type PeriodSuggestion,
   type RepositoryDates,
 } from '../lib/suggest-period';
-import { formatYearMonth, toYearMonth, yearOptions } from '../lib/year-month';
+import { formatYearMonth, toYearMonth, yearOptions } from '@/shared/lib';
 import { useContributionCounts } from './contributions';
 import { countErrorMessage } from './import-errors';
 

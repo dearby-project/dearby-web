@@ -27,13 +27,13 @@ import {
   ChangeActions,
   ConfirmDialog,
   StatusText,
+  YearMonthSelect,
 } from '@/shared/ui';
 import { MAX_ITEMS } from '../config';
 import { suggestionStatus } from '../lib/suggest-period';
 import { useProjectForm } from '../model/project-form';
 import { AppAddSheet } from './AppAddSheet';
 import { RepositoryAddSheet } from './RepositoryAddSheet';
-import { YearMonthSelect } from './YearMonthSelect';
 
 /**
  * 프로젝트 만들기·고치기 시트(시안 ㉙-u2, 좁으면 바텀시트, 넓으면 대화상자). project가 없으면 만든다.

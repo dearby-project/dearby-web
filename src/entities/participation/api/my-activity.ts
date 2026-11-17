@@ -3,7 +3,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { authorizedFetch, useSession } from '@/entities/session';
 import { ApiError } from '@/shared/api';
-import type { AnswerInput, MyActivity } from '../model/types';
+import { activitiesOf } from '../lib/personal';
+import type { AnswerInput, MyActivity, MyEntry } from '../model/types';
 import { myApplicationKey } from './questions';
 
 // 내 활동과 앱 참여 신청(docs/api/participation.md "앱 참여 신청"). 로그인한 사용자마다 따로 둔다
@@ -18,7 +19,7 @@ const myActivityPath = (activityId: string) =>
   `/v1/my-activities/${encodeURIComponent(activityId)}` as const;
 
 /**
- * 홈의 내 활동(GET /v1/my-activities?sort=STATUS): 참여 중 → 대기 중 → 선발 중, 같은 상태 안에서는 다음 일정이 가까운 순.
+ * 홈의 내 활동(GET /v1/my-activities?sort=STATUS): 참여 중 → 대기 중 → 선발 중, 같은 상태 안에서는 다음 일정이 가까운 순. 개인 기록은 건너뛴다.
  * 홈은 지원 중 · 참가 중 카드를 다섯 장씩 보이므로 스무 개를 받는다(#192, iOS · Android와 같은 구성). 찜 · 끝난 활동은 홈에 두지 않는다. 홈에 올 때마다 다시 받는다
  */
 export function useMyActivities() {
@@ -26,11 +27,13 @@ export function useMyActivities() {
   return useQuery({
     queryKey: ['my-activities', 'list', userId],
     queryFn: async () =>
-      (
-        await authorizedFetch<{ items: MyActivity[] }>(
-          '/v1/my-activities?sort=STATUS&status=PARTICIPATING,WAITING,SELECTING&size=20',
-        )
-      ).items,
+      activitiesOf(
+        (
+          await authorizedFetch<{ items: MyEntry[] }>(
+            '/v1/my-activities?sort=STATUS&status=PARTICIPATING,WAITING,SELECTING&size=20',
+          )
+        ).items,
+      ),
     enabled: userId !== null,
     refetchOnMount: 'always',
   });
@@ -38,7 +41,7 @@ export function useMyActivities() {
 
 /**
  * 내 활동 화면(시안 ⑧-0 참여 이력)의 목록(GET /v1/my-activities?sort=DATE): 지원함 · 찜 · 끝남까지 담은 활동 전부를
- * `date` 오름차순으로(과거가 위, 미래가 아래) 백 개까지 받는다. 화면에 올 때마다 다시 받는다
+ * `date` 오름차순으로(과거가 위, 미래가 아래) 백 개까지 받는다. 개인 기록(지난 활동 추가, kind PERSONAL)도 섞여 온다. 화면에 올 때마다 다시 받는다
  */
 export function useMyActivityHistory() {
   const userId = useUserId();
@@ -46,7 +49,7 @@ export function useMyActivityHistory() {
     queryKey: ['my-activities', 'history', userId],
     queryFn: async () =>
       (
-        await authorizedFetch<{ items: MyActivity[]; totalCount: number }>(
+        await authorizedFetch<{ items: MyEntry[]; totalCount: number }>(
           '/v1/my-activities?sort=DATE&size=100',
         )
       ).items,
@@ -64,11 +67,13 @@ export function useConfirmedActivities({ enabled = true } = {}) {
   return useQuery({
     queryKey: ['my-activities', 'confirmed', userId],
     queryFn: async () =>
-      (
-        await authorizedFetch<{ items: MyActivity[] }>(
-          '/v1/my-activities?status=PARTICIPATING,WAITING&size=100',
-        )
-      ).items,
+      activitiesOf(
+        (
+          await authorizedFetch<{ items: MyEntry[] }>(
+            '/v1/my-activities?status=PARTICIPATING,WAITING&size=100',
+          )
+        ).items,
+      ),
     enabled: enabled && userId !== null,
   });
 }
@@ -247,13 +252,13 @@ export function useSaveMyActivity(activityId: string) {
   });
 }
 
-/** 내 프로필의 활동 섹션(GET /v1/profiles/me/activities): 참여 중(참여 중 · 대기 중)과 지난 활동. 둘 다 참가자인 활동만이다 */
+/** 내 프로필의 활동 섹션(GET /v1/profiles/me/activities): 참여 중(참여 중 · 대기 중)과 지난 활동. 참가자인 활동에 개인 기록과 호스트의 확인을 기다리는 참여 확인 요청이 섞인다 */
 export function useProfileActivities() {
   const userId = useUserId();
   return useQuery({
     queryKey: ['my-activities', 'profile', userId],
     queryFn: () =>
-      authorizedFetch<{ participating: MyActivity[]; past: MyActivity[] }>(
+      authorizedFetch<{ participating: MyEntry[]; past: MyEntry[] }>(
         '/v1/profiles/me/activities',
       ),
     enabled: userId !== null,

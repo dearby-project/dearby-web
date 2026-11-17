@@ -46,6 +46,8 @@ function subtitleOf(participant: Participant, trackNames: Map<string, string>) {
       participant.approvalStatus === 'REJECTED' &&
         participant.selection?.failedStage?.name &&
         `${participant.selection.failedStage.name}에서 탈락`,
+      // 지난 활동 추가: 참여했다고 적어 확인을 받은 참가자
+      participant.confirmationRequest && '참여 확인 요청',
     ]
       .filter(Boolean)
       .join(' · ') || undefined
@@ -299,6 +301,55 @@ export function ParticipantList({
     flow.tab === 'PENDING' && selection.available && selection.usesMarks;
   return (
     <div className="flex flex-col gap-5 pt-2">
+      {flow.confirmations.length > 0 && (
+        <section
+          aria-labelledby="confirmation-requests"
+          className="flex flex-col gap-2"
+        >
+          <Text id="confirmation-requests" variant="rowTitle" className="px-1">
+            참여 확인 요청{' '}
+            <Text as="span" variant="body" tone="muted">
+              {flow.confirmations.length}명
+            </Text>
+          </Text>
+          <Text as="p" variant="caption" tone="muted" className="px-1">
+            Dearby를 쓰기 전에 참여했다고 적은 사람이에요. 확인하면 참가자가
+            돼요
+          </Text>
+          <ItemGroup>
+            {flow.confirmations.map((participant) => (
+              <ListRow
+                key={participant.userId}
+                media={avatarOf(participant, 'sm')}
+                title={nameOf(participant)}
+                subtitle={
+                  [
+                    participant.handle && `@${participant.handle}`,
+                    participant.requestedCompletion && '수료했다고 적었어요',
+                  ]
+                    .filter(Boolean)
+                    .join(' · ') || undefined
+                }
+                trailing={
+                  <span className="flex items-center gap-2">
+                    {participant.approvalStatus === 'REJECTED' && (
+                      <Badge variant="muted" size="sm">
+                        거절함
+                      </Badge>
+                    )}
+                    <Icon name="chevronRight" className="size-4" />
+                  </span>
+                }
+                onClick={() => {
+                  selection.resetMark();
+                  selection.resetCompletion();
+                  flow.select(participant);
+                }}
+              />
+            ))}
+          </ItemGroup>
+        </section>
+      )}
       <Segmented
         label="참여자 나누기"
         items={tabs}

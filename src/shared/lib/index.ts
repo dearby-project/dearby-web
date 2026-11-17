@@ -48,3 +48,9 @@ export {
 export { withScheme } from './url';
 export { qrModules, qrPath } from './qr';
 export { rescueFocusSoon } from './lost-focus';
+export {
+  formatYearMonth,
+  toYearMonth,
+  yearOptions,
+  type YearMonth,
+} from './year-month';

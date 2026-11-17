@@ -157,8 +157,10 @@ export function MyActivityRow({
     mine.activityId,
     mine.status === 'PARTICIPATING' && program.mode !== 'EVENT',
   );
-  const bar =
-    mine.status === 'SELECTING'
+  // 호스트에게 낸 참여 확인 요청은 선발 단계에 서지 않아 진행 막대가 없다
+  const bar = mine.confirmationRequest
+    ? null
+    : mine.status === 'SELECTING'
       ? stepsOf(timeline.data?.selection)
       : mine.status === 'PARTICIPATING'
         ? participatingSteps(timeline.data?.selection)
@@ -167,6 +169,15 @@ export function MyActivityRow({
   const place = placeLine(mine.resolved.place);
   const due = todo && dueDday(todo.first, nowMin);
   const lines: Line[] = [];
+  // 지난 활동 추가: 호스트가 연 활동에 "참여했어요"를 눌러 호스트의 확인을 기다리는 중(거절되면 그렇다고)
+  if (mine.confirmationRequest)
+    lines.push({
+      icon: 'clock',
+      label:
+        mine.approvalStatus === 'REJECTED'
+          ? '호스트가 확인하지 않았어요'
+          : '확인 기다리는 중',
+    });
   if (todo && due)
     lines.push({
       icon: 'check',
@@ -191,13 +202,15 @@ export function MyActivityRow({
       }`,
     });
   else if (place) lines.push({ icon: 'place', label: '장소', value: place });
-  // 수료(V61): 본인이 남긴 수료는 그렇다고 적는다
+  // 수료(V61): 본인이 남긴 수료는 그렇다고 적는다. 수료가 아니어도 "참여했어요"로 남긴 참가 확정은 본인이 기록함
   if (mine.completion)
     lines.push({
       icon: 'check',
       label: '수료',
       ...(mine.completion.recordedBy === 'SELF' && { value: '본인이 기록함' }),
     });
+  else if (mine.attendedAt && !mine.confirmationRequest)
+    lines.push({ icon: 'check', label: '참여', value: '본인이 기록함' });
   const timetable =
     program.kind === 'CONFERENCE' &&
     program.mode === 'EVENT' &&

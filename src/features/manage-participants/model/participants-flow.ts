@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import {
   useDecide,
+  useDecideConfirmation,
   useParticipant,
   useParticipants,
   type ApprovalStatus,
@@ -26,6 +27,8 @@ function decideMessage(error: unknown) {
         return '팀으로 지원한 사람은 팀 단위로 정해요. 목록의 팀 줄에서 정해 주세요';
       case 'APPLICATION_NOT_FOUND':
         return '신청을 찾지 못했어요. 취소했거나 탈퇴했어요';
+      case 'CONFIRMATION_REQUEST_NOT_FOUND':
+        return '참여 확인 요청을 찾지 못했어요. 거뒀거나 탈퇴했어요';
     }
   return errorMessage(error, '바꾸지 못했어요. 다시 시도해 주세요');
 }
@@ -37,6 +40,7 @@ function decideMessage(error: unknown) {
 export function useParticipantsFlow(activityId: string) {
   const list = useParticipants(activityId);
   const decide = useDecide(activityId);
+  const decideConfirmation = useDecideConfirmation(activityId);
   // 팀에 든 신청자가 있을 때만 팀 이름 · 팀장을 받는다(서버 team.md "팀의 선발" · "신청자 목록의 팀")
   const hasTeams = (list.data ?? []).some(
     (participant) => participant.teamId || participant.currentTeamId,
@@ -46,12 +50,17 @@ export function useParticipantsFlow(activityId: string) {
   const [teamRejecting, setTeamRejecting] = useState<Team | null>(null);
   const [tab, setTab] = useState<ApprovalStatus>('PENDING');
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const items = list.data ?? [];
+  const all = list.data ?? [];
+  // 참여 확인 요청(지난 활동 추가, 서버 participation.md): 회원이 이미 참여했다고 적은 것이라 선발 단계에 서지 않는다.
+  // 확인을 기다리는 것과 거절한 것은 따로 보이고(위쪽 "참여 확인 요청"), 선발 표시 · 발표 · 승인 대기 목록에는 넣지 않는다
+  const isWaitingRequest = (participant: Participant) =>
+    participant.confirmationRequest === true &&
+    participant.approvalStatus !== 'APPROVED';
+  const confirmations = all.filter(isWaitingRequest);
+  const items = all.filter((participant) => !isWaitingRequest(participant));
   const count = (status: ApprovalStatus) =>
     items.filter((participant) => participant.approvalStatus === status).length;
-  const selected = items.find(
-    (participant) => participant.userId === selectedId,
-  );
+  const selected = all.find((participant) => participant.userId === selectedId);
   // 고른 사람의 지원서 답(GET …/participants/{userId}). 시트를 열 때만 받는다
   const detail = useParticipant(activityId, selected ? selectedId : null);
   return {
@@ -60,6 +69,8 @@ export function useParticipantsFlow(activityId: string) {
     forbidden: list.error instanceof ApiError && list.error.status === 403,
     retry: () => void list.refetch(),
     items,
+    /** 확인을 기다리는(또는 거절한) 참여 확인 요청, 신청 순 */
+    confirmations,
     tab,
     setTab,
     counts: {
@@ -82,10 +93,33 @@ export function useParticipantsFlow(activityId: string) {
     answersFailed: detail.isError,
     select: (participant: Participant | null) => {
       decide.reset();
+      decideConfirmation.reset();
       setSelectedId(participant?.userId ?? null);
     },
-    deciding: decide.isPending,
-    decideError: decide.error ? decideMessage(decide.error) : undefined,
+    deciding: decide.isPending || decideConfirmation.isPending,
+    decideError:
+      decide.error || decideConfirmation.error
+        ? decideMessage(decide.error ?? decideConfirmation.error)
+        : undefined,
+    /** 참여 확인 요청 확인 · 거절. 수료는 호스트가 정한다(요청한 수료를 처음 값으로 보여 준다) */
+    decideConfirmation: (
+      status: 'APPROVED' | 'REJECTED',
+      completed: boolean | undefined,
+    ) =>
+      selected &&
+      decideConfirmation.mutate(
+        { participantId: selected.userId, status, completed },
+        {
+          onSuccess: () => {
+            toast(
+              status === 'APPROVED'
+                ? '참여를 확인했어요'
+                : '참여 확인을 거절했어요',
+            );
+            setSelectedId(null);
+          },
+        },
+      ),
     /** 팀 id → 팀(이름 · 팀원 · 팀장) */
     teams: new Map((teams.data ?? []).map((team) => [team.id, team])),
     decidingTeam: decideTeam.isPending,
