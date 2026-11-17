@@ -12,7 +12,8 @@ const GLASS = 'bg-white/22 text-white backdrop-blur-[12px]';
  * 맞춤 대기열의 프로그램 카드(시안 ㉒, 2026-11-04 확정 "소개팅 앱 카드식"): 커버 전면 + 아래 스크림(검정 0 → 85%, 글 묶음 위 40부터),
  * 그 위에 종류 · 조직 → 프로그램 이름 28/700 → 유리 태그 칩(두 줄까지) → 마감 D-day 캡슐과 ⓘ.
  * 커버가 없으면 브랜드 색 바탕 위쪽 가운데에 흰 상자의 로고 76을 둔다.
- * 카드를 누르면 onOpen(프로그램 화면), 두 번 누르면 onFollow, 위로 쓸어 넘기면 onSkip. ⓘ도 onOpen이다.
+ * 비율은 쇼츠처럼 세로 9:16이고 폭은 놓인 자리가 정한다(계약 "맞춤 대기열 화면"). 위아래 넘기기는 카드가 아니라 감싼 스크롤이 한다.
+ * 카드를 누르면 onOpen(프로그램 화면), 두 번 누르면 onFollow. ⓘ도 onOpen이다.
  * 한 번 누름과 두 번 누름을 나누느라 한 번 누름은 잠깐 기다렸다 부른다
  */
 export function ProgramCard({
@@ -20,7 +21,6 @@ export function ProgramCard({
   leaving,
   onOpen,
   onFollow,
-  onSkip,
   onLeft,
 }: {
   program: QueueProgram;
@@ -28,12 +28,9 @@ export function ProgramCard({
   leaving: boolean;
   onOpen: () => void;
   onFollow: () => void;
-  onSkip: () => void;
   onLeft: () => void;
 }) {
   const click = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const downY = useRef<number | null>(null);
-  const swiped = useRef(false);
   // 기다리던 한 번 누름은 카드가 내려가거나 다른 프로그램으로 바뀌면 버린다(다음 카드의 프로그램 화면이 열리지 않게)
   useEffect(() => () => clearTimeout(click.current), [program.id]);
   // 모집 예정은 "마감" 없이 같은 D-day만 쓴다(시안 배지 규칙)
@@ -45,27 +42,15 @@ export function ProgramCard({
       // 눌러서 프로그램 화면(시트)을 열었다 닫으면 초점이 카드로 돌아오게 초점을 받을 수 있게 둔다(Tab 순서에는 넣지 않는다)
       tabIndex={-1}
       aria-label={`${program.title}, ${program.organization}`}
-      className={`relative z-1 outline-none flex min-h-0 flex-1 touch-pan-x overflow-hidden rounded-xl text-white shadow-card ${leaving ? 'animate-queue-fly' : 'animate-in fade-in-0 duration-100'}`}
+      className={`relative z-1 outline-none flex aspect-[9/16] w-full touch-manipulation overflow-hidden rounded-xl text-white shadow-card ${leaving ? 'animate-queue-fly' : 'animate-in fade-in-0 duration-100'}`}
       style={
         program.cover ? undefined : { background: program.color ?? '#007F80' }
       }
       onAnimationEnd={(event) => {
         if (leaving && event.target === event.currentTarget) onLeft();
       }}
-      onPointerDown={(event) => {
-        downY.current = event.clientY;
-        swiped.current = false;
-      }}
-      onPointerUp={(event) => {
-        if (downY.current !== null && downY.current - event.clientY > 60) {
-          swiped.current = true;
-          onSkip();
-        }
-        downY.current = null;
-      }}
       onClick={(event) => {
-        if (swiped.current || (event.target as Element).closest('button'))
-          return;
+        if ((event.target as Element).closest('button')) return;
         clearTimeout(click.current);
         if (event.detail > 1) return onFollow();
         click.current = setTimeout(onOpen, 250);
