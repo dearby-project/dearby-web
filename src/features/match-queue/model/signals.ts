@@ -5,9 +5,9 @@
 export const QUEUE_SIGNAL = {
   /** 관심 없음 */
   DISMISS: 'DISMISS',
-  /** 건너뛰기: 카드를 본 지 SKIP_EARLY_WITHIN 안 */
+  /** 건너뛰기 · 아래 카드로 넘김: 카드를 본 지 SKIP_EARLY_WITHIN 안 */
   SKIP_EARLY: 'SKIP_EARLY',
-  /** 건너뛰기: 그보다 오래 본 뒤 */
+  /** 건너뛰기 · 아래 카드로 넘김: 그보다 오래 본 뒤(끝까지 봄) */
   COMPLETE: 'COMPLETE',
   /** 팔로우(프로그램 팔로우) */
   LIKE: 'LIKE',
@@ -15,6 +15,8 @@ export const QUEUE_SIGNAL = {
   OPEN_DETAIL: 'OPEN_DETAIL',
   /** ⋯ 메뉴의 "이 분야는 덜 보기"(시안 "분야 팔로우"의 반대 신호) */
   LESS_FIELD: 'LESS_FIELD',
+  /** ⋯ 메뉴의 "이 프로그램 숨기기"(계약 "시리즈 숨기기") */
+  HIDE_PROGRAM: 'HIDE_PROGRAM',
 } as const;
 
 export type QueueSignal = (typeof QUEUE_SIGNAL)[keyof typeof QUEUE_SIGNAL];
