@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   Button,
   Icon,
@@ -15,15 +16,12 @@ import {
   useMyProfile,
 } from '@/entities/profile';
 import { MyCardsRow, useMyCards } from '@/entities/card';
-import {
-  ActivityHistory,
-  historySubtitle,
-  useProfileActivities,
-  type MyActivity,
-} from '@/entities/participation';
+import { useProfileActivities } from '@/entities/participation';
+import { nowMinute } from '@/entities/activity';
+import { MyActivityRow } from '@/features/my-activities';
 import { ProjectRow, useMyProjects } from '@/entities/project';
 import { openCreateProfile } from '@/features/create-profile';
-import { startNavigation } from '@/shared/lib';
+import { startNavigation, useNow } from '@/shared/lib';
 import { LoadError, LoadingRegion } from '@/shared/ui';
 import { AppShell } from '@/widgets/app-shell';
 import {
@@ -96,26 +94,46 @@ export function ProfilePage() {
 }
 
 /**
- * 내 활동 이력(GET /v1/profiles/me/activities): "참여 중"(참여 중 · 시작 전)과 "지난 활동", 줄마다 상태 · 수료 · 본인이 기록함.
+ * 내 활동 이력(GET /v1/profiles/me/activities, 시안 ㉗-a): "참여 중"(참여 중 · 시작 전)과 "지난 활동" 묶음마다 보조색 소제목과 홈과 같은 간결 행(상태 · 수료 · 본인이 기록함).
  * 참가자인 활동만이라(선발 중 · 찜은 없다) 둘 다 비면 묶음이 없다
  */
 function MyActivityHistory() {
+  const router = useRouter();
+  const nowMin = nowMinute(useNow(60_000));
   const { data } = useProfileActivities();
   if (!data) return null;
-  const items = (list: MyActivity[]) =>
-    list.map((mine) => ({
-      id: mine.activity.id,
-      name: mine.activity.name,
-      subtitle: historySubtitle(mine),
-    }));
+  const open = (id: string) => {
+    const href = `/activities/${id}`;
+    startNavigation(href);
+    router.push(href);
+  };
   return (
-    <ActivityHistory
-      groups={[
-        { title: '참여 중', items: items(data.participating) },
-        { title: '지난 활동', items: items(data.past) },
-      ]}
-      onNavigate={startNavigation}
-    />
+    <>
+      {[
+        { title: '참여 중', items: data.participating },
+        { title: '지난 활동', items: data.past },
+      ]
+        .filter((group) => group.items.length > 0)
+        .map((group) => (
+          <section key={group.title} className="mt-6">
+            <Text as="h3" variant="caption" tone="muted" className="mb-1 px-1">
+              {group.title}
+            </Text>
+            <RowList>
+              {group.items.map((mine) => (
+                <MyActivityRow
+                  key={mine.activityId}
+                  mine={mine}
+                  nowMin={nowMin}
+                  live={false}
+                  selected={false}
+                  onSelect={open}
+                />
+              ))}
+            </RowList>
+          </section>
+        ))}
+    </>
   );
 }
 
