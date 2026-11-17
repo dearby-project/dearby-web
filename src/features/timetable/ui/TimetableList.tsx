@@ -17,7 +17,7 @@ import { itemSurface, PickButton } from './ItemParts';
 
 /**
  * 시간 순서의 목록(계약 02 "목록에는 항목마다 트랙, 시각, 제목, 발표자 이름과 직함, 소개의 앞부분"): 왼쪽 시각, 오른쪽 칸.
- * 쉬는 시간은 제목과 시각만. 담은 항목은 청록 채움이고, 골라 담는 항목에는 하트
+ * 쉬는 시간은 제목과 시각만. 담은 항목은 청록 채움이고, 골라 담는 항목에는 담기 단추
  */
 export function TimetableList({ flow }: { flow: TimetableFlow }) {
   const listRef = useRef<HTMLOListElement>(null);

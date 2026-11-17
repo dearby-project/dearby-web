@@ -13,6 +13,7 @@ import { ActivityFormSkeleton } from '@/views/activity-form';
 import { ParticipantsSkeleton } from '@/views/participants';
 import { TeamsManagerSkeleton } from '@/features/manage-teams';
 import { QuestionsSkeleton } from '@/views/questions';
+import { BookmarksSkeleton } from '@/views/bookmarks';
 import { NotificationsSkeleton } from '@/views/notifications';
 import { TimetableSkeleton, WeekTimetableSkeleton } from '@/features/timetable';
 import { AffiliationsSkeleton } from '@/features/affiliation';
@@ -47,6 +48,11 @@ const SCREENS: Record<string, PendingScreen> = {
     title: '내 프로필',
     active: 'profile',
     skeleton: <ProfileContentSkeleton />,
+  },
+  '/profile/bookmarks': {
+    title: '찜한 활동',
+    active: 'profile',
+    skeleton: <BookmarksSkeleton />,
   },
   '/profile/edit': {
     title: '프로필 수정',

@@ -12,8 +12,8 @@ export type QueueItem = {
   fields: { id: string; name: string }[];
   /** 고른 이유 0~3개. 받은 그대로 칩으로 그린다(모르는 글도 그대로) */
   reasons: string[];
-  /** 내가 "관심 있어요"를 남겼는지 */
-  liked: boolean;
+  /** 내가 찜했는지(참가 기록이 BOOKMARKED, 북마크 "찜") */
+  bookmarked: boolean;
 };
 
 /** 오늘(서울)의 묶음 */
