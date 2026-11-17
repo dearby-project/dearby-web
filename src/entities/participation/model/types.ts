@@ -88,8 +88,10 @@ export type Participant = {
   completedAt?: string | null;
   /** 지금 구분 항목(V60). 옛 서버에는 없다 */
   trackIds?: string[];
-  /** 팀으로 지원했으면 그 팀(서버 #275 V74). 개인 신청 · 옛 서버는 null · 없음 */
+  /** 팀으로 지원했으면 그 팀(서버 #275 V74). 개인 신청 · 옛 서버는 null · 없음. 지원한 팀에서 신청을 둔 채 빠지면 비워진다(#281) */
   teamId?: string | null;
+  /** 지금 든 팀(지원한 팀 · 활동 안에서 꾸린 팀 · 호스트가 나눈 팀, 서버 #281). 없으면 null, 옛 서버는 없음 */
+  currentTeamId?: string | null;
   /** 선발 진행(V60): 대기 중일 때 지금 단계와 발표 전 표시, 단계 발표로 거절됐으면 그 단계 */
   selection?: {
     currentStage: SelectionStageRef | null;

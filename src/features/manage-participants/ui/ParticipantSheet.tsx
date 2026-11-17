@@ -28,7 +28,7 @@ const appliedText = (iso: string) =>
   }).format(new Date(iso));
 
 /**
- * 참여자 시트(시안 ㉙-k2 최소 정보): 기본 프로필(핸들이 있으면 공개 프로필로) · 신청한 때 · 지원서 답(질문 순서, 답하지 않은 질문은 없다, 링크는 새 창), 아래 결정 버튼.
+ * 참여자 시트(시안 ㉙-k2 최소 정보): 기본 프로필(핸들이 있으면 공개 프로필로) · 신청한 때 · 지금 든 팀(과 다르면 지원한 팀) · 지원서 답(질문 순서, 답하지 않은 질문은 없다, 링크는 새 창), 아래 결정 버튼.
  * 대기는 거절 | 승인, 참여 중은 내보내기(서버의 거절), 거절은 승인. 내보내기 · 거절은 다시 승인할 수 있다.
  * 시안의 조건 근거 · 인증 이력 · 디스코드 이름과 거절 사유 시트(㉙-k3)는 서버에 없다(#187)
  */
@@ -50,6 +50,11 @@ export function ParticipantSheet({
   const mark = participant?.selection?.mark ?? null;
   const now = selection.notice === 'IMMEDIATE';
   const href = participant?.handle ? `/users/${participant.handle}` : null;
+  // 지금 든 팀과 팀으로 지원한 팀(서버 #281). 둘이 다르면(지원한 팀에서 옮김 · 개인 지원 뒤 활동 안 팀) 둘 다 보인다
+  const teamName = (id: string | null | undefined) =>
+    id ? (flow.teams.get(id)?.name ?? '팀') : null;
+  const current = teamName(participant?.currentTeamId);
+  const applied = teamName(participant?.teamId);
   return (
     <Sheet
       open={participant !== undefined}
@@ -78,6 +83,10 @@ export function ParticipantSheet({
                 title="신청"
                 trailing={appliedText(participant.appliedAt)}
               />
+              {current && <ListRow title="팀" trailing={current} />}
+              {applied && applied !== current && (
+                <ListRow title="지원한 팀" trailing={applied} />
+              )}
               {participant.completedAt && (
                 <ListRow
                   title="수료"
