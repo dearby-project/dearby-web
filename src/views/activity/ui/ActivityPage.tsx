@@ -20,7 +20,7 @@ import {
   CalendarFileTile,
   SaveActivityTile,
 } from '@/features/save-activity';
-import { MyRecordCard } from '@/features/record-stages';
+import { MyRecordCard, StageQuestionCard } from '@/features/record-stages';
 import { TimetableSummary } from '@/features/timetable';
 import { Curriculum } from '@/features/assignments';
 import { PeopleEntry } from '@/features/contact-share';
@@ -153,6 +153,8 @@ export function ActivityPage({ id }: { id: string }) {
             // 선발 과정 카드와 일정 카드(타임라인이 없는 서버에서는 지금의 일정 묶음)
             timeline={(fallback) => (
               <>
+                {/* 발표가 지난 선발 단계의 결과 질문은 일정 카드 위 첫 카드(시안 ㉖-b3) */}
+                <StageQuestionCard activity={activity} />
                 <TimelineCards activity={activity} fallback={fallback} />
                 <TimetableSummary activity={activity} />
                 <PeopleEntry activityId={activity.id} />

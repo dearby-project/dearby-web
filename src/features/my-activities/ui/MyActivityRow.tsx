@@ -20,9 +20,15 @@ import {
   type Selection,
 } from '@/entities/activity';
 import { dueDday } from '@/entities/assignment';
-import { myRow, nextOf, type MyActivity } from '@/entities/participation';
+import {
+  myRow,
+  nextOf,
+  stageQuestionOf,
+  type MyActivity,
+} from '@/entities/participation';
 import { KindText } from '@/entities/program';
 import { useAssignmentTodo } from '@/features/assignments';
+import { StageQuestionBox } from '@/features/record-stages';
 import { timetableHref } from '@/features/timetable';
 import { startNavigation } from '@/shared/lib';
 
@@ -202,7 +208,8 @@ export function MyActivityRow({
     ...bar,
     timetable,
   };
-  return (
+  const question = stageQuestionOf(mine, nowMin);
+  const row = (
     <ActivityRow
       a={a}
       selected={selected}
@@ -235,5 +242,15 @@ export function MyActivityRow({
         <ActivityRow.Track />
       </ActivityRow.Body>
     </ActivityRow>
+  );
+  if (!question) return row;
+  return (
+    <div>
+      {row}
+      {/* 선발 결과 질문(시안 ㉖-b): 행 아래 글 시작선에 맞춰(왼쪽 열 64 + 열 사이 14) 모달 없이 놓는다 */}
+      <div className="-mt-1.5 pb-4 pl-[78px]">
+        <StageQuestionBox activityId={mine.activityId} question={question} />
+      </div>
+    </div>
   );
 }
