@@ -86,7 +86,7 @@ export function CalendarSettingsPage() {
                     id="calendar-url"
                     readOnly
                     value={feed.data.url}
-                    className="font-mono text-caption"
+                    className="text-caption"
                     onFocus={(event) => event.currentTarget.select()}
                   />
                 </Field>
