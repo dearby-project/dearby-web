@@ -56,6 +56,7 @@ import {
   MORE_ICON,
 } from '@/shared/ui';
 import { MemberContacts } from './MemberContacts';
+import { TeamRecord } from './TeamRecord';
 import { TeamScreenSkeleton } from './skeletons';
 
 const MESSAGE_MAX = 300;
@@ -97,7 +98,14 @@ function Block({ title, children }: { title: string; children: ReactNode }) {
  * 팀원의 일: 나가기) → 팀이 없으면 팀 만들기, 활동 안 팀 꾸리기 기간이면 팀 찾기(팀 목록과 합류 요청, 팀이 없는 참가자)와 "초대 받지 않기".
  * 팀으로 지원하기는 활동 상세의 참여 막대(팀장)에서 한다
  */
-export function TeamScreen({ activityId }: { activityId: string }) {
+export function TeamScreen({
+  activityId,
+  external,
+}: {
+  activityId: string;
+  /** 바깥에서 지원하는 활동(수집한 활동)이면 팀 설정 없이 지원 전 팀을 꾸리고 팀장이 팀 기록을 남긴다(서버 #283). 모르면 undefined */
+  external: boolean | undefined;
+}) {
   const userId = useSession((state) => state.user?.id ?? null);
   const settings = useTeamSettings(activityId);
   const myTeam = useMyTeam(activityId);
@@ -122,7 +130,7 @@ export function TeamScreen({ activityId }: { activityId: string }) {
         }}
       />
     );
-  if (!settings.data || myTeam.data === undefined)
+  if (!settings.data || myTeam.data === undefined || external === undefined)
     return <TeamScreenSkeleton />;
 
   const team = myTeam.data;
@@ -131,10 +139,12 @@ export function TeamScreen({ activityId }: { activityId: string }) {
   );
   const invites = received.filter((item) => item.kind === 'INVITE');
   const requests = received.filter((item) => item.kind === 'JOIN_REQUEST');
+  // 수집한 활동은 팀 설정 없이 누구나 지원 전 팀을 꾸린다(모집 마감 뒤는 서버가 409 TEAM_LOCKED)
   const preApply =
-    settings.data.applyMode !== 'INDIVIDUAL' &&
-    (mine.data?.approvalStatus == null ||
-      mine.data.approvalStatus === 'REJECTED');
+    external ||
+    (settings.data.applyMode !== 'INDIVIDUAL' &&
+      (mine.data?.approvalStatus == null ||
+        mine.data.approvalStatus === 'REJECTED'));
   const range =
     settings.data.minMembers != null && settings.data.maxMembers != null
       ? `${settings.data.minMembers}~${settings.data.maxMembers}명`
@@ -152,13 +162,18 @@ export function TeamScreen({ activityId }: { activityId: string }) {
           team={team}
           userId={userId}
           requests={requests}
-          range={range}
+          range={external ? null : range}
           forming={settings.data.formationOpen === true}
           activityId={activityId}
         />
       ) : preApply || forming ? (
         <>
-          <CreateTeam activityId={activityId} range={range} forming={forming} />
+          <CreateTeam
+            activityId={activityId}
+            range={external ? null : range}
+            forming={forming}
+            external={external}
+          />
           {forming && <FindTeam activityId={activityId} userId={userId} />}
         </>
       ) : (
@@ -426,10 +441,12 @@ function CreateTeam({
   activityId,
   range,
   forming,
+  external,
 }: {
   activityId: string;
   range: string | null;
   forming: boolean;
+  external: boolean;
 }) {
   const create = useCreateTeam(activityId);
   return (
@@ -439,6 +456,12 @@ function CreateTeam({
           ? '만든 사람이 팀장이에요. 같은 활동의 확정된 참가자를 초대할 수 있어요'
           : '만든 사람이 팀장이에요. 서로 명함을 주고받았거나 참가자 목록에서 서로 보이는 사람을 초대할 수 있어요'}
       </Text>
+      {external && (
+        <Text as="p" variant="caption" tone="muted" className="px-1">
+          지원은 바깥 사이트에서 하고, 지원함 · 합격 · 불합격은 팀장이 팀의
+          기록으로 남겨요
+        </Text>
+      )}
       {range && (
         <Text as="p" variant="caption" tone="muted" className="px-1">
           팀 인원 {range}
@@ -631,12 +654,15 @@ function MyTeam({
           <Text as="h2" variant="title" className="min-w-0 flex-1 truncate">
             {team.name}
           </Text>
-          <Badge
-            variant={team.status === 'FORMING' ? 'muted' : 'mint'}
-            size="sm"
-          >
-            {STATUS[team.status]}
-          </Badge>
+          {/* 수집한 활동의 팀은 늘 꾸리는 중이라 상태 대신 아래 팀 기록을 본다 */}
+          {!team.selfRecorded && (
+            <Badge
+              variant={team.status === 'FORMING' ? 'muted' : 'mint'}
+              size="sm"
+            >
+              {STATUS[team.status]}
+            </Badge>
+          )}
           {leader && team.editable && (
             <Button variant="plain" size="sm" onClick={() => setEditing(true)}>
               고치기
@@ -790,6 +816,8 @@ function MyTeam({
 
       <MemberContacts members={others} />
 
+      {team.selfRecorded && <TeamRecord team={team} leader={leader} />}
+
       {leader && requests.length > 0 && (
         <Block title="합류 요청">
           <InvitationList items={requests} kind="JOIN_REQUEST" />
@@ -893,9 +921,11 @@ function MyTeam({
               <Text as="p" variant="body" tone="muted">
                 {team.status === 'APPLIED'
                   ? '나가면 내 신청만 취소되고 팀은 그대로예요'
-                  : team.origin === 'PRE_APPLY'
-                    ? '나가면 이 팀의 팀원이 아니에요'
-                    : '나가도 활동 참가는 그대로예요'}
+                  : team.selfRecorded
+                    ? '나가면 이 팀의 팀원이 아니에요. 내 활동 기록은 그대로예요'
+                    : team.origin === 'PRE_APPLY'
+                      ? '나가면 이 팀의 팀원이 아니에요'
+                      : '나가도 활동 참가는 그대로예요'}
               </Text>
               {leader && others.length > 0 && (
                 <>

@@ -12,6 +12,7 @@ import type { AnswerInput } from '@/entities/participation';
 import type {
   Team,
   TeamInvitation,
+  TeamRecordResult,
   TeamSettings,
   TeamSettingsBody,
 } from '../model/types';
@@ -434,6 +435,51 @@ export function useHostTeamActions(activityId: string) {
     disband: useMutation({
       mutationFn: (teamId: string) =>
         authorizedFetch<void>(teamPath(teamId), { method: 'DELETE' }),
+      onSuccess: done,
+    }),
+  };
+}
+
+/**
+ * 수집한 활동의 팀 기록(팀장, 서버 #283 "수집한 활동의 팀"): 지원함(PUT …/record {trackIds})과 단계 결과(PUT …/stage-records
+ * {scheduleId, statusOptionId}, 되돌리기는 DELETE …/stage-records?scheduleId=). 팀장과 지금 팀원 모두의 내 활동에 사본으로 남고,
+ * 남길 수 없는 팀원은 건너뛴다(skippedUserIds). 그 뒤 내 활동 · 타임라인 · 팀을 다시 받는다
+ */
+export function useTeamRecord(teamId: string, activityId: string) {
+  const queryClient = useQueryClient();
+  const done = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['my-activities'] }),
+      queryClient.invalidateQueries({
+        queryKey: ['activity', activityId, 'timeline'],
+      }),
+      queryClient.invalidateQueries({ queryKey: ['teams'] }),
+    ]);
+  return {
+    applied: useMutation({
+      mutationFn: (trackIds: string[]) =>
+        authorizedFetch<TeamRecordResult>(`${teamPath(teamId)}/record`, {
+          method: 'PUT',
+          body: { trackIds },
+        }),
+      onSuccess: done,
+    }),
+    stage: useMutation({
+      mutationFn: ({
+        scheduleId,
+        optionId,
+      }: {
+        scheduleId: string;
+        optionId: string | null;
+      }) =>
+        authorizedFetch<TeamRecordResult>(
+          optionId
+            ? `${teamPath(teamId)}/stage-records`
+            : `${teamPath(teamId)}/stage-records?scheduleId=${encodeURIComponent(scheduleId)}`,
+          optionId
+            ? { method: 'PUT', body: { scheduleId, statusOptionId: optionId } }
+            : { method: 'DELETE' },
+        ),
       onSuccess: done,
     }),
   };

@@ -156,7 +156,10 @@ export function ActivityPage({ id }: { id: string }) {
                 <TimelineCards activity={activity} fallback={fallback} />
                 <TimetableSummary activity={activity} />
                 <PeopleEntry activityId={activity.id} />
-                <TeamEntry activityId={activity.id} />
+                <TeamEntry
+                  activityId={activity.id}
+                  external={!joinsInApp(activity)}
+                />
                 <RelatedCard activity={activity} />
                 <Curriculum activity={activity} route={assignmentRoute} />
                 <MyRecordCard activity={activity} />
