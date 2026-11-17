@@ -4,7 +4,7 @@ import { Button, cn } from '@dearby/design-system';
 import type { TimetableItem } from '@/entities/timetable';
 
 /**
- * 담기 하트(골라 담는 항목, 확정된 참가자에게만). 카드를 누르는 버튼 밖 형제로 둔다(버튼 안에 버튼을 두지 않게).
+ * 담기 단추(골라 담는 항목, 확정된 참가자에게만). 카드를 누르는 버튼 밖 형제로 둔다(버튼 안에 버튼을 두지 않게).
  * 담은 카드 위에서는 바탕이 청록이라 글자색을 따른다
  */
 export function PickButton({
@@ -23,7 +23,7 @@ export function PickButton({
       type="button"
       variant="plain"
       size="icon-sm"
-      icon={item.picked ? 'heartFill' : 'heart'}
+      icon={item.picked ? 'check' : 'add'}
       aria-label={
         item.picked ? `${item.title} 내 일정에서 빼기` : `${item.title} 담기`
       }

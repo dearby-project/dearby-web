@@ -48,3 +48,25 @@ export const dateOf = (moment: Moment, nowMin: number) =>
  */
 export const ddayAt = (target: number, nowMin: number) =>
   countdownText(coreSeconds(nowMin), coreSeconds(target));
+
+/** 이만큼(일)보다 많이 남으면 D-n 대신 날짜를 쓴다(2026-11-17 UI/UX 평가 반영) */
+const FAR_DAYS = 14;
+
+/**
+ * 남은 날 배지 글: 늘 "D-n · 무엇"(무엇까지인지 없이 D-n만 두지 않는다). 14일 넘게 남으면 D-n 대신 날짜("12월 3일 (목) · 과제").
+ * 시간으로 센 글("4시간 후")은 그대로 붙인다. dday가 없으면(지났거나 모름) undefined
+ */
+export function ddayLabel(
+  dday: string | undefined,
+  what: string,
+  target: Moment,
+  nowMin: number,
+) {
+  if (!dday) return undefined;
+  const days = /^D-(\d+)$/.exec(dday)?.[1];
+  if (days && Number(days) > FAR_DAYS) {
+    const day = dateOf(target, nowMin);
+    if (day) return `${day} · ${what}`;
+  }
+  return `${dday} · ${what}`;
+}

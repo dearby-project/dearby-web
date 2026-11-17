@@ -170,8 +170,7 @@ export function MyQr({ name, handle }: { name: string; handle: string }) {
         )}
       </div>
       <Text as="p" variant="caption" tone="muted" className="mt-1 text-center">
-        상대가 이 QR을 찍으면 내 명함을 받아요. 한 번 찍히면 바로 새 코드로
-        바뀌어요
+        찍은 사람이 내 명함을 받아요. 한 번 찍히면 바로 새 코드로 바뀌어요
       </Text>
       <Dialog open={large && code.phase === 'ready'} onOpenChange={setLarge}>
         <DialogContent

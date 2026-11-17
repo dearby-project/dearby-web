@@ -66,14 +66,21 @@ function EntryLine({
         </Text>
       </div>
       {entry.type === 'CHOICE' && (
-        <Link
-          href={timetableHref(activityId)}
-          onNavigate={go(timetableHref(activityId))}
-          className="relative z-10 inline-flex shrink-0 items-center text-caption font-semibold text-primary"
+        // 카드와 따로 눌리는 단추(44 높이): 카드는 시간표로, 이 단추는 시간표의 고르기 화면으로 간다
+        <Button
+          asChild
+          variant="mint"
+          size="sm"
+          className="relative z-10 -my-1.5 h-11 shrink-0"
         >
-          고르기
-          <Icon name="chevronRight" className="size-4" />
-        </Link>
+          <Link
+            href={timetableHref(activityId)}
+            onNavigate={go(timetableHref(activityId))}
+          >
+            고르기
+            <Icon name="chevronRight" className="size-4" />
+          </Link>
+        </Button>
       )}
     </div>
   );
@@ -143,7 +150,7 @@ function TodayCardView({
         <Link
           href={href}
           onNavigate={go(href)}
-          className="outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-ring"
+          className="outline-none after:absolute after:inset-0 after:rounded-lg after:transition-colors hover:after:bg-foreground/5 active:after:bg-foreground/10 focus-visible:after:ring-2 focus-visible:after:ring-ring"
         >
           {block.activityName}
         </Link>

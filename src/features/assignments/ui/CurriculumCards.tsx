@@ -2,6 +2,7 @@
 
 import { Badge, Card, CardTitle, cn, Icon, Text } from '@dearby/design-system';
 import {
+  ddayLabel,
   minuteAt,
   type ActivityRecord,
   type Schedule,
@@ -89,7 +90,7 @@ function DueGroup({
           {momentText(group.due)}
           {dday && !past && (
             <Badge size="sm" className="ml-1.5 align-[1px]">
-              {dday}
+              {ddayLabel(dday, '마감', group.due, curriculum.nowMin)}
             </Badge>
           )}
         </Text>
@@ -213,7 +214,12 @@ export function CurriculumCards({
                 {momentText(todo.first.dueAt)} 마감
                 {dueDday(todo.first, nowMin) && (
                   <Badge size="sm" className="ml-1.5 align-[1px]">
-                    {dueDday(todo.first, nowMin)}
+                    {ddayLabel(
+                      dueDday(todo.first, nowMin),
+                      '과제',
+                      todo.first.dueAt,
+                      nowMin,
+                    )}
                   </Badge>
                 )}
               </Text>

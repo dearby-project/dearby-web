@@ -74,6 +74,7 @@ export {
   dayKeyAt,
   dateOf,
   ddayAt,
+  ddayLabel,
   minuteAt,
   nowMinute,
   timeOf,

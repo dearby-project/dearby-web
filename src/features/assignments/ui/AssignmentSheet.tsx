@@ -12,6 +12,7 @@ import {
   Text,
   Textarea,
 } from '@dearby/design-system';
+import { ddayLabel } from '@/entities/activity';
 import {
   canSubmit,
   dueDday,
@@ -126,7 +127,11 @@ function AssignmentBody({
         >
           {STATUS_TEXT[assignment.status ?? 'NOT_SUBMITTED']}
         </Badge>
-        {dday && <Badge size="sm">{dday}</Badge>}
+        {dday && (
+          <Badge size="sm">
+            {ddayLabel(dday, '마감', assignment.dueAt, nowMin)}
+          </Badge>
+        )}
       </div>
       <div className="flex flex-col gap-0.5">
         <Text as="p" variant="body">
