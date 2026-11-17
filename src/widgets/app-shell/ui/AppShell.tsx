@@ -4,6 +4,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useState,
   type CSSProperties,
   type ReactNode,
 } from 'react';
@@ -95,7 +96,8 @@ export function focusScreenTitle() {
  * 막대는 시안 .tabs(아래 24, 좌우 18, 높이 64)를 따르고 넓은 화면에서는 440까지만 넓힌다(디자인 시스템 FloatingBar 폭).
  * 스크롤은 페이지(문서) 전체가 하고 화면 머리는 위에 붙는다. 내용이 그 아래로 지나갈 때를 위해 시안 상단 바(.mtop)의 배경을 늘 깔아 둔다
  * (맨 위에서는 바탕과 같아 보이지 않는다). 라이트는 바탕 .82에 흐림 16, 다크는 흐림 없이 바탕색이 78%부터 투명해지는 그러데이션.
- * 막대 아래 위치(--bar-bottom)는 24와 iOS 아래 안전 영역 중 큰 값이다. 내용은 막대 뒤로 지나가며, 마지막 줄이 가리지 않게
+ * 막대는 iOS 26 시스템 탭 막대와 같은 모양이다(좌우 · 아래 21, 높이 63, 디자인 시스템 TabBar). 막대 아래 위치(--bar-bottom)는 21과 iOS 아래 안전 영역 중 큰 값이다.
+ * 휴대폰 너비(768 미만)에서 아래로 스크롤하면 막대가 고른 탭 아이콘 하나의 작은 캡슐로 줄고(숨지 않는다) 위로 스크롤하거나 맨 위로 오면 펴진다(iOS tabBarMinimizeBehavior onScrollDown). 내용은 막대 뒤로 지나가며, 마지막 줄이 가리지 않게
  * 막대 위로 32를 더 띄운다(안전 영역이 없으면 시안 .home의 아래 여백 120). 떠 있는 막대가 있으면 그 높이와 간격(64 + 12)만큼 더 띄운다.
  * 키보드로 아래쪽 칸에 초점이 가도 막대 뒤에 숨지 않게 문서(html)의 scroll-padding-bottom도 같은 값(--content-bottom)이다(#65, 위는 globals.css의 scroll-padding-top).
  * 요소의 scroll-margin은 Chrome이 textarea 초점에서 보지 않아 쓰지 않는다. 두 값은 셸이 있는 동안 :root에 둔다.
@@ -144,6 +146,22 @@ export function AppShell({
   const href = usePendingNavigation((state) => state.href);
   const waiting = useDelayed(href !== null && href !== pathname, PENDING_DELAY);
   const pending = waiting && href ? screenOf(href) : null;
+  // 휴대폰 너비에서 아래로 스크롤하는 동안 탭 막대를 줄인다
+  const [minimized, setMinimized] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      const delta = y - last;
+      last = y;
+      if (!matchMedia('(max-width: 767px)').matches || y < 24)
+        setMinimized(false);
+      else if (delta > 6) setMinimized(true);
+      else if (delta < -6) setMinimized(false);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
   // 화면마다 셸을 새로 그리므로, 셸이 그려졌다는 것은 도착했다는 뜻이다
   useEffect(clearNavigation, [pathname]);
   // 탭은 링크가 아니라 router.push로 가서 Next가 스스로 미리 받지 않는다. 받아 두지 않으면 누를 때마다 그 경로를 받는 동안 이전 화면에 멈춘다(#50).
@@ -157,7 +175,7 @@ export function AppShell({
   };
   return (
     <div
-      className={`flex min-h-dvh flex-col ${split ? 'md:h-dvh' : ''} [:root:has(&)]:scroll-pb-(--content-bottom) [:root:has(&)]:[--bar-bottom:max(24px,env(safe-area-inset-bottom))] ${floating && !pending ? '[:root:has(&)]:[--content-bottom:calc(var(--bar-bottom)+172px)]' : '[:root:has(&)]:[--content-bottom:calc(var(--bar-bottom)+96px)]'}`}
+      className={`flex min-h-dvh flex-col ${split ? 'md:h-dvh' : ''} [:root:has(&)]:scroll-pb-(--content-bottom) [:root:has(&)]:[--bar-bottom:max(21px,env(safe-area-inset-bottom))] ${floating && !pending ? '[:root:has(&)]:[--content-bottom:calc(var(--bar-bottom)+172px)]' : '[:root:has(&)]:[--content-bottom:calc(var(--bar-bottom)+96px)]'}`}
     >
       <div
         data-screen-header
@@ -218,7 +236,7 @@ export function AppShell({
       </main>
       <div
         // 다른 화면으로 가는 동안(pending)은 도착 화면의 것이라 두 칸 자리(split · dock)를 쓰지 않고 가운데에 둔다
-        className={`fixed inset-x-[18px] bottom-(--bar-bottom) z-30 mx-auto flex max-w-[440px] flex-col gap-3 ${split && !pending ? DOCKED : ''}`}
+        className={`fixed inset-x-[21px] bottom-(--bar-bottom) z-30 mx-auto flex max-w-[440px] flex-col gap-3 ${split && !pending ? DOCKED : ''}`}
         style={
           split && !pending
             ? ({
@@ -235,6 +253,8 @@ export function AppShell({
           <TabBar
             active={(pending ? pending.active : active) as NavKey}
             onNavigate={go}
+            minimized={minimized}
+            onExpand={() => setMinimized(false)}
           />
         </nav>
       </div>
