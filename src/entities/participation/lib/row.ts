@@ -7,6 +7,8 @@ const STATUS = {
   PARTICIPATING: 'participating',
   WAITING: 'waiting',
   SELECTING: 'selecting',
+  // 확인 기다리는 중: 선발 중과 같은 글리프(서버는 홈의 지원 중과 가른다)
+  AWAITING_CONFIRMATION: 'selecting',
   BOOKMARKED: 'applying',
   ENDED: 'ended',
 } as const;

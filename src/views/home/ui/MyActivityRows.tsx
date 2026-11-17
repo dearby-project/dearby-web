@@ -39,9 +39,9 @@ export function MyActivityRows({
       .filter((card) => card.state === 'LIVE')
       .map((card) => card.block.activityId),
   );
-  // 호스트의 확인을 기다리는 참여 확인 요청(지난 활동 추가)은 지원 중이 아니라 내 활동 화면 · 프로필에서 본다
+  // 호스트의 확인을 기다리는 참여 확인 요청(AWAITING_CONFIRMATION, 지난 활동 추가)은 서버가 선발 중과 갈라 주어 홈에 오지 않는다
   const applying = items
-    .filter((mine) => mine.status === 'SELECTING' && !mine.confirmationRequest)
+    .filter((mine) => mine.status === 'SELECTING')
     .slice(0, SHOWN);
   const participating = items
     .filter(
