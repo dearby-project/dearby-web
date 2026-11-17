@@ -37,8 +37,10 @@ function decideMessage(error: unknown) {
 export function useParticipantsFlow(activityId: string) {
   const list = useParticipants(activityId);
   const decide = useDecide(activityId);
-  // 팀으로 지원한 신청이 있을 때만 팀 이름 · 팀장을 받는다(서버 team.md "팀의 선발")
-  const hasTeams = (list.data ?? []).some((participant) => participant.teamId);
+  // 팀에 든 신청자가 있을 때만 팀 이름 · 팀장을 받는다(서버 team.md "팀의 선발" · "신청자 목록의 팀")
+  const hasTeams = (list.data ?? []).some(
+    (participant) => participant.teamId || participant.currentTeamId,
+  );
   const teams = useActivityTeams(activityId, { enabled: hasTeams });
   const decideTeam = useDecideTeam();
   const [teamRejecting, setTeamRejecting] = useState<Team | null>(null);
@@ -66,6 +68,14 @@ export function useParticipantsFlow(activityId: string) {
       REJECTED: count('REJECTED'),
     },
     shown: items.filter((participant) => participant.approvalStatus === tab),
+    /**
+     * 줄을 묶을 팀(서버 #281 "신청자 목록의 팀"): 선발(승인 대기 · 거절)은 팀으로 지원한 묶음 teamId, 참여 중은 지금 든 팀 currentTeamId
+     * (활동 안에서 꾸린 팀 · 호스트가 나눈 팀 · 옮긴 팀). currentTeamId를 모르는 옛 서버는 teamId
+     */
+    teamOf: (participant: Participant) =>
+      tab === 'APPROVED' && participant.currentTeamId !== undefined
+        ? participant.currentTeamId
+        : (participant.teamId ?? null),
     selected,
     answers: detail.data?.answers,
     answersLoading: detail.isPending && selected !== undefined,

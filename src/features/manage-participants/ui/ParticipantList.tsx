@@ -71,11 +71,14 @@ type Chunk =
   | { kind: 'one'; participant: Participant }
   | { kind: 'team'; teamId: string; people: Participant[] };
 
-function chunksOf(people: Participant[]): Chunk[] {
+function chunksOf(
+  people: Participant[],
+  teamOf: (participant: Participant) => string | null,
+): Chunk[] {
   const chunks: Chunk[] = [];
   const byTeam = new Map<string, Participant[]>();
   for (const participant of people) {
-    const teamId = participant.teamId;
+    const teamId = teamOf(participant);
     if (!teamId) {
       chunks.push({ kind: 'one', participant });
       continue;
@@ -91,6 +94,13 @@ function chunksOf(people: Participant[]): Chunk[] {
   return chunks;
 }
 
+/** 참여 중 팀 줄의 꾸린 쪽 */
+const ORIGIN = {
+  PRE_APPLY: '지원한 팀',
+  IN_ACTIVITY: '참가자끼리 꾸린 팀',
+  HOST: '호스트가 나눈 팀',
+} as const;
+
 /** 팀 줄의 앞 원(팀 이름 첫 글자) */
 const teamAvatar = (name: string) => (
   <Avatar size="sm" fallback={name.slice(0, 1)} className="rounded-[10px]" />
@@ -100,6 +110,7 @@ const teamAvatar = (name: string) => (
  * 참여자 목록(시안 ㉙-k): 승인 대기 | 참여 중(| 거절, 있을 때만) 분할 전환과 기본 프로필 행. 행을 누르면 결정 시트.
  * 선발 결과를 쓰는 활동(selection)의 승인 대기는 지금 단계마다 묶음이다: 머리에 단계 이름 · 수와 "여러 명 표시" · "발표하기"(한꺼번에 발표),
  * 행 오른쪽에 발표 전 표시(통과 · 탈락). "여러 명 표시"를 누르면 그 묶음의 행이 체크 줄이 되고 아래 막대에서 한 번에 표시한다.
+ * 참여 중 탭은 지금 든 팀(currentTeamId: 활동 안에서 꾸린 팀 · 호스트가 나눈 팀 · 옮긴 팀)으로, 승인 대기 · 거절은 팀으로 지원한 묶음(teamId)으로 묶는다(서버 #281).
  * 팀으로 지원한 사람들은 팀 한 줄로 묶이고(계약 02 "호스트의 지원자 목록에는 팀이 한 줄로 나오고, 펼치면 팀원이 보입니다"),
  * 누르면 펼쳐 팀원 줄과(대기 중이고 표시 없이 정하는 활동이면) "팀 승인" · "팀 거절"이 나온다. 표시 · 발표를 쓰는 활동은 팀원 한 명에 표시하면
  * 서버가 그 팀 모두에 같은 표시를 붙이고, 여러 명 표시에서 팀 줄의 체크는 팀원 모두를 고른다.
@@ -134,7 +145,12 @@ export function ParticipantList({
     const subtitle = [
       `팀 · ${people.length}명`,
       leader && `팀장 ${leader.name ?? leader.handle ?? ''}`,
-      ...(people[0]?.trackIds ?? []).flatMap((id) => trackNames.get(id) ?? []),
+      // 참여 중은 지금 든 팀으로 묶어 팀원마다 트랙이 다를 수 있어 꾸린 쪽을 적는다
+      ...(flow.tab === 'APPROVED'
+        ? [team && ORIGIN[team.origin]]
+        : (people[0]?.trackIds ?? []).flatMap(
+            (id) => trackNames.get(id) ?? [],
+          )),
     ]
       .filter(Boolean)
       .join(' · ');
@@ -220,7 +236,7 @@ export function ParticipantList({
     ];
   };
   const rows = (people: Participant[], picking?: string[]) =>
-    chunksOf(people).flatMap((chunk) =>
+    chunksOf(people, flow.teamOf).flatMap((chunk) =>
       chunk.kind === 'one'
         ? [row(chunk.participant, picking)]
         : teamRows(chunk.teamId, chunk.people, picking),
