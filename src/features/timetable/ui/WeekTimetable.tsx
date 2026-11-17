@@ -2,11 +2,19 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Badge, Button, Card, Skeleton, Text } from '@dearby/design-system';
+import {
+  Badge,
+  Button,
+  Card,
+  Segmented,
+  Skeleton,
+  Text,
+} from '@dearby/design-system';
 import {
   addDays,
   dateText,
   entryRange,
+  minuteOfTime,
   mondayOf,
   placeText,
   seoulToday,
@@ -15,7 +23,12 @@ import {
   type MineBlock,
 } from '@/entities/timetable';
 import { startNavigation } from '@/shared/lib';
-import { LoadError, LoadingRegion } from '@/shared/ui';
+import {
+  LoadError,
+  LoadingRegion,
+  WeekGrid,
+  type WeekGridItem,
+} from '@/shared/ui';
 import { useHolidaysIn } from '../model/schedule-marks';
 import { CancelledCard, HolidayNotes, MarkBadges } from './ChangeNotes';
 import { timetableHref } from './TimetableSummary';
@@ -44,7 +57,7 @@ export function WeekTimetableSkeleton() {
 /**
  * 내 시간표(계약 02 "내 시간표", GET /v1/timetables/me?from=&to=): 확정된 모든 활동의 칸을 한 주(월~일)씩 날짜별 목록으로.
  * 칸은 활동 이름 · 일정 제목, 전체 시간과 장소, 겹치면 "겹쳐요", 안의 내 항목과 고를 것이 남은 시간대("고를 항목 n개 · 고르기").
- * 누르면 그 활동의 시간표. 주는 ‹ › 로 넘기고 "이번 주"로 돌아온다. 주간 격자는 아직 없다
+ * 누르면 그 활동의 시간표. 주는 ‹ › 로 넘기고 "이번 주"로 돌아온다. "목록 | 주간 격자"로 바꿔 본다
  */
 export function WeekTimetable() {
   const today = seoulToday();
@@ -68,6 +81,46 @@ export function WeekTimetable() {
     ({ blocks, cancelled }) => blocks.length > 0 || cancelled.length > 0,
   );
   const thisWeek = monday === mondayOf(today);
+  // 계약 02 "내 시간표": 주간 격자와 목록 두 가지로 본다
+  const [view, setView] = useState<'list' | 'grid'>('list');
+  const notes: Record<string, string> = {};
+  for (const { activityName, holiday } of holidays)
+    for (const day of days)
+      if (day >= holiday.from && day <= holiday.to)
+        notes[day] = holiday.name ?? `${activityName} 쉬는 날`;
+  const gridItems: WeekGridItem[] = (data?.blocks ?? []).map((block) => {
+    const href = timetableHref(block.activityId);
+    const title = block.title
+      ? `${block.activityName} · ${block.title}`
+      : block.activityName;
+    return {
+      key: `${block.activityId}:${block.scheduleId ?? ''}:${block.from?.date ?? ''}`,
+      date: block.from?.date ?? monday,
+      endDate: block.to?.date,
+      start: block.from?.time ? minuteOfTime(block.from.time) : null,
+      end: block.to?.time ? minuteOfTime(block.to.time) : null,
+      title,
+      detail: block.from?.time ?? undefined,
+      label: [
+        title,
+        spanText(block.from, block.to),
+        block.cancelled && '취소',
+        block.changed && '바뀐 일정',
+        block.makeup && '보강',
+        block.overlapping && '겹쳐요',
+      ]
+        .filter(Boolean)
+        .join(', '),
+      tone: block.cancelled
+        ? 'cancelled'
+        : block.makeup
+          ? 'special'
+          : block.changed
+            ? 'changed'
+            : 'normal',
+      href,
+    };
+  });
   return (
     <div className="flex flex-col gap-4 pt-2">
       <div className="flex items-center gap-1">
@@ -104,6 +157,13 @@ export function WeekTimetable() {
           </Button>
         )}
       </div>
+      <Segmented
+        label="보기"
+        items={['list', 'grid'] as const}
+        value={view}
+        onChange={setView}
+        labels={{ list: '목록', grid: '주간 격자' }}
+      />
       <LoadingRegion loading={isPending}>
         {isError && !data ? (
           <LoadError
@@ -116,7 +176,15 @@ export function WeekTimetable() {
           <div className="flex flex-col gap-5">
             {/* 이번 주에 걸친 쉬는 날(반복 일정의 회차가 빠진다) */}
             <HolidayNotes items={holidays} className="flex flex-col gap-2" />
-            {shown.length === 0 && (
+            {view === 'grid' && (
+              <WeekGrid
+                days={days}
+                today={today}
+                items={gridItems}
+                notes={notes}
+              />
+            )}
+            {view === 'list' && shown.length === 0 && (
               <Text
                 as="p"
                 variant="body"
@@ -126,39 +194,40 @@ export function WeekTimetable() {
                 이번 주에는 일정이 없어요
               </Text>
             )}
-            {shown.map(({ day, blocks, cancelled }) => (
-              <section
-                key={day}
-                aria-label={dateText(day)}
-                className="flex flex-col gap-2.5"
-              >
-                <Text as="h2" variant="rowTitle">
-                  {dateText(day)}
-                  {day === today && (
-                    <Badge
-                      variant="mint"
-                      size="sm"
-                      className="ml-1.5 align-[2px]"
-                    >
-                      오늘
-                    </Badge>
-                  )}
-                </Text>
-                {blocks.map((block) => (
-                  <BlockCard
-                    key={`${block.activityId}:${block.scheduleId ?? ''}:${block.from?.date ?? ''}`}
-                    block={block}
-                    day={day}
-                  />
-                ))}
-                {cancelled.map((block) => (
-                  <CancelledCard
-                    key={`${block.activityId}:${block.scheduleId ?? ''}:${block.from?.date ?? ''}`}
-                    block={block}
-                  />
-                ))}
-              </section>
-            ))}
+            {view === 'list' &&
+              shown.map(({ day, blocks, cancelled }) => (
+                <section
+                  key={day}
+                  aria-label={dateText(day)}
+                  className="flex flex-col gap-2.5"
+                >
+                  <Text as="h2" variant="rowTitle">
+                    {dateText(day)}
+                    {day === today && (
+                      <Badge
+                        variant="mint"
+                        size="sm"
+                        className="ml-1.5 align-[2px]"
+                      >
+                        오늘
+                      </Badge>
+                    )}
+                  </Text>
+                  {blocks.map((block) => (
+                    <BlockCard
+                      key={`${block.activityId}:${block.scheduleId ?? ''}:${block.from?.date ?? ''}`}
+                      block={block}
+                      day={day}
+                    />
+                  ))}
+                  {cancelled.map((block) => (
+                    <CancelledCard
+                      key={`${block.activityId}:${block.scheduleId ?? ''}:${block.from?.date ?? ''}`}
+                      block={block}
+                    />
+                  ))}
+                </section>
+              ))}
           </div>
         )}
       </LoadingRegion>

@@ -48,6 +48,13 @@ export {
 } from './lib/timeline';
 export { repeatBody, repeatRuleOf, startsOnRule } from './lib/repeat';
 export {
+  firstMonth,
+  occurrenceDays,
+  occurrencesIn,
+  plusDays,
+  type ScheduleOccurrence,
+} from './lib/occurrences';
+export {
   CHANGE_BADGE,
   hasRepeat,
   holidayChanges,
