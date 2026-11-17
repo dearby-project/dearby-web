@@ -92,11 +92,13 @@ export function DiscoverPage() {
   };
 
   return (
-    <AppShell active="discover" title="발견">
-      <div className="pt-2">
-        <SearchField value={query} onChange={setDiscoverQuery} />
-      </div>
-      <div className="mt-5">
+    <AppShell
+      active="discover"
+      title="발견"
+      // 검색 캡슐: 탭 막대 바로 위에 떠 있는 유리 줄(시안 ⑬)
+      floating={<SearchBar value={query} onChange={setDiscoverQuery} />}
+    >
+      <div className="mt-2">
         {query.trim() !== '' ? (
           <SearchResults query={query} nowMin={nowMin} onSelect={select} />
         ) : (
@@ -115,8 +117,11 @@ export function DiscoverPage() {
   );
 }
 
-/** 맨 위 검색 칸(직업 고르기의 검색 칸과 같은 조립: 채운 캡슐 + 돋보기). 활동 · 프로그램 · 조직의 이름을 찾는다 */
-function SearchField({
+/**
+ * 탭 막대 위에 떠 있는 검색 줄(시안 ⑬): 유리 검색 캡슐(InputGroup glass, 돋보기). 활동 · 시리즈 · 조직의 이름을 찾는다.
+ * 시안의 필터 원형 버튼은 계약 "발견"에 필터가 없고 서버에 거르는 값도 없어 두지 않았다
+ */
+function SearchBar({
   value,
   onChange,
 }: {
@@ -125,7 +130,7 @@ function SearchField({
 }) {
   return (
     <search>
-      <InputGroup variant="filled">
+      <InputGroup variant="glass">
         <InputGroupAddon>
           <Icon name="search" />
         </InputGroupAddon>
