@@ -3,6 +3,7 @@ export {
   useCancelMyActivity,
   useConfirmedActivities,
   useMyActivities,
+  useMyActivityHistory,
   useMyActivity,
   useRecordCompletion,
   useRecordStage,

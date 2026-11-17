@@ -37,6 +37,25 @@ export function useMyActivities() {
 }
 
 /**
+ * 내 활동 화면(시안 ⑧-0 참여 이력)의 목록(GET /v1/my-activities?sort=DATE): 지원함 · 찜 · 끝남까지 담은 활동 전부를
+ * `date` 오름차순으로(과거가 위, 미래가 아래) 백 개까지 받는다. 화면에 올 때마다 다시 받는다
+ */
+export function useMyActivityHistory() {
+  const userId = useUserId();
+  return useQuery({
+    queryKey: ['my-activities', 'history', userId],
+    queryFn: async () =>
+      (
+        await authorizedFetch<{ items: MyActivity[]; totalCount: number }>(
+          '/v1/my-activities?sort=DATE&size=100',
+        )
+      ).items,
+    enabled: userId !== null,
+    refetchOnMount: 'always',
+  });
+}
+
+/**
  * 확정된 참가자인 내 활동 전부(GET /v1/my-activities?status=PARTICIPATING,WAITING): 내 시간표 · 홈의 오늘이
  * 취소한 회차 · 고친 회차 · 쉬는 날을 맞춰 보는 데 쓴다(해석한 일정 resolved.schedules에 회차 예외가 실린다)
  */

@@ -34,6 +34,8 @@ export type MyActivity = {
     scheduleId: string | null;
     at: Moment;
   } | null;
+  /** 이 활동을 날짜로 줄 세우는 날(서울 날짜 `yyyy-MM-dd`): 다음 일정이 있으면 그 날, 없으면 마지막 일정의 날. 모르면 null */
+  date?: string | null;
   /** 고른 구분으로 해석한 값. 행에는 장소와 일정 제목, 단계 기록에는 선발 일정의 선택지와 내 기록을 쓴다 */
   resolved: {
     place: Place | null;
