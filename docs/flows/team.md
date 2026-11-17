@@ -3,7 +3,7 @@
 참가자가 팀을 꾸리고 팀으로 지원하는 화면을 적는다. 호스트 쪽(팀 설정 · 팀 단위 선발 · 팀 나누기)은 [직접 개설 흐름](hosting.md) "팀(호스트)"에 있다. 앱(iOS · Android)이 같은 화면을 만들 수 있게 문구를 그대로 적는다.
 
 - 계약: dearby-contracts `product/02-states-policies.md` "## 팀"(지원 방식 · 팀 꾸리기 · 팀으로 지원하기 · 지원한 뒤의 변경 · 활동 안에서 팀 꾸리기 · 호스트가 팀을 나누기)
-- 서버: [팀 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/team.md)(#274 · #275 · #276, 팀원 연락처 #279), [신고 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/report.md)(초대 메시지 #282)
+- 서버: [팀 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/team.md)(#274 · #275 · #276, 팀원 연락처 #279), [신고 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/report.md)(초대 메시지 #282), 수집한 활동의 팀 #283
 
 ## 들어가는 곳
 
@@ -40,6 +40,22 @@
 - "메시지(선택)"(300자), "초대 보내기"(`POST /v1/teams/{id}/invitations {handle, message}`), 토스트 "{이름}님을 초대했어요"
 - 실패 문장(`entities/team`의 `teamErrorMessage`): `NOT_CONNECTED` "서로 명함을 주고받았거나 참가자 목록에서 서로 보이는 사람만 초대할 수 있어요", `USER_BLOCKED` "차단한 사람은 초대할 수 없어요. 설정 › 차단한 사람에서 풀 수 있어요", `ALREADY_IN_TEAM` "이미 이 활동의 다른 팀에 들어 있어요", `ALREADY_APPLIED` "이미 이 활동에 개인으로 지원했어요", `TEAM_FULL` "팀이 최대 인원이에요", `ALREADY_INVITED` "이미 초대해 답을 기다리고 있어요", `TOO_MANY_INVITATIONS` "답을 기다리는 초대가 10건이에요. 답을 받거나 거둔 뒤에 보내 주세요", `TEAM_LOCKED` "모집이 끝나 팀을 고칠 수 없어요", `CANNOT_INVITE` "이 사람은 지금 초대를 받지 않아요", `NOT_PARTICIPANT` "참여가 확정된 사람만 할 수 있어요"
 
+## 수집한 활동의 팀(서버 #283)
+
+바깥에서 지원하는 활동(`joinMode: EXTERNAL`)은 팀 설정 없이 누구나 지원 전 팀을 꾸린다. 실제 지원은 바깥 사이트에서 하고, 지원함 · 합격 · 불합격은 팀장이 팀의 기록으로 남겨 팀원 모두의 내 활동에 똑같이 남는다(팀 응답 `selfRecorded: true`, `status`는 늘 `FORMING`).
+
+- 활동 상세 "팀" 카드: 바깥 신청 활동이면 로그인한 사람에게 늘. 팀이 없으면 굵은 줄 "팀을 꾸려 함께 지원해요", 아래 "팀 만들기 · 초대"(인원 범위 없음)
+- 팀 만들기: 지원 전 팀과 같은 안내 아래 "지원은 바깥 사이트에서 하고, 지원함 · 합격 · 불합격은 팀장이 팀의 기록으로 남겨요". 초대 조건 · 나가기 · 해체는 지원 전 팀과 같다
+- 팀 머리에는 상태 배지를 두지 않는다. "팀 나가기" 안내는 "나가면 이 팀의 팀원이 아니에요. 내 활동 기록은 그대로예요"
+- "팀 기록"(팀원 연락처 아래):
+  - 팀원: "지원은 바깥 사이트에서 해요. 팀장이 지원함 · 합격 · 불합격을 남기면 내 활동에도 똑같이 남고, 내 기록은 활동 상세의 "내 기록"에서 따로 고칠 수 있어요"
+  - 팀장: "지원은 바깥 사이트에서 해요. 팀장이 남긴 기록은 팀원 모두의 내 활동에 똑같이 남고, 팀원은 자기 기록을 따로 고칠 수 있어요"와 묶음
+    - "지원함": 남기기 전 "바깥 사이트에서 팀으로 지원했으면 남겨요" · "남기기", 남긴 뒤 "남겼어요. 새 팀원이 들어오면 다시 남겨 주세요" · "다시 남기기" → `PUT /v1/teams/{id}/record {trackIds}`(팀장이 고른 트랙), 토스트 "팀원 n명의 기록에 지원함을 남겼어요"(n은 `appliedUserIds` 수)
+    - 지원함이면 선발 단계(상태 선택지가 있는 일정)마다 줄: 일정 이름, "{선택지} · 팀 기록" 또는 "아직 몰라요". 누르면 시트 "{일정} 팀 결과": 선택지(합격 · 불합격 · 운영자가 더한 것, 지금 것에 ✓)와 기록이 있으면 "되돌리기"("팀원 모두의 기록을 아직 몰라요로 되돌려요"), 아래 "고르면 팀원 모두의 기록에 바로 남아요. 팀원은 자기 기록을 따로 고칠 수 있어요". 고르면 `PUT /v1/teams/{id}/stage-records {scheduleId, statusOptionId}`, 되돌리기는 `DELETE …/stage-records?scheduleId=`. 토스트 "팀원 n명의 기록에 '{선택지}'을 남겼어요" · "팀 기록을 되돌렸어요"
+    - 단계 목록과 지금 결과는 팀장 자신의 내 활동(사본)으로 그린다
+    - 건너뛴 팀원(`skippedUserIds`)이 있으면 묶음 아래 "{이름}님에게는 남기지 못했어요. 지원함으로 담지 않았거나 그 단계가 고른 트랙에 없어요. 그 팀원이 자기 기록에서 남길 수 있어요"
+    - 실패: `NOT_APPLIED` · `MY_ACTIVITY_NOT_FOUND` "지원함을 먼저 남겨 주세요", `STAGE_NOT_IN_MY_SCHEDULES` "팀장이 고른 트랙에 없는 단계예요", `NOT_TEAM_LEADER` "팀장만 할 수 있어요", `APP_JOIN_ACTIVITY` "앱으로 지원하는 활동의 팀은 팀 기록을 남기지 않아요"
+
 ## 팀으로 지원하기(참여 막대)
 
 - 지원 전 팀의 팀장(꾸리는 중)이고 모집 중이면 막대가 "팀으로 지원". 시트 제목 "팀으로 지원", 트랙 고르기와 지원서(팀을 대표해 한 번), "{팀} 팀원 n명이 함께 신청돼요. 트랙과 지원서는 팀장이 팀을 대표해 한 번 정해요", "팀으로 지원"(`POST /v1/teams/{id}/application {trackIds, answers}`), 토스트 "{팀} 팀으로 지원했어요"
@@ -53,7 +69,8 @@
 | 계약 | 지금 |
 | --- | --- |
 | 팀장이 지원한 뒤 트랙 바꾸기 | 팀 지원을 다시 내야 해서 아직 화면이 없다 |
-| 수집한 활동의 팀 | 서버에 없다 |
+| 수집한 활동의 팀장이 지원함을 남길 때 트랙 고르기 | 팀장 자신의 내 활동에 고른 트랙(`trackIds`)을 그대로 보낸다. 고르지 않았으면 트랙 없이 남는다 |
+| 수집한 활동의 제출물 · 수상을 팀 기록으로 | 서버에 그 기록 자체가 없다 |
 
 ## 웹 구현
 
@@ -61,6 +78,7 @@
 | --- | --- |
 | "팀" 카드 · 팀 화면 | `src/features/my-team/ui/TeamEntry.tsx` · `TeamScreen.tsx`, `src/views/team` |
 | 초대 메시지 신고 | `src/features/block-user/ui/InvitationReportMenu.tsx`(신고 폼은 프로필 신고의 `ReportForm`), API는 `src/entities/block` |
+| 수집한 활동의 팀 기록 | `src/features/my-team/ui/TeamRecord.tsx`, API `src/entities/team`의 `useTeamRecord` |
 | 팀원 연락처 | `src/features/my-team/ui/MemberContacts.tsx`, 연락처 모양은 `src/entities/profile/ui/ContactLinks.tsx` |
 | 팀으로 지원 · 팀 지원 취소 | `src/features/join-activity/model/join-flow.ts` · `ui/JoinBar.tsx` |
 | 팀 API · 오류 문장 | `src/entities/team` |

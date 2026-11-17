@@ -35,6 +35,11 @@ const TEAM_MESSAGES: Record<string, string> = {
   NO_TEAM_LEADER: '팀장이 없는 팀이에요. 호스트에게 요청해 주세요',
   ALREADY_REQUESTED: '이미 합류를 요청해 답을 기다리고 있어요',
   CANNOT_REQUEST: '이 팀에는 합류를 요청할 수 없어요',
+  NOT_APP_JOIN: '바깥에서 지원하는 활동이라 앱으로 지원하지 않아요',
+  APP_JOIN_ACTIVITY: '앱으로 지원하는 활동의 팀은 팀 기록을 남기지 않아요',
+  NOT_APPLIED: '지원함을 먼저 남겨 주세요',
+  STAGE_NOT_IN_MY_SCHEDULES: '팀장이 고른 트랙에 없는 단계예요',
+  MY_ACTIVITY_NOT_FOUND: '지원함을 먼저 남겨 주세요',
   DECIDE_AS_TEAM:
     '팀으로 지원한 사람은 팀 단위로 정해요. 목록의 팀 줄에서 정해 주세요',
 };

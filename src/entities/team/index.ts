@@ -12,6 +12,7 @@ export {
   useTeamActions,
   useTeamCandidates,
   useTeamOptOut,
+  useTeamRecord,
   useTeamSettings,
   type TeamCandidate,
 } from './api/teams';
@@ -22,6 +23,7 @@ export type {
   TeamInvitation,
   TeamMember,
   TeamPerson,
+  TeamRecordResult,
   TeamSettings,
   TeamSettingsBody,
 } from './model/types';

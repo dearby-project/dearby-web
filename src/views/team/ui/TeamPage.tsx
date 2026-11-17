@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { Text } from '@dearby/design-system';
-import { useActivity } from '@/entities/activity';
+import { joinsInApp, useActivity } from '@/entities/activity';
 import { TeamScreen } from '@/features/my-team';
 import { cameFromApp, startNavigation } from '@/shared/lib';
 import { AppShell } from '@/widgets/app-shell';
@@ -29,7 +29,10 @@ export function TeamPage({ id }: { id: string }) {
           {activity.name}
         </Text>
       )}
-      <TeamScreen activityId={id} />
+      <TeamScreen
+        activityId={id}
+        external={activity ? !joinsInApp(activity) : undefined}
+      />
     </AppShell>
   );
 }

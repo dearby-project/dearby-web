@@ -1,3 +1,4 @@
+import type { MyActivity } from '@/entities/participation';
 import type { Contact } from '@/entities/profile';
 
 // 팀(dearby-server docs/api/team.md, #274 · #275)
@@ -88,4 +89,17 @@ export type Team = {
   createdAt: string;
   /** 인원 범위 밖이면 BELOW_MIN · ABOVE_MAX(호스트 배정의 경고) */
   sizeWarning?: 'BELOW_MIN' | 'ABOVE_MAX' | null;
+  /**
+   * 바깥에서 지원하는 활동(수집한 활동, joinMode EXTERNAL)의 팀인지(서버 #283). true면 앱으로 지원하지 않고
+   * 팀장이 팀의 기록(지원함 · 단계 결과)을 남긴다. 그런 팀의 status는 늘 FORMING이다. 옛 서버는 없음
+   */
+  selfRecorded?: boolean;
+};
+
+/** 팀 기록 결과(PUT …/record · PUT · DELETE …/stage-records): 팀장 자신의 내 활동과 남긴 사람 · 건너뛴 사람 */
+export type TeamRecordResult = {
+  myActivity: MyActivity;
+  appliedUserIds: string[];
+  /** 남길 수 없어 건너뛴 팀원(지원함이 아님 · 그 일정이 그 사람의 구분에 없음 · 담지 않음) */
+  skippedUserIds: string[];
 };
