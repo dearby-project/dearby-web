@@ -602,8 +602,14 @@ export function MatchQueueModal({
                         <div className="flex w-[min(100%,calc((100cqh-36px)*9/16))] flex-col">
                           <ul className="mb-3 flex h-6 flex-wrap gap-1.5 overflow-hidden">
                             {it.reasons.map((reason) => (
-                              <li key={reason} className="flex">
-                                <Badge variant="mint">
+                              <li
+                                key={reason}
+                                className="flex min-w-0 max-w-full"
+                              >
+                                <Badge
+                                  variant="mint"
+                                  className="min-w-0 max-w-full"
+                                >
                                   <Svg
                                     src={
                                       reason.endsWith('마감')
@@ -611,7 +617,7 @@ export function MatchQueueModal({
                                         : SPARKLE_ICON
                                     }
                                   />
-                                  {reason}
+                                  <span className="truncate">{reason}</span>
                                 </Badge>
                               </li>
                             ))}

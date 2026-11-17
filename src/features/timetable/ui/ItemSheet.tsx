@@ -174,7 +174,7 @@ export function ItemSheet({ flow }: { flow: TimetableFlow }) {
                 size="lg"
                 block
                 variant={item.picked ? 'outline' : 'default'}
-                icon={item.picked ? 'heartFill' : 'heart'}
+                icon={item.picked ? 'check' : 'add'}
                 disabled={flow.picking === item.id}
                 aria-busy={flow.picking === item.id || undefined}
                 onClick={() => flow.togglePick(item)}

@@ -23,6 +23,7 @@ import {
   hasRepeat,
   isApplicant,
   isConfirmed,
+  ddayLabel,
   nextDday,
   nextText,
   nowMinute,
@@ -348,9 +349,14 @@ function SelectionCard({
             {next && (
               <Text as="p" variant="caption" tone="muted" className="mt-0.5">
                 {next}
-                {dday && (
+                {dday && selection.next && (
                   <Badge size="sm" className="ml-1.5 align-[1px]">
-                    {dday}
+                    {ddayLabel(
+                      dday,
+                      selection.next.kind === 'ANNOUNCEMENT' ? '발표' : '일정',
+                      selection.next.at,
+                      nowMin,
+                    )}
                   </Badge>
                 )}
               </Text>

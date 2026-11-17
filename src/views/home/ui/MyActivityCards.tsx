@@ -5,6 +5,7 @@ import { Badge, Skeleton, Text } from '@dearby/design-system';
 import {
   dateOf,
   ddayAt,
+  ddayLabel,
   minuteAt,
   placeLine,
   useActivityTimeline,
@@ -46,7 +47,7 @@ function CardButton({
       type="button"
       aria-current={selected || undefined}
       onClick={() => onSelect(mine.activityId)}
-      className="text-left outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-ring"
+      className="text-left outline-none after:absolute after:inset-0 after:rounded-lg after:transition-colors hover:after:bg-foreground/5 active:after:bg-foreground/10 focus-visible:after:ring-2 focus-visible:after:ring-ring"
     >
       {mine.activity.name}
     </button>
@@ -95,8 +96,10 @@ function ApplyingCard({
       title={<CardButton mine={mine} selected={selected} onSelect={onSelect} />}
       badge={
         staged ? (
-          dday && label ? (
-            <DdayBadge>{`${dday} · ${label}`}</DdayBadge>
+          dday && label && next ? (
+            <DdayBadge>
+              {ddayLabel(dday, label, next.at, nowMin) ?? ''}
+            </DdayBadge>
           ) : null
         ) : mine.approvalStatus === 'PENDING' ? (
           <Badge variant="muted" size="sm">
@@ -163,10 +166,10 @@ function ParticipatingCard({
   const place = placeLine(mine.resolved.place);
   const badge = todo
     ? due
-      ? `${due} · 과제`
+      ? ddayLabel(due, '과제', todo.first.dueAt, nowMin)
       : null
-    : next?.dday
-      ? `${next.dday} · ${next.label}`
+    : next?.dday && mine.next
+      ? ddayLabel(next.dday, next.label, mine.next.at, nowMin)
       : null;
   const lines: CardLine[] = [
     ...(todo
