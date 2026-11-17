@@ -7,6 +7,7 @@ export {
 export {
   REPORT_DETAIL_MAX,
   useReportProfile,
+  useReportTeamInvitation,
   type ReportReason,
 } from './api/report';
 export {

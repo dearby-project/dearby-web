@@ -14,6 +14,7 @@ import {
 import {
   REPORT_DETAIL_MAX,
   useReportProfile,
+  useReportTeamInvitation,
   type ReportReason,
 } from '@/entities/block';
 import { ApiError, errorMessage } from '@/shared/api';
@@ -26,10 +27,19 @@ const REASONS: { value: ReportReason; label: string }[] = [
   { value: 'OTHER', label: '기타' },
 ];
 
-function reportMessage(error: unknown) {
+/** 신고할 것: 프로필(핸들) · 팀 초대 · 합류 요청의 메시지(초대 id) */
+export type ReportTarget =
+  | { kind: 'profile'; handle: string }
+  | { kind: 'invitation'; invitationId: string; sender: string };
+
+function reportMessage(error: unknown, target: ReportTarget) {
   if (error instanceof ApiError) {
     if (error.code === 'REPORT_ALREADY_PENDING')
-      return '이미 신고한 사람이에요. 운영팀이 살펴보고 있어요';
+      return target.kind === 'invitation'
+        ? '이미 신고한 메시지예요. 운영팀이 살펴보고 있어요'
+        : '이미 신고한 사람이에요. 운영팀이 살펴보고 있어요';
+    if (error.code === 'INVITATION_NOT_FOUND')
+      return '메시지를 찾을 수 없어요. 팀이 해체됐거나 초대가 사라졌어요';
     if (error.code === 'PROFILE_NOT_FOUND')
       return '프로필을 찾을 수 없어요. 핸들이 바뀌었거나 탈퇴한 사람이에요';
   }
@@ -37,19 +47,21 @@ function reportMessage(error: unknown) {
 }
 
 /**
- * 프로필 신고 폼(POST /v1/reports/profiles): 사유 하나와 자세한 내용(선택, 기타면 필수, 500자).
+ * 신고 폼: 프로필(POST /v1/reports/profiles) · 팀 초대 메시지(POST /v1/reports/team-invitations). 사유 하나와 자세한 내용(선택, 기타면 필수, 500자).
  * 보내는 동안 다시 누를 수 없고, 실패하면 폼 아래 안내와 함께 입력이 남는다
  */
 export function ReportForm({
-  handle,
+  target,
   onBusyChange,
   onSent,
 }: {
-  handle: string;
+  target: ReportTarget;
   onBusyChange: (busy: boolean) => void;
   onSent: () => void;
 }) {
-  const report = useReportProfile();
+  const profile = useReportProfile();
+  const invitation = useReportTeamInvitation();
+  const report = target.kind === 'profile' ? profile : invitation;
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [detail, setDetail] = useState('');
   const needsDetail = reason === 'OTHER';
@@ -59,19 +71,20 @@ export function ReportForm({
     event.preventDefault();
     if (!ready || report.isPending) return;
     onBusyChange(true);
-    report.mutate(
-      { handle, reason, detail: detail.trim() || null },
-      {
-        onSuccess: onSent,
-        onSettled: () => onBusyChange(false),
-      },
-    );
+    const body = { reason, detail: detail.trim() || null };
+    const done = { onSuccess: onSent, onSettled: () => onBusyChange(false) };
+    if (target.kind === 'profile')
+      profile.mutate({ ...body, handle: target.handle }, done);
+    else
+      invitation.mutate({ ...body, invitationId: target.invitationId }, done);
   };
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4 pt-2">
       <Text as="p" variant="body" tone="muted">
-        @{handle} 님을 신고하는 까닭을 골라 주세요. 운영팀이 살펴봐요
+        {target.kind === 'profile'
+          ? `@${target.handle} 님을 신고하는 까닭을 골라 주세요. 운영팀이 살펴봐요`
+          : `${target.sender}님이 보낸 메시지를 신고하는 까닭을 골라 주세요. 운영팀이 메시지를 함께 살펴봐요`}
       </Text>
       <RadioGroup
         aria-label="신고 사유"
@@ -109,7 +122,7 @@ export function ReportForm({
       </FieldGroup>
       {report.error && (
         <Text variant="caption" tone="destructive" role="alert">
-          {reportMessage(report.error)}
+          {reportMessage(report.error, target)}
         </Text>
       )}
       <Button

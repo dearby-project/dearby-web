@@ -43,6 +43,8 @@ function useRefreshAfterBlock() {
       queryClient.invalidateQueries({ queryKey: ['blocks'] }),
       queryClient.invalidateQueries({ queryKey: ['contact-share'] }),
       queryClient.invalidateQueries({ queryKey: ['received-cards'] }),
+      // 차단한 사이의 팀 초대는 내 초대함에서 빠지고 팀 찾기 목록에서도 빠진다(서버 team.md)
+      queryClient.invalidateQueries({ queryKey: ['teams'] }),
     ]);
 }
 

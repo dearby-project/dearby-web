@@ -3,7 +3,7 @@
 참가자가 팀을 꾸리고 팀으로 지원하는 화면을 적는다. 호스트 쪽(팀 설정 · 팀 단위 선발 · 팀 나누기)은 [직접 개설 흐름](hosting.md) "팀(호스트)"에 있다. 앱(iOS · Android)이 같은 화면을 만들 수 있게 문구를 그대로 적는다.
 
 - 계약: dearby-contracts `product/02-states-policies.md` "## 팀"(지원 방식 · 팀 꾸리기 · 팀으로 지원하기 · 지원한 뒤의 변경 · 활동 안에서 팀 꾸리기 · 호스트가 팀을 나누기)
-- 서버: [팀 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/team.md)(#274 · #275 · #276, 팀원 연락처 #279)
+- 서버: [팀 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/team.md)(#274 · #275 · #276, 팀원 연락처 #279), [신고 API](https://github.com/fixabley/dearby-server/blob/main/docs/api/report.md)(초대 메시지 #282)
 
 ## 들어가는 곳
 
@@ -16,6 +16,7 @@
 위에서부터:
 
 1. "받은 초대"(이 활동에 온 기다리는 초대): 줄마다 보낸 사람 · "{팀} 팀에 초대했어요 · {메시지}" · "답하기". 답하기 시트("팀 초대"): 받은 메시지, "답 메시지(선택)"(300자), "메시지는 한 번 주고받는 것으로 끝나요", "거절" · "수락"(`PUT /v1/team-invitations/{id}`). 토스트 "{팀} 팀에 들어갔어요" · "초대를 거절했어요"
+   - 메시지가 있는 받은 초대 · 합류 요청 줄에는 "답하기" 왼쪽에 ⋯(이름 "{보낸 사람}님의 메시지 더 보기") › "메시지 신고하기"(서버 #282 `POST /v1/reports/team-invitations {invitationId, reason, detail?}`, 받은 쪽만). 시트 "메시지 신고하기": "{보낸 사람}님이 보낸 메시지를 신고하는 까닭을 골라 주세요. 운영팀이 메시지를 함께 살펴봐요", 사유 넷과 자세한 내용(프로필 신고와 같은 폼), "신고하기" → 토스트 "신고했어요. 운영팀이 살펴볼게요", 보낸 사람을 아직 차단하지 않았으면 이어서 확인 "{이름}님도 차단할까요"(프로필 신고 뒤와 같은 문장). 실패: `REPORT_ALREADY_PENDING` "이미 신고한 메시지예요. 운영팀이 살펴보고 있어요", `INVITATION_NOT_FOUND` "메시지를 찾을 수 없어요. 팀이 해체됐거나 초대가 사라졌어요". 메시지가 없는 초대는 ⋯가 없다(보낸 사람은 프로필에서 신고한다). 신고해도 초대는 그대로라 답하기는 따로 한다
 2. 내 팀이 있으면:
    - 머리: 팀 이름(제목), 상태 배지("꾸리는 중" · "지원함" · "활동 중"), 팀장이고 고칠 수 있는 때(`editable`)면 "고치기"(이름 30자 · 소개 300자 시트 "팀 고치기", 토스트 "팀을 고쳤어요"), 소개, "팀원 n명 · 인원 2~4명 · 호스트가 나눈 팀"
    - "팀원": 줄마다 사진 · 이름(나는 "(나)") · @핸들 · "팀장" 배지. 팀장이고 고칠 수 있는 때면 다른 팀원 줄 ⋯: "팀장 넘기기"(토스트 "{이름}님에게 팀장을 넘겼어요") · "내보내기"(빨강, 토스트 "{이름}님을 내보냈어요"). 이어서 보낸 초대 줄 "초대함 · 답을 기다려요"와 팀장에게 "거두기"(토스트 "초대를 거뒀어요")
@@ -51,7 +52,6 @@
 
 | 계약 | 지금 |
 | --- | --- |
-| 초대 메시지 신고 | 서버 신고 도메인에 없다. 보낸 사람을 프로필 ⋯에서 신고 · 차단한다 |
 | 팀장이 지원한 뒤 트랙 바꾸기 | 팀 지원을 다시 내야 해서 아직 화면이 없다 |
 | 수집한 활동의 팀 | 서버에 없다 |
 
@@ -60,6 +60,7 @@
 | 무엇 | 어디 |
 | --- | --- |
 | "팀" 카드 · 팀 화면 | `src/features/my-team/ui/TeamEntry.tsx` · `TeamScreen.tsx`, `src/views/team` |
+| 초대 메시지 신고 | `src/features/block-user/ui/InvitationReportMenu.tsx`(신고 폼은 프로필 신고의 `ReportForm`), API는 `src/entities/block` |
 | 팀원 연락처 | `src/features/my-team/ui/MemberContacts.tsx`, 연락처 모양은 `src/entities/profile/ui/ContactLinks.tsx` |
 | 팀으로 지원 · 팀 지원 취소 | `src/features/join-activity/model/join-flow.ts` · `ui/JoinBar.tsx` |
 | 팀 API · 오류 문장 | `src/entities/team` |
