@@ -26,23 +26,26 @@ export function hostLogoOf({ host, organization }: Program) {
 }
 
 /**
- * 행의 썸네일. 로고는 프로그램의 것, 없으면 여는 쪽(조직의 보여 줄 로고 · 연 사람의 프로필 사진), 없으면 조직의 자동 아이콘, 없으면 바탕색 위에 여는 쪽의 첫 글자.
+ * 행의 썸네일 · 대기열 카드의 로고와 바탕. 로고는 프로그램의 것, 없으면 여는 쪽(조직의 보여 줄 로고 · 연 사람의 프로필 사진), 없으면 조직의 자동 아이콘, 없으면 바탕색 위에 여는 쪽의 첫 글자.
  * 로고 이미지가 실패하면 대체 글자가 없는 Thumbnail이라 Brandfetch는 쓰지 않는다.
  * 바탕색은 프로그램의 브랜드 색, 없으면 조직의 색, 없으면 앱 기본색이다. 여는 쪽이 없으면(연 사람 탈퇴) 프로그램 이름의 첫 글자
  */
-export function thumbOf({
+export function markOf({
   name,
   logo,
   brandColor,
   host,
   organization,
-}: Program): Thumb {
+}: Program): { logo?: string; color: string; letter: string } {
   return {
     logo: logo?.url ?? host?.logoUrl ?? organization?.autoIconUrl ?? undefined,
     color: brandColor ?? host?.brandColor ?? DEFAULT_COLOR,
     letter: host?.initial ?? name.slice(0, 1),
   };
 }
+
+/** 디자인 시스템 행의 썸네일(markOf 그대로) */
+export const thumbOf = (program: Program): Thumb => markOf(program);
 
 /**
  * 조직 줄: "여는 쪽 · 프로그램". 로고는 hostLogoOf, 없거나 못 받으면 첫 글자.

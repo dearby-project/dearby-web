@@ -1,0 +1,29 @@
+import type { ActivitySummary } from '@/entities/activity';
+import type { Program } from '@/entities/program';
+
+/**
+ * 대기열의 카드 한 장(dearby-server docs/api/recommendation.md "대기열"): 활동 하나. 같은 시리즈의 활동이 둘까지 들 수 있다.
+ * program은 activity.program과 같은 값이다
+ */
+export type QueueItem = {
+  activity: ActivitySummary;
+  program: Program;
+  /** 그 시리즈의 분야(붙인 순서). 분야 덜 보기는 여기서 고른 id를 보낸다 */
+  fields: { id: string; name: string }[];
+  /** 고른 이유 0~3개. 받은 그대로 칩으로 그린다(모르는 글도 그대로) */
+  reasons: string[];
+  /** 내가 "관심 있어요"를 남겼는지 */
+  liked: boolean;
+};
+
+/** 오늘(서울)의 묶음 */
+export type QueueBundle = {
+  date: string;
+  items: QueueItem[];
+  /** items의 수 */
+  totalCount: number;
+  /** items 가운데 오늘 반응을 남긴 수 */
+  seen: number;
+  /** 프로필이나 기록을 썼는지. false면 마감이 가까운 순이다 */
+  personalized: boolean;
+};

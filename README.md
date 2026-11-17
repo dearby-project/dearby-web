@@ -64,7 +64,7 @@ src/
   features/   사용자 행동(theme-mode: 화면 모드 고르기, auth: 로그인 시트와 제공자 흐름,
               create-profile: 프로필 만들기, inquiry: 지원팀 문의 시트, edit-profile: 프로필 수정과 사진 · 핸들 바꾸기 · GitHub 연결,
               edit-project: 프로젝트 만들기 · 고치기 · 지우기 시트와 프로필 수정의 프로젝트 묶음,
-              match-queue: 맞춤 대기열 모달 · 대기열 카드와 신호 이름,
+              match-queue: 맞춤 대기열 API(대기열 · 더 받기 · 신호) · 모달 · 대기열 카드,
               exchange-card: 내 QR과 일회용 교환 코드 · QR을 찍어 들어온 받기 · 나도 명함 주기, edit-card: 명함 이름 시트와 담을 항목 고르기,
               claim-guest-cards: 게스트로 받아 둔 명함을 로그인 직후 계정으로 옮기기,
               recruitment-alert: 열리면 알림 버튼과 행동 타일, activity-timeline: 활동 상세의 선발 과정 카드 · 일정 카드 · 트랙 고르기,
@@ -76,7 +76,7 @@ src/
               profile: 프로필 API·핸들 규칙·링크 주소·프로필 머리, project: 프로젝트 API·행·상세,
               program: 서버 프로그램 모양·썸네일·조직 줄·종류 라벨·프로그램 조회·조직 화면의 프로그램 행·활동 상세의 프로그램 줄 링크,
               organization: 서버 조직 모양·조직 조회·프로그램 화면의 조직 줄(상위 조직 드롭다운)·조직 경로 줄·하위 조직 행,
-              activity: 서버 활동 API·날짜 표기·구분 안내·상세 본문·모집 행·맞춤 대기열 예시 데이터,
+              activity: 서버 활동 API·날짜 표기·구분 안내·상세 본문·모집 행,
               upload: 파일 올리기(올릴 주소 받기 → 저장소 PUT),
               participation: 내 활동 기록 · 앱 참여 신청 · 취소 · 신청자 목록 · 결정 · 지원서 질문과 답,
               assignment: 챕터 · 과제 · 제출 API와 상태 글 · 마감 덩어리,
@@ -96,7 +96,7 @@ src/
 - 디자인 시스템 컴포넌트는 서버 컴포넌트에서도 그릴 수 있지만, `TopBar.Title`처럼 점으로 꺼내는 부품은 `'use client'` 파일에서 조립합니다.
 - 웹 셸(`widgets/app-shell`, 2026-11-09 결정 #21): 사이드바 없이 모든 폭에서 화면 머리(`TopBar`)와 내용을 가운데 한 열(최대 680, 안쪽 좌우 24)로 두고, 탭 막대(디자인 시스템 `TabBar`)는 아래 가운데에 떠 있습니다. 막대는 시안 `.tabs` 값(아래 24 · 좌우 18 · 높이 64)이고 넓은 화면에서는 440까지만 넓힙니다(디자인 시스템 `FloatingBar` 폭). 스크롤은 페이지(문서) 전체가 하고(#27) 화면 머리는 위에 붙어 있습니다(sticky, 시안 상단 바의 배경: 라이트는 흰 .82 · blur 16, 다크는 흐림 없이 바탕색이 78%부터 투명해지는 그러데이션(#34)). 내용은 머리와 막대 뒤로 지나가고, 마지막 줄이 가리지 않게 아래 여백 120(시안 `.home`)을 둡니다. 초점 이동 · `scrollIntoView`로 올라온 요소가 머리 아래에 숨지 않게 `html`에 `scroll-padding-top: 76px`(`globals.css`)를 둡니다. 막대 아래 위치는 24와 iOS 아래 안전 영역 중 큰 값이고(`max(24px, env(safe-area-inset-bottom))`, `viewport-fit=cover`), 내용 아래 여백은 늘 막대 위로 32를 더 둡니다(#27). 페이지는 스크롤 · 폭 래퍼 없이 내용만 넘깁니다. 화면 머리 왼쪽은 화면 제목이고 홈만 워드마크(디자인 시스템 `Wordmark`의 머리용 작은 판, 높이 22의 SVG 그림이고 화면 읽기 이름은 "dearby")입니다(#27, 새 로고 #81). 하위 화면은 제목 왼쪽에 뒤로 가기 아이콘 버튼을 둘 수 있습니다(`AppShell`의 `back`: 디자인 시스템 `Button` plain · icon-sm와 `back` 아이콘, 이름 "뒤로"는 툴팁, 다른 화면으로 가는 동안은 그리지 않음). 지금은 프로필 수정만 씁니다(#80). 오른쪽 끝은 모든 화면에서 같은 고정 자리로(시안 ㉗-a), 로그인했으면 설정 · 알림(디자인 시스템 `GlassGroup`과 같은 유리 캡슐, 이름은 툴팁), 로그인하지 않았으면 로그인 버튼입니다(`features/auth`의 `AuthAction`). 화면 액션(수정)은 그 왼쪽이고 사이에 구분선을 둡니다. 화면 액션은 버튼 하나까지이고, 둘 이상이면 버튼을 모두 빼고 ⋯ 버튼 하나의 드롭다운(디자인 시스템 `DropdownMenu`)에 넣습니다(#52 사용자 결정, 아직 그런 화면은 없습니다). 프로필 수정의 저장은 머리가 아니라 바꾼 게 있을 때만 탭 막대 위 12에 막대와 같은 폭으로 올라오는 "변경 되돌리기" · "적용하기" 막대입니다(`AppShell`의 `floating`, 디스코드 설정의 저장 막대처럼, #65 사용자 결정). 막대가 있는 동안만 내용 아래 여백을 막대 높이와 간격(64 + 12)만큼 더 둡니다. 키보드로 아래쪽 칸에 초점이 가도 막대 뒤에 숨지 않게 문서(html)의 `scroll-padding-bottom`도 내용 아래 여백과 같은 값(`--content-bottom`, 셸이 `:root`에 둔다)입니다. 요소의 `scroll-margin`은 Chrome이 textarea 초점에서 보지 않아 쓰지 않습니다(#65). 로그아웃은 설정 안에만 있고 화면 머리에 다크 토글은 두지 않습니다(#39 사용자 결정).
 - 스크롤바(#91, 시안 `.scr`): 마우스를 쓰는 기기에서 모든 스크롤 영역(문서, 홈의 칸, 상세 칸, 시트 · 대화상자 안, 맞춤 대기열)의 스크롤바는 폭 3 · 트랙 투명 · 알약 모양이고 스크롤하는 동안만 보입니다. 멈추고 0.7초(시안 값) 뒤부터 0.3초에 걸쳐 흐려지며(나타날 때는 바로, 동작 줄이기면 바로 사라짐), 색은 글자색 32%라 다크에서는 밝습니다. `shared/lib`의 `watchScrollbars`(`app/providers.tsx`에서 한 번)가 스크롤 중인 요소에 `data-scrollbar`를 달고 모양은 `globals.css`가 그립니다. 스크롤바 자리 3은 늘 잡혀 있어 보이고 사라질 때 내용 폭이 변하지 않습니다. 트랙은 시안처럼 머리와 탭 막대 자리를 비웁니다(문서는 위 76 · 아래 탭 막대 자리, 홈의 칸은 아래만). Firefox는 `scrollbar-width: thin`이라 폭을 브라우저가 정하고 트랙 여백이 없습니다. 터치 기기는 그대로입니다. 새 스크롤 영역은 따로 할 일이 없습니다.
-- 홈(`/`, #83)의 배치 · 정렬 · 화면 전환 · 맞춤 대기열은 [홈 흐름](docs/flows/home.md)에 적습니다. 넓은 화면(768 이상, `shared/lib`의 `WIDE_QUERY`, Tailwind `md:`)의 홈은 두 칸이라 셸에 `split`을 넘깁니다: 셸 높이를 화면에 맞춰 칸마다 따로 스크롤하고, 폭 제한은 1456(칸마다 680)입니다. 모집 목록 둘과 활동 상세는 서버의 공개 활동 API(`GET /v1/activities`, `GET /v1/activities/{id}`, 토큰 없이 같은 출처 `/v1/*`)로 그립니다(#103, 자세히는 [홈 흐름](docs/flows/home.md) "데이터"). 내 활동은 서버가 아직 없어(#104) 홈이 그리지 않고, 맞춤 대기열만 예시 데이터(`entities/activity/api/sample.ts`)입니다.
+- 홈(`/`, #83)의 배치 · 정렬 · 화면 전환 · 맞춤 대기열은 [홈 흐름](docs/flows/home.md)에 적습니다. 넓은 화면(768 이상, `shared/lib`의 `WIDE_QUERY`, Tailwind `md:`)의 홈은 두 칸이라 셸에 `split`을 넘깁니다: 셸 높이를 화면에 맞춰 칸마다 따로 스크롤하고, 폭 제한은 1456(칸마다 680)입니다. 모집 목록 둘과 활동 상세는 서버의 공개 활동 API(`GET /v1/activities`, `GET /v1/activities/{id}`, 토큰 없이 같은 출처 `/v1/*`)로 그립니다(#103, 자세히는 [홈 흐름](docs/flows/home.md) "데이터"). 맞춤 대기열은 서버의 오늘 묶음(`GET /v1/discover/queue`, 로그인)이고 반응은 서버 신호 API로 남깁니다(`features/match-queue`).
 - 발견(`/discover`)의 묶음 · 한 줄의 단위 · 검색과 서버에 아직 없는 것은 [발견 흐름](docs/flows/discover.md)에, QR 탭(`/qr`) · 연락처 탭(`/contacts`) · 받은 명함(`/contacts/{id}`) · 내 명함(`/cards`, `/cards/{id}`) · QR을 찍어 들어온 교환(`/x#코드`)과 옛 주소(`/cards/mine` 등) 넘기기는 [명함 흐름](docs/flows/cards.md)에 적습니다. QR 그림은 의존성 없이 `shared/lib/qr.ts`가 만듭니다.
 - 팀(활동 상세의 "팀" 카드, `/activities/{id}/team`, 팀으로 지원하기)은 [팀 흐름](docs/flows/team.md)에, 호스트 쪽은 [직접 개설 흐름](docs/flows/hosting.md) "팀(호스트)"에 적습니다.
 - 챕터와 과제(활동 상세의 지금 할 일 · 커리큘럼 · 과제 시트, 호스트의 `/open/activities/{id}/assignments`)는 [챕터와 과제 흐름](docs/flows/assignments.md)에 적습니다.
@@ -458,7 +458,3 @@ cmp node_modules/@dearby/design-system/static/logo/symbol-icon-rounded.svg src/a
 
 - 매니페스트(`src/app/manifest.ts`, 주소 `/manifest.webmanifest`): 이름 Dearby, `theme_color` · `background_color`는 디자인 시스템 라이트 바탕 `--background`(`#ffffff`)입니다. 매니페스트는 색을 하나만 받아 다크 값은 없습니다. `display`는 정하지 않았습니다(브라우저 기본, 설치형 앱으로 열지 않음).
 - 만드는 법: PNG는 macOS `sips`로 원본 SVG에서 바로 만듭니다(`sips -s format png -z 180 180 node_modules/@dearby/design-system/static/logo/symbol-app-icon.svg --out src/app/apple-icon.png`, 다른 크기도 같은 식). `favicon.ico`는 32px PNG 앞에 ICO 머리 22바이트(1장, 32×32, PNG 그대로)를 붙인 파일입니다.
-
-## 예시 화면
-
-홈의 맞춤 대기열(카드 · 프로그램 화면)은 아직 시안의 예시 데이터(`entities/activity/api/sample.ts`)로 그립니다. 예시 이미지는 대기열이 쓰는 것만 `public/img`에 남겼고, 대기열이 서버로 바뀌면(#104) 함께 지웁니다. 예시 데이터에는 시안 확인용 기관 이름 · 로고가 들어 있으니 대기열 그대로 공개 배포하지 않습니다.

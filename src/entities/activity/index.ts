@@ -21,13 +21,13 @@ export {
   useUpdateTrackSettings,
 } from './api/activity';
 export { holidaysQuery, useActivityHolidays } from './api/holidays';
-export { NOW, QUEUE_PROGRAMS, QUEUE_SEEN } from './api/sample';
-export { dayOf, ddayOf } from './lib/date';
+export { dayOf } from './lib/date';
 // 'yyyy-MM-dd' ↔ 달력 Date. moment.ts의 dateOf(날짜 글)와 이름이 겹쳐 바깥에는 calendarDateOf로 낸다
 export { dateOf as calendarDateOf, textOf } from './lib/date-text';
 export {
   joinParts,
   joinsInApp,
+  periodText,
   placeLine,
   recruitDday,
   recruitText,
@@ -78,7 +78,6 @@ export {
   nowMinute,
   timeOf,
 } from './lib/moment';
-export { programDetailOf } from './lib/queue';
 export {
   useChangeOccurrence,
   useHolidayCandidates,
@@ -118,7 +117,6 @@ export type {
   TrackSettingsBody,
 } from './model/activity';
 export type { Holiday, HolidayOverlap, Holidays } from './model/holidays';
-export type { QueueProgram } from './model/queue';
 export type {
   ActivityTimeline,
   Selection,

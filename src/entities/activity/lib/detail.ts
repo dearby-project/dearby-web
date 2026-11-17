@@ -43,7 +43,7 @@ export function recruitText({ from, to }: MomentRange, nowMin: number) {
 }
 
 /** 활동 기간 줄. 한쪽만 알면 "시작" · "종료"를 붙인다 */
-function periodText({ from, to }: MomentRange, nowMin: number) {
+export function periodText({ from, to }: MomentRange, nowMin: number) {
   if (from && to) return `${dateOf(from, nowMin)} ~ ${dateOf(to, nowMin)}`;
   if (from) return `${dateOf(from, nowMin)} 시작`;
   if (to) return `${dateOf(to, nowMin)} 종료`;
@@ -52,7 +52,10 @@ function periodText({ from, to }: MomentRange, nowMin: number) {
 
 /** 모집 D-day: 모집 중이면 마감까지, 모집 예정이면 시작까지. 이미 지났으면 없다 */
 export function recruitDday(
-  { recruitmentStatus, recruitment }: ActivityRecord,
+  {
+    recruitmentStatus,
+    recruitment,
+  }: Pick<ActivityRecord, 'recruitmentStatus' | 'recruitment'>,
   nowMin: number,
 ) {
   if (recruitmentStatus === 'OPEN' && recruitment.to)

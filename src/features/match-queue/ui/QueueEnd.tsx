@@ -11,9 +11,10 @@ const stop = (color: string) => ({ stopColor: color });
 /**
  * 맞춤 대기열을 다 봤을 때(시안 ㉒-b): 일러스트 + 제목 + 보조 문구 한 묶음이 상단 바 아래부터 행동 줄 위까지의 정중앙에 온다.
  * 일러스트는 시안에 그려진 인라인 SVG 그대로다(2026-11-10 사용자 결정: 체크 배지 + 겹친 카드 더미 + 반짝이, 280).
- * 모양 · 자리 · 기울기는 시안 값이고 색만 웹 토큰으로 옮겼다. 흰 광택은 다크에서 면이 뿌옇게 뜨지 않게 옅게 한다. 화면이 낮으면 줄어든다
+ * 모양 · 자리 · 기울기는 시안 값이고 색만 웹 토큰으로 옮겼다. 흰 광택은 다크에서 면이 뿌옇게 뜨지 않게 옅게 한다. 화면이 낮으면 줄어든다.
+ * exhausted: 더 받아도 묶음이 그대로였거나 오늘 고른 활동이 없을 때(서버 안내 "오늘 더 고를 활동이 없어요")
  */
-export function QueueEnd() {
+export function QueueEnd({ exhausted }: { exhausted: boolean }) {
   return (
     <div className="flex h-full flex-col items-center justify-center text-center">
       <svg
@@ -200,10 +201,10 @@ export function QueueEnd() {
         </g>
       </svg>
       <Text variant="section" className="mb-2">
-        오늘 대기열을 다 봤어요
+        {exhausted ? '오늘 더 고를 활동이 없어요' : '오늘 대기열을 다 봤어요'}
       </Text>
       <Text as="p" variant="body" tone="muted">
-        내일 새 프로그램을 골라 드려요
+        내일 새 활동을 골라 드려요
       </Text>
     </div>
   );

@@ -43,11 +43,7 @@ import { openLogin } from '@/features/auth';
 import {
   closeQueue,
   MatchQueueModal,
-  openQueue,
-  QUEUE_COVERS,
-  QUEUE_TOTAL,
   QueueEntry,
-  useMatchQueue,
 } from '@/features/match-queue';
 import { RecruitmentAlertButton } from '@/features/recruitment-alert';
 import { startNavigation, useDebounced, useNow } from '@/shared/lib';
@@ -81,7 +77,6 @@ export function DiscoverPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const status = useSession((state) => state.status);
-  const seen = useMatchQueue((state) => state.seen);
   const query = useDiscover((state) => state.query);
   const fieldId = useDiscover((state) => state.fieldId);
   const nowMin = nowMinute(useNow(60_000));
@@ -108,14 +103,7 @@ export function DiscoverPage() {
           <>
             {status === 'signedIn' && (
               <div className="mb-4">
-                <QueueEntry
-                  status={status}
-                  covers={QUEUE_COVERS}
-                  seen={seen}
-                  total={QUEUE_TOTAL}
-                  onOpen={openQueue}
-                  onLogin={() => {}}
-                />
+                <QueueEntry status={status} onLogin={() => {}} />
               </div>
             )}
             <Browse fieldId={fieldId} nowMin={nowMin} onSelect={select} />

@@ -17,6 +17,7 @@ export {
   DEFAULT_COLOR,
   hostLogoOf,
   hostOf,
+  markOf,
   organizationLogoOf,
   thumbOf,
 } from './lib/look';
