@@ -17,6 +17,7 @@ export {
   isDone,
   openMinute,
   STATUS_TEXT,
+  todoOf,
 } from './lib/assignment';
 export type {
   Assignment,

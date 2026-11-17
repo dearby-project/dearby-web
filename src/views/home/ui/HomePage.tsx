@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
-import { Button, Wordmark, type Activity } from '@dearby/design-system';
+import { Button, Wordmark } from '@dearby/design-system';
 import {
   nowMinute,
   prefetchActivity,
@@ -11,7 +11,7 @@ import {
   useActivitySelection,
   type ActivitySelection,
 } from '@/entities/activity';
-import { myRow, useMyActivities } from '@/entities/participation';
+import { useMyActivities } from '@/entities/participation';
 import { useSession } from '@/entities/session';
 import { openLogin } from '@/features/auth';
 import {
@@ -27,7 +27,8 @@ import {
 } from '@/shared/lib';
 import { AppShell } from '@/widgets/app-shell';
 import { DetailClose, DetailPane } from './DetailPane';
-import { FeedSection, MyActivities } from './sections';
+import { MyActivityCards } from './MyActivityCards';
+import { FeedSection } from './sections';
 import { TodaySection } from '@/features/timetable';
 
 // 홈의 지원할 수 있는 활동이 처음 보여 주는 수. 더 있으면 "모두 보기"로 전체 목록(/activities)을 연다(계약 "홈의 오늘과 내 활동")
@@ -58,11 +59,11 @@ export function HomePage() {
   // 내 활동(GET /v1/my-activities, 서버가 상태 순으로 준다). 묶음은 늘 있다(#192)
   const mine = useMyActivities();
   const nowMin = nowMinute(useNow(60_000));
-  const myRows = (mine.data ?? []).map((m) => myRow(m, nowMin));
+  const myItems = mine.data ?? [];
   // 내 활동을 받는 동안은 있을지 몰라 카드 자리를 스켈레톤으로 잡아 두고, 하나라도 있으면 카드를 두지 않는다
   const mineLoading = status === 'signedIn' && mine.isPending;
   const queueStatus = mineLoading ? 'loading' : status;
-  const showQueue = myRows.length === 0;
+  const showQueue = myItems.length === 0;
 
   // 좁은 화면에 고른 활동이 남아 있으면(상세 화면에서 뒤로 온 것) 지운다. 넓은 화면은 그 행이 보이게만 한다
   useEffect(() => {
@@ -104,20 +105,15 @@ export function HomePage() {
     else setClosing(true);
   };
   // 넓은 화면에서 상세가 떠 있는 그 행(같은 목록의 같은 활동)을 다시 누르면 닫기 버튼처럼 닫는다(#92). 닫히는 중에 누르면 다시 연다
-  const select = (from: ActivitySelection['from'], row: Activity) => {
+  const select = (from: ActivitySelection['from'], id: string) => {
     const wideNow = matchMedia(WIDE_QUERY).matches;
-    if (
-      wideNow &&
-      !closing &&
-      selection?.id === row.id &&
-      selection.from === from
-    )
+    if (wideNow && !closing && selection?.id === id && selection.from === from)
       return close();
     setClosing(false);
-    selectActivity({ id: row.id, from });
-    prefetchActivity(queryClient, row.id);
+    selectActivity({ id, from });
+    prefetchActivity(queryClient, id);
     if (wideNow) return;
-    const href = `/activities/${row.id}`;
+    const href = `/activities/${id}`;
     startNavigation(href);
     router.push(href);
   };
@@ -183,18 +179,19 @@ export function HomePage() {
         className="md:grid md:min-h-0 md:flex-1 md:grid-cols-2 md:gap-12"
       >
         <Pane detail={detail('left')}>
-          {/* 오늘(계약 02 "홈의 오늘과 내 활동"): 빠른 단추 "오늘 시간표"와 오늘 카드. 오늘 칸이 없으면 둘 다 없다 */}
-          {status === 'signedIn' && <TodaySection />}
           {showQueue && (
             <div className="mb-4">
               <QueueEntry status={queueStatus} onLogin={() => openLogin()} />
             </div>
           )}
-          <MyActivities
-            rows={myRows}
+          {/* 내 활동(시안 14번): 오늘 시간표 단추 · 오늘 · 지원 중 · 참가 중. 오늘은 시간표 쪽이 그린다(없으면 아무것도 없다) */}
+          <MyActivityCards
+            items={myItems}
             loading={status === 'loading' || mineLoading}
+            nowMin={nowMin}
+            today={status === 'signedIn' ? <TodaySection /> : null}
             selectedId={selection?.from === 'mine' ? selection.id : undefined}
-            onSelect={(row) => select('mine', row)}
+            onSelect={(id) => select('mine', id)}
           />
         </Pane>
         <Pane detail={detail('right')}>
@@ -207,7 +204,7 @@ export function HomePage() {
               preview={OPEN_PREVIEW}
               empty="아직 모집 중인 활동이 없어요"
               selectedId={selection?.from === 'feed' ? selection.id : undefined}
-              onSelect={(row) => select('feed', row)}
+              onSelect={(row) => select('feed', row.id)}
             />
           </div>
         </Pane>

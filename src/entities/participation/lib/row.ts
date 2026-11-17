@@ -18,17 +18,36 @@ const NEXT_LABEL = {
   PERIOD_END: '활동 종료',
 } as const;
 
+/** 다음 일정의 이름과 D-day 글자(이미 지났거나 모르면 null). 홈 행의 일정 줄과 내 활동 카드 배지가 쓴다 */
+export function nextOf(mine: MyActivity, nowMin: number) {
+  const { next } = mine;
+  const label =
+    next &&
+    (next.type === 'SCHEDULE'
+      ? mine.resolved.schedules.find((s) => s.id === next.scheduleId)?.title
+      : NEXT_LABEL[next.type]);
+  if (!next || !label) return null;
+  return {
+    label,
+    dday: ddayAt(
+      minuteAt(
+        next.at,
+        next.type === 'RECRUITMENT_END' || next.type === 'PERIOD_END'
+          ? 'end'
+          : 'start',
+      ),
+      nowMin,
+    ),
+  };
+}
+
 /**
  * 홈 내 활동 행(시안 ①): 상태 글리프, 종류 · 썸네일 · 조직 줄은 프로그램, 다음 일정 줄(이름과 D-day), 장소 줄은 해석된 장소.
  * 승인 대기(앱 참여 신청)는 서버가 선발 중으로 주어 같은 글리프다
  */
 export function myRow(mine: MyActivity, nowMin: number): Activity {
-  const { activity, next } = mine;
-  const nextLabel =
-    next &&
-    (next.type === 'SCHEDULE'
-      ? mine.resolved.schedules.find((s) => s.id === next.scheduleId)?.title
-      : NEXT_LABEL[next.type]);
+  const { activity } = mine;
+  const next = nextOf(mine, nowMin);
   const place = placeLine(mine.resolved.place);
   return {
     id: activity.id,
@@ -38,22 +57,7 @@ export function myRow(mine: MyActivity, nowMin: number): Activity {
     host: hostOf(activity.program),
     title: activity.name,
     metas: [
-      ...(next && nextLabel
-        ? [
-            {
-              label: nextLabel,
-              dday: ddayAt(
-                minuteAt(
-                  next.at,
-                  next.type === 'RECRUITMENT_END' || next.type === 'PERIOD_END'
-                    ? 'end'
-                    : 'start',
-                ),
-                nowMin,
-              ),
-            },
-          ]
-        : []),
+      ...(next ? [next] : []),
       ...(place
         ? [{ icon: 'place' as const, label: '장소', value: place }]
         : []),
