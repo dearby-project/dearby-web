@@ -1,21 +1,11 @@
 'use client';
 
-import { useState, type ComponentProps } from 'react';
+import { useState } from 'react';
+import { Badge, Button, cn, Segmented, Text } from '@dearby/design-system';
 import {
-  Badge,
-  Button,
-  Calendar,
-  CalendarDayButton,
-  cn,
-  Segmented,
-  Text,
-} from '@dearby/design-system';
-import {
-  calendarDateOf,
   firstMonth,
   occurrencesIn,
   plusDays,
-  textOf,
   type Holiday,
   type Schedule,
   type ScheduleOccurrence,
@@ -28,6 +18,7 @@ import {
   placeText,
 } from '@/entities/timetable';
 import { WeekGrid, type WeekGridItem } from '@/shared/ui';
+import { MonthGrid, MonthLegend } from './MonthGrid';
 
 // 프로그램의 일정 보기(계약 02 "활동의 시간표"의 프로그램: 달력 · 주간 격자 · 일정 목록, 달력이 기본).
 // 재료는 활동 상세의 타임라인 일정(내 구분으로 해석한 활동 일정)과 쉬는 날, 볼 수 있으면 과제 마감이다.
@@ -201,117 +192,20 @@ function MonthCalendar({
   onMonth: (month: string) => void;
   onPick: (day: string) => void;
 }) {
-  const dates = (list: string[]) =>
-    [...new Set(list)].map((day) => calendarDateOf(day) as Date);
-  const live = occurrences.filter((occurrence) => !occurrence.cancelled);
-  const holidayDays: string[] = [];
-  for (const holiday of holidays)
-    for (
-      let day = holiday.from;
-      day <= holiday.to && holidayDays.length < 400;
-      day = plusDays(day, 1)
-    )
-      holidayDays.push(day);
   return (
-    <div>
-      <Calendar
-        mode="single"
-        month={calendarDateOf(month)}
-        onMonthChange={(date) => onMonth(textOf(date))}
-        selected={calendarDateOf(selected)}
-        onSelect={(date) => date && onPick(textOf(date))}
-        today={calendarDateOf(today)}
-        modifiers={{
-          event: dates(live.map((occurrence) => occurrence.date)),
-          marked: dates(
-            live
-              .filter((occurrence) => occurrence.changed || occurrence.makeup)
-              .map((occurrence) => occurrence.date),
-          ),
-          cancelled: dates(
-            occurrences
-              .filter((occurrence) => occurrence.cancelled)
-              .map((occurrence) => occurrence.date),
-          ),
-          deadline: dates(deadlines.map((deadline) => deadline.date)),
-          holiday: dates(holidayDays),
-        }}
-        components={{ DayButton: MarkedDay }}
-        className="p-0"
-        classNames={{
-          root: 'w-full',
-          months: 'relative flex flex-col',
-          month: 'grid w-full grid-cols-[1fr_auto] items-center gap-y-1',
-          month_grid: 'col-span-2 w-full',
-          weekdays: 'flex',
-          weekday:
-            'flex-1 select-none pb-1 text-caption font-semibold text-muted-foreground',
-          week: 'mt-0.5 flex',
-          day: 'relative flex-1 select-none p-0 text-center',
-        }}
+    <div className="flex flex-col gap-2">
+      <MonthGrid
+        month={month}
+        selected={selected}
+        today={today}
+        occurrences={occurrences}
+        holidays={holidays}
+        deadlines={deadlines}
+        onMonth={onMonth}
+        onPick={onPick}
       />
-      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 px-1">
-        <Legend dot="size-1.5 rounded-full bg-primary">일정</Legend>
-        <Legend dot="size-1.5 rounded-full bg-amber">바뀜 · 보강</Legend>
-        <Legend dot="size-1.5 rounded-full bg-destructive">취소</Legend>
-        <Legend dot="size-1.5 rounded-[1px] bg-foreground">과제 마감</Legend>
-        <Legend dot="size-3 rounded-full border border-dashed border-muted-foreground">
-          쉬는 날
-        </Legend>
-      </div>
+      <MonthLegend />
     </div>
-  );
-}
-
-function Legend({ dot, children }: { dot: string; children: string }) {
-  return (
-    <span className="inline-flex items-center gap-1">
-      <span aria-hidden className={dot} />
-      <Text as="span" variant="micro" tone="muted">
-        {children}
-      </Text>
-    </span>
-  );
-}
-
-/** 달력의 날짜 원: 아래에 표시 점(일정 · 바뀜 · 취소 · 과제 마감), 쉬는 날은 회색 면 */
-function MarkedDay({
-  modifiers,
-  className,
-  children,
-  ...props
-}: ComponentProps<typeof CalendarDayButton>) {
-  const marks = [
-    modifiers.event && 'size-1 rounded-full bg-primary',
-    modifiers.marked && 'size-1 rounded-full bg-amber',
-    modifiers.cancelled && 'size-1 rounded-full bg-destructive',
-    modifiers.deadline && 'size-1 rounded-[1px] bg-foreground',
-  ].filter((mark): mark is string => Boolean(mark));
-  const filled = modifiers.selected || modifiers.today;
-  return (
-    <CalendarDayButton
-      modifiers={modifiers}
-      className={cn(
-        'relative',
-        modifiers.holiday &&
-          !filled &&
-          'border border-dashed border-muted-foreground/60 text-muted-foreground',
-        className,
-      )}
-      {...props}
-    >
-      {children}
-      {marks.length > 0 && (
-        <span
-          aria-hidden
-          className="absolute bottom-1 left-1/2 flex -translate-x-1/2 gap-0.5"
-        >
-          {marks.map((mark) => (
-            <span key={mark} className={cn(mark, filled && 'bg-current')} />
-          ))}
-        </span>
-      )}
-    </CalendarDayButton>
   );
 }
 
