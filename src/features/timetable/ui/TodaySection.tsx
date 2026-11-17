@@ -1,20 +1,13 @@
 'use client';
 
 import Link from 'next/link';
+import { Badge, Button, Icon, Text } from '@dearby/design-system';
 import {
-  Badge,
-  Button,
-  Card,
-  Icon,
-  KINDS,
-  Text,
-  type ActivityKind,
-} from '@dearby/design-system';
-import {
+  ActivityListCard,
   useConfirmedActivities,
+  type CardLine,
   type MyActivity,
 } from '@/entities/participation';
-import { hostOf } from '@/entities/program';
 import {
   dateText,
   entryRange,
@@ -87,8 +80,9 @@ function EntryLine({
 }
 
 /**
- * 오늘 카드 하나(시안 14번): 종류 · 조직(11) · 활동 이름(15/700) · 오늘의 시간과 장소, 오른쪽 위 LIVE / 끝났어요, 아래 지금과 다음.
- * 카드를 누르면 그 활동의 시간표(내 일정). 종류와 조직은 오늘 카드 응답에 없어 내 활동에서 같은 활동을 찾아 쓴다(못 찾으면 그 줄을 뺀다)
+ * 오늘 카드 하나(시안 "홈의 내 활동: 목록 행 카드"): 왼쪽 열에 종류 · 썸네일 · 진행 중이면 LIVE, 글 열에 조직 · 이름 · 오늘의 시간과 장소 줄,
+ * 구분선 아래 지금과 다음. 카드를 누르면 그 활동의 시간표(내 일정). 종류 · 조직 · 썸네일은 오늘 카드 응답에 없어 내 활동에서 같은 활동의 프로그램을 찾아 쓴다
+ * (아직 못 받았거나 못 찾으면 활동 이름만 든 빈 프로그램으로 그린다)
  */
 function TodayCardView({
   card,
@@ -100,79 +94,98 @@ function TodayCardView({
   const { block } = card;
   const href = timetableHref(block.activityId);
   const place = placeText(block.place);
-  const head = program
-    ? [KINDS[program.kind as ActivityKind]?.label, hostOf(program).text]
-        .filter(Boolean)
-        .join(' · ')
-    : '';
+  // 하루 안의 일정이면 시각만("10:00 ~ 18:00"), 며칠에 걸치면 날짜까지
+  const sameDay =
+    block.from && (!block.to || block.to.date === block.from.date);
+  const when =
+    sameDay && block.from?.time
+      ? `${block.from.time}${block.to?.time ? ` ~ ${block.to.time}` : ''}`
+      : spanText(block.from, block.to);
+  const lines: CardLine[] = [
+    ...(when
+      ? [
+          {
+            icon: 'clock' as const,
+            label: '오늘',
+            value: [when, block.title].filter(Boolean).join(' · '),
+          },
+        ]
+      : []),
+    ...(place ? [{ icon: 'place' as const, label: '장소', value: place }] : []),
+  ];
+  const badges = (
+    <>
+      <MarkBadges block={block} />
+      {card.state === 'ENDED' && (
+        <Badge variant="muted" size="sm">
+          끝났어요
+        </Badge>
+      )}
+    </>
+  );
   return (
-    <Card className="relative flex flex-col gap-3 p-4">
-      <div className="flex items-start gap-3">
-        <div className="flex min-w-0 flex-1 flex-col gap-px">
-          {head && (
-            <Text as="p" variant="micro" tone="muted" truncate>
-              {head}
-            </Text>
-          )}
-          <Text as="p" variant="body" weight="bold" className="leading-[1.4]">
-            {/* 카드 전체를 덮는 링크(안의 고르기 · 접속 링크는 위에 올라온다) */}
-            <Link
-              href={href}
-              onNavigate={go(href)}
-              className="outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-ring"
-            >
-              {block.activityName}
-            </Link>
-          </Text>
-          <Text as="p" variant="caption" tone="muted" tabular>
-            {[spanText(block.from, block.to), block.title, place]
-              .filter(Boolean)
-              .join(' · ')}
-          </Text>
-        </div>
-        <div className="flex shrink-0 flex-col items-end gap-1 pt-0.5">
-          <MarkBadges block={block} />
-          {card.state === 'LIVE' ? (
-            <Badge icon="voice">LIVE</Badge>
-          ) : card.state === 'ENDED' ? (
-            <Badge variant="muted" size="sm">
-              끝났어요
-            </Badge>
-          ) : null}
-        </div>
-      </div>
-      {(card.current || card.next) && (
-        <div className="flex flex-col gap-2.5">
-          {card.current && (
-            <EntryLine
-              tag="지금"
-              entry={card.current}
-              activityId={block.activityId}
-            />
-          )}
-          {card.next && (
-            <EntryLine
-              tag="다음"
-              entry={card.next}
-              activityId={block.activityId}
-            />
-          )}
-        </div>
-      )}
-      {card.state === 'BEFORE' && block.onlineUrl && (
-        <Button
-          asChild
-          variant="mint"
-          size="sm"
-          icon="link"
-          className="relative z-10 self-start"
+    <ActivityListCard
+      program={
+        program ??
+        ({
+          name: block.activityName,
+          kind: undefined,
+          host: null,
+          organization: null,
+          cover: null,
+          logo: null,
+          brandColor: null,
+        } as unknown as MyActivity['activity']['program'])
+      }
+      live={card.state === 'LIVE'}
+      title={
+        /* 카드 전체를 덮는 링크(안의 고르기 · 접속 링크는 위에 올라온다) */
+        <Link
+          href={href}
+          onNavigate={go(href)}
+          className="outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-ring"
         >
-          <a href={block.onlineUrl} target="_blank" rel="noreferrer">
-            접속 링크 열기
-          </a>
-        </Button>
-      )}
-    </Card>
+          {block.activityName}
+        </Link>
+      }
+      badge={<div className="flex flex-col items-end gap-1">{badges}</div>}
+      lines={lines}
+      footer={
+        (card.current ||
+          card.next ||
+          (card.state === 'BEFORE' && block.onlineUrl)) && (
+          <>
+            {card.current && (
+              <EntryLine
+                tag="지금"
+                entry={card.current}
+                activityId={block.activityId}
+              />
+            )}
+            {card.next && (
+              <EntryLine
+                tag="다음"
+                entry={card.next}
+                activityId={block.activityId}
+              />
+            )}
+            {card.state === 'BEFORE' && block.onlineUrl && (
+              <Button
+                asChild
+                variant="mint"
+                size="sm"
+                icon="link"
+                className="relative z-10 self-start"
+              >
+                <a href={block.onlineUrl} target="_blank" rel="noreferrer">
+                  접속 링크 열기
+                </a>
+              </Button>
+            )}
+          </>
+        )
+      }
+    />
   );
 }
 
