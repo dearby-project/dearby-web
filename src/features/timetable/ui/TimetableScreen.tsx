@@ -8,6 +8,7 @@ import {
   Skeleton,
   Text,
   Toggle,
+  ViewSwitch,
 } from '@dearby/design-system';
 import type { ActivityRecord } from '@/entities/activity';
 import { pageLabel } from '@/entities/timetable';
@@ -16,6 +17,11 @@ import { useTimetableFlow } from '../model/timetable-flow';
 import { ItemSheet } from './ItemSheet';
 import { TimetableGrid } from './TimetableGrid';
 import { MineTimeline, TimetableList } from './TimetableList';
+
+const LAYOUT_ITEMS = [
+  { value: 'grid', icon: 'viewGrid', label: '격자로 보기' },
+  { value: 'list', icon: 'viewList', label: '목록으로 보기' },
+] as const;
 
 /** 시간표 화면의 자리 */
 export function TimetableSkeleton() {
@@ -98,13 +104,12 @@ export function TimetableScreen({ activity }: { activity: ActivityRecord }) {
                 )}
                 <span className="flex-1" />
                 {flow.canGrid && (
-                  <Segmented
+                  // 같은 시간표를 격자 · 목록으로 보는 전환은 날짜 줄 오른쪽의 아이콘 단추(2026-11-17 결정)
+                  <ViewSwitch
                     label="보기"
-                    className="w-[132px]"
-                    items={['grid', 'list'] as const}
+                    items={LAYOUT_ITEMS}
                     value={flow.layout}
                     onChange={flow.setLayout}
-                    labels={{ grid: '격자', list: '목록' }}
                   />
                 )}
               </div>

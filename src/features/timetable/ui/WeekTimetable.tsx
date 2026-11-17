@@ -6,9 +6,9 @@ import {
   Badge,
   Button,
   Card,
-  Segmented,
   Skeleton,
   Text,
+  ViewSwitch,
 } from '@dearby/design-system';
 import {
   addDays,
@@ -54,10 +54,15 @@ export function WeekTimetableSkeleton() {
   );
 }
 
+const VIEW_ITEMS = [
+  { value: 'list', icon: 'viewList', label: '목록으로 보기' },
+  { value: 'grid', icon: 'viewGrid', label: '격자로 보기' },
+] as const;
+
 /**
  * 내 시간표(계약 02 "내 시간표", GET /v1/timetables/me?from=&to=): 확정된 모든 활동의 칸을 한 주(월~일)씩 날짜별 목록으로.
  * 칸은 활동 이름 · 일정 제목, 전체 시간과 장소, 겹치면 "겹쳐요", 안의 내 항목과 고를 것이 남은 시간대("고를 항목 n개 · 고르기").
- * 누르면 그 활동의 시간표. 주는 ‹ › 로 넘기고 "이번 주"로 돌아온다. "목록 | 주간 격자"로 바꿔 본다
+ * 누르면 그 활동의 시간표. 주는 ‹ › 로 넘기고 "이번 주"로 돌아온다. 목록 · 격자는 오른쪽 아이콘 단추로 바꿔 본다
  */
 export function WeekTimetable() {
   const today = seoulToday();
@@ -123,7 +128,7 @@ export function WeekTimetable() {
   });
   return (
     <div className="flex flex-col gap-4 pt-2">
-      <div className="flex items-center gap-1">
+      <div className="flex flex-wrap items-center gap-1">
         <Button
           variant="plain"
           size="icon-sm"
@@ -134,7 +139,7 @@ export function WeekTimetable() {
         <Text
           as="p"
           variant="innerTitle"
-          className="tabular-nums"
+          className="whitespace-nowrap tabular-nums"
           aria-live="polite"
         >
           {dateText(monday)} ~ {dateText(sunday)}
@@ -156,14 +161,15 @@ export function WeekTimetable() {
             이번 주
           </Button>
         )}
+        {/* 같은 주를 목록 · 격자로 보는 전환은 아이콘 단추(2026-11-17 결정) */}
+        <ViewSwitch
+          label="보기"
+          items={VIEW_ITEMS}
+          value={view}
+          onChange={setView}
+          className="ml-auto"
+        />
       </div>
-      <Segmented
-        label="보기"
-        items={['list', 'grid'] as const}
-        value={view}
-        onChange={setView}
-        labels={{ list: '목록', grid: '주간 격자' }}
-      />
       <LoadingRegion loading={isPending}>
         {isError && !data ? (
           <LoadError

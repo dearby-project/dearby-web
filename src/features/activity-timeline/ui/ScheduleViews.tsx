@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Badge, Button, cn, Segmented, Text } from '@dearby/design-system';
+import { Badge, Button, cn, Text, ViewSwitch } from '@dearby/design-system';
 import {
   firstMonth,
   occurrencesIn,
@@ -26,14 +26,16 @@ import { MonthGrid, MonthLegend } from './MonthGrid';
 
 export type ScheduleView = 'calendar' | 'week' | 'list';
 
-const VIEWS = ['calendar', 'week', 'list'] as const;
-const VIEW_LABELS: Record<ScheduleView, string> = {
-  calendar: '달력',
-  week: '주간',
-  list: '목록',
-};
+const VIEW_ITEMS = [
+  { value: 'calendar', icon: 'calendar', label: '달력으로 보기' },
+  { value: 'week', icon: 'viewWeek', label: '주간으로 보기' },
+  { value: 'list', icon: 'viewList', label: '목록으로 보기' },
+] as const;
 
-/** 달력 · 주간 · 목록 분할 전환 */
+/**
+ * 달력 · 주간 · 목록 보기 전환(같은 일정을 다른 모양으로 보는 전환이라 분할 전환 대신 아이콘 단추, 2026-11-17 결정).
+ * 일정 카드 제목 줄 오른쪽에 놓는다(디자인 시스템 ViewSwitch)
+ */
 export function ScheduleViewSwitch({
   value,
   onChange,
@@ -42,13 +44,11 @@ export function ScheduleViewSwitch({
   onChange: (view: ScheduleView) => void;
 }) {
   return (
-    <Segmented
+    <ViewSwitch
       label="일정 보기"
-      items={VIEWS}
+      items={VIEW_ITEMS}
       value={value}
       onChange={onChange}
-      labels={VIEW_LABELS}
-      className="mb-3"
     />
   );
 }

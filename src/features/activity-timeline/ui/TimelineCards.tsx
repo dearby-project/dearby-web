@@ -151,8 +151,15 @@ export function TimelineCards({
       )}
       {schedule.length > 0 ? (
         <ScheduleCard groups={[]}>
-          <ScheduleCard.Title />
-          {viewable && <ScheduleViewSwitch value={view} onChange={setView} />}
+          {viewable ? (
+            // 보기 전환은 제목 줄 오른쪽의 아이콘 단추(44px 자리가 제목 줄을 키우지 않게 위아래를 당긴다)
+            <div className="-my-2 mb-0 flex items-center">
+              <ScheduleCard.Title className="flex-1" />
+              <ScheduleViewSwitch value={view} onChange={setView} />
+            </div>
+          ) : (
+            <ScheduleCard.Title />
+          )}
           {shown === 'list' ? (
             <>
               <Timeline groups={[]}>
