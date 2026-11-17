@@ -108,17 +108,20 @@ export function flattenDiscover(data: { pages: DiscoverPage[] } | undefined) {
 
 /**
  * 이름으로 활동 찾기(GET /v1/activities?q=): 공개 프로그램의 활동 가운데 이름에 그 글자가 든 것, 모집 중 → 모집 예정 → 지난 활동 순의 첫 쪽.
- * q가 비면 부르지 않는다. 공개 검색이 아직 배포되지 않은 서버는 q를 운영자용 조건으로 보아 401 · 403을 주므로 그때는 빈 목록으로 본다
+ * includeEnded는 끝난 활동 · 지난 기수까지 찾는다(지난 3년 한도를 풀고 q를 프로그램 이름에서도 찾는다, 지난 활동 추가). q가 비면 부르지 않는다. 공개 검색이 아직 배포되지 않은 서버는 q를 운영자용 조건으로 보아 401 · 403을 주므로 그때는 빈 목록으로 본다
  */
-export function useActivitySearch(query: string) {
+export function useActivitySearch(
+  query: string,
+  { includeEnded = false } = {},
+) {
   const q = query.trim();
   return useQuery({
-    queryKey: ['activities', 'search', q],
+    queryKey: ['activities', 'search', q, includeEnded],
     queryFn: async () => {
       try {
         return (
           await apiFetch<ActivityListPage>(
-            `/v1/activities?q=${encodeURIComponent(q)}&page=0&size=${PAGE_SIZE}`,
+            `/v1/activities?q=${encodeURIComponent(q)}${includeEnded ? '&includeEnded=true' : ''}&page=0&size=${PAGE_SIZE}`,
           )
         ).items;
       } catch (error) {

@@ -19,6 +19,9 @@ export type NotificationType =
   | 'TEAM_JOIN_REQUESTED'
   | 'TEAM_ASSIGNED'
   | 'TEAM_BELOW_MIN'
+  | 'CONFIRMATION_REQUESTED'
+  | 'CONFIRMATION_RESULT'
+  | 'PAST_ACTIVITY_REQUEST_RESULT'
   // 모르는 종류(웹이 오래됐을 때)
   | (string & {});
 

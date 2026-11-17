@@ -1,7 +1,7 @@
 'use client';
 
-import { NativeSelect } from '@/shared/ui';
 import type { YearMonth } from '../lib/year-month';
+import { NativeSelect } from './native-select';
 
 const MONTHS = Array.from({ length: 12 }, (_, i) =>
   String(i + 1).padStart(2, '0'),

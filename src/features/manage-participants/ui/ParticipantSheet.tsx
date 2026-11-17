@@ -7,9 +7,11 @@ import {
   ListRow,
   Sheet,
   Skeleton,
+  Switch,
   Text,
 } from '@dearby/design-system';
-import { answerText } from '@/entities/participation';
+import { useState } from 'react';
+import { answerText, type Participant } from '@/entities/participation';
 import { startNavigation } from '@/shared/lib';
 import { AdaptiveSheetContent } from '@/shared/ui';
 import type { ParticipantsFlow } from '../model/participants-flow';
@@ -129,7 +131,15 @@ export function ParticipantSheet({
                 </ItemGroup>
               )
             )}
-            {marking ? (
+            {participant.confirmationRequest &&
+            participant.approvalStatus !== 'APPROVED' ? (
+              <ConfirmationActions
+                key={participant.userId}
+                participant={participant}
+                flow={flow}
+                selection={selection}
+              />
+            ) : marking ? (
               <>
                 <Text as="p" variant="body" tone="muted">
                   {stage ? `지금 단계: ${stage}` : '선발 결과'}
@@ -246,5 +256,85 @@ export function ParticipantSheet({
         )}
       </AdaptiveSheetContent>
     </Sheet>
+  );
+}
+
+/**
+ * 참여 확인 요청(지난 활동 추가, 서버 participation.md "호스트 쪽")의 결정: 회원이 이미 참여했다고 적은 것을 확인하면 확정된 참가자가 되고, 거절하면 거절이다(확인 ↔ 거절은 오갈 수 있다).
+ * 수료는 호스트가 정한다: 회원이 수료했다고 했으면 처음부터 켜 둔다(이벤트에는 수료가 없다)
+ */
+function ConfirmationActions({
+  participant,
+  flow,
+  selection,
+}: {
+  participant: Participant;
+  flow: ParticipantsFlow;
+  selection: SelectionFlow;
+}) {
+  const [completed, setCompleted] = useState(
+    participant.requestedCompletion ?? false,
+  );
+  const rejected = participant.approvalStatus === 'REJECTED';
+  return (
+    <>
+      <Text as="p" variant="body" tone="muted">
+        {rejected
+          ? '이 참여 확인 요청을 거절했어요. 다시 확인할 수 있어요'
+          : '이 활동에 참여했다고 적어서 확인을 요청했어요. 확인하면 참가자가 돼요'}
+      </Text>
+      {selection.canComplete && (
+        <ItemGroup>
+          <ListRow
+            icon="check"
+            title="수료로 표시"
+            subtitle={
+              participant.requestedCompletion
+                ? '수료했다고 적었어요'
+                : undefined
+            }
+            trailing={
+              <Switch
+                aria-label="수료로 표시"
+                checked={completed}
+                onCheckedChange={setCompleted}
+              />
+            }
+          />
+        </ItemGroup>
+      )}
+      {flow.decideError && (
+        <Text variant="caption" tone="destructive" role="alert">
+          {flow.decideError}
+        </Text>
+      )}
+      <div className="flex gap-3">
+        {!rejected && (
+          <Button
+            variant="outline"
+            size="lg"
+            className="flex-1"
+            disabled={flow.deciding || !selection.canDecide}
+            onClick={() => flow.decideConfirmation('REJECTED', false)}
+          >
+            거절
+          </Button>
+        )}
+        <Button
+          size="lg"
+          className="flex-1"
+          disabled={flow.deciding || !selection.canDecide}
+          aria-busy={flow.deciding || undefined}
+          onClick={() =>
+            flow.decideConfirmation(
+              'APPROVED',
+              selection.canComplete ? completed : undefined,
+            )
+          }
+        >
+          확인
+        </Button>
+      </div>
+    </>
   );
 }

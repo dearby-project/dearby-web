@@ -29,3 +29,4 @@ export {
 export { NativeSelect } from './native-select';
 export { EmptyState, emptyText, Section } from './section';
 export { WeekGrid, type WeekGridItem, type WeekGridTone } from './week-grid';
+export { YearMonthSelect } from './year-month-select';

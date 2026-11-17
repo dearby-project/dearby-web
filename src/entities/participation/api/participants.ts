@@ -54,3 +54,35 @@ export function useDecide(activityId: string) {
       }),
   });
 }
+
+/**
+ * 참여 확인 요청 확인 · 거절(PUT /v1/activities/{id}/confirmation-requests/{userId} {status, completed}, participant.decide, 서버 "지난 활동 추가").
+ * 확인하면 확정된 참가자가 되고 completed(빼면 요청한 수료 그대로)가 true이고 이벤트가 아니면 호스트 수료 표시가 붙는다. 거절하면 수료 표시를 지운다. 확인 ↔ 거절은 오갈 수 있다.
+ * 참여 확인 요청이 아니거나 그 사람이 탈퇴했으면 404 CONFIRMATION_REQUEST_NOT_FOUND. 끝나면 신청자 목록을 다시 받는다
+ */
+export function useDecideConfirmation(activityId: string) {
+  const userId = useSession((state) => state.user?.id ?? null);
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      participantId,
+      status,
+      completed,
+    }: {
+      participantId: string;
+      status: 'APPROVED' | 'REJECTED';
+      completed?: boolean;
+    }) =>
+      authorizedFetch<Participant>(
+        `/v1/activities/${encodeURIComponent(activityId)}/confirmation-requests/${encodeURIComponent(participantId)}`,
+        {
+          method: 'PUT',
+          body: { status, ...(completed !== undefined && { completed }) },
+        },
+      ),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: participantsKey(activityId, userId),
+      }),
+  });
+}

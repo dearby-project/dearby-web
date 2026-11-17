@@ -10,7 +10,19 @@ export {
   useSaveMyActivity,
   useProfileActivities,
 } from './api/my-activity';
-export { useDecide, useParticipants } from './api/participants';
+export {
+  useAttend,
+  useDeletePastRequest,
+  useMyPastRequests,
+  useRemoveMine,
+  useSavePastRequest,
+  useUnattend,
+} from './api/past-activity';
+export {
+  useDecide,
+  useDecideConfirmation,
+  useParticipants,
+} from './api/participants';
 export {
   useActivityQuestions,
   useMyApplication,
@@ -36,6 +48,16 @@ export {
   questionIdOf,
   type AnswerValue,
 } from './lib/questions';
+export {
+  activitiesOf,
+  isPersonal,
+  monthText,
+  personalOrganization,
+  personalPeriod,
+  personalSubtitle,
+  requestStateText,
+  requestStatusText,
+} from './lib/personal';
 export { historySubtitle, myRow, nextOf } from './lib/row';
 export { stageQuestionOf, type StageQuestion } from './lib/stage-question';
 export {
@@ -58,6 +80,13 @@ export type {
   ApprovalStatus,
   MyActivity,
   MyApplication,
+  MyEntry,
+  PastActivityEditable,
+  PastActivityRequest,
+  PastActivityValues,
+  PersonalActivity,
+  PersonalRecord,
+  PersonalRequestStatus,
   Participant,
   ParticipantDetail,
   Question,

@@ -2,11 +2,8 @@
 
 import Link from 'next/link';
 import { Icon, ListGroup, ListRow } from '@dearby/design-system';
-import {
-  cardActivitySubtitle,
-  type CardActivity,
-  type GuestReceivedCard,
-} from '@/entities/card';
+import { cardActivityItem, type GuestReceivedCard } from '@/entities/card';
+import { ActivityHistory } from '@/entities/participation';
 import { period } from '@/entities/project';
 import { startNavigation } from '@/shared/lib';
 import { metDay } from '../lib/met';
@@ -46,11 +43,19 @@ export function CardFacts({ card }: { card: GuestReceivedCard }) {
           </ListRow>
         )}
       </ListGroup>
-      <Activities
-        title="참여 중인 활동"
-        items={profile.participatingActivities}
+      <ActivityHistory
+        groups={[
+          {
+            title: '참여 중인 활동',
+            items: profile.participatingActivities.map(cardActivityItem),
+          },
+          {
+            title: '지난 활동',
+            items: profile.pastActivities.map(cardActivityItem),
+          },
+        ]}
+        onNavigate={startNavigation}
       />
-      <Activities title="지난 활동" items={profile.pastActivities} />
       {profile.projects.length > 0 && (
         <ListGroup title="프로젝트">
           {profile.projects.map((project) => (
@@ -63,35 +68,5 @@ export function CardFacts({ card }: { card: GuestReceivedCard }) {
         </ListGroup>
       )}
     </>
-  );
-}
-
-/** 명함으로 받은 활동 기록 한 묶음. 줄을 누르면 그 활동 화면으로 간다. 수료면 "수료", 본인이 남긴 기록에는 "본인이 기록함". 없으면 그리지 않는다 */
-function Activities({
-  title,
-  items,
-}: {
-  title: string;
-  items: CardActivity[];
-}) {
-  if (items.length === 0) return null;
-  return (
-    <ListGroup title={title}>
-      {items.map((item) => {
-        const { activity } = item;
-        const href = `/activities/${activity.id}`;
-        return (
-          <ListRow
-            key={activity.id}
-            asChild
-            title={activity.name}
-            subtitle={cardActivitySubtitle(item)}
-            trailing={chevron}
-          >
-            <Link href={href} onNavigate={() => startNavigation(href)} />
-          </ListRow>
-        );
-      })}
-    </ListGroup>
   );
 }

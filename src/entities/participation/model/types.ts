@@ -5,6 +5,7 @@ import type {
   Place,
   ScheduleRepeat,
 } from '@/entities/activity';
+import type { ProgramKind } from '@/entities/program';
 
 // 서버 내 활동(docs/api/participation.md "내 활동"). 화면이 쓰는 칸만 적는다
 
@@ -45,7 +46,76 @@ export type MyActivity = {
   };
   /** 수료(V61). 참가자가 아니거나 수료가 아니면 null. 옛 서버에는 없다 */
   completion?: Completion | null;
+  /** 담은 활동의 줄이다(개인 기록은 kind가 PERSONAL이고 activity가 null, PersonalActivity). 옛 서버에는 없다 */
+  kind?: 'ACTIVITY';
+  /** 본인이 남긴 기록인지(화면의 "본인이 기록함"): 앱 참여 신청이 아닌 기록. 옛 서버에는 없다 */
+  selfRecorded?: boolean;
+  /** 수집한 활동에 "참여했어요"를 누른 때(본인 기록의 참가 확정). 없으면 null */
+  attendedAt?: string | null;
+  /** 호스트가 연 활동에 "참여했어요"로 낸 참여 확인 요청인지. 상태는 approvalStatus(PENDING이면 "확인 기다리는 중") */
+  confirmationRequest?: boolean;
+  /** 참여 확인 요청에서 수료했다고 했는지 */
+  requestedCompletion?: boolean;
   activity: ActivitySummary;
+};
+
+/** 개인 기록(목록에 없는 지난 활동을 적은 것)의 요청 상태. 이어진 요청(LINKED)은 개인 기록이 아니라 그 활동의 참가 기록이다 */
+export type PersonalRequestStatus = 'PENDING' | 'REJECTED';
+
+/** 지난 활동 등록 요청의 값(요청 본문과 같은 칸). from · to는 `yyyy-MM`이고 to가 null이면 아직 하는 중이다 */
+export type PastActivityValues = {
+  name: string;
+  organizationId: string | null;
+  organizationName: string | null;
+  kind: ProgramKind;
+  from: string;
+  to: string | null;
+  url: string | null;
+  completed: boolean;
+};
+
+/** 요청 하나를 고칠 때 폼이 받는 값: 쓴 값과 요청 id(고치기 · 지우기), 고른 조직 */
+export type PastActivityEditable = PastActivityValues & {
+  id: string;
+  organization: { id: string; name: string } | null;
+};
+
+/** 개인 기록의 값(내 활동 · 명함 활동 기록의 personal). id는 요청 id라 고치기 · 지우기에 쓴다 */
+export type PersonalRecord = PastActivityEditable & {
+  requestStatus: PersonalRequestStatus;
+  reason: string | null;
+};
+
+/**
+ * 개인 기록 한 줄(서버 docs/api/participation.md "지난 활동 추가"): 활동이 없어 activityId · activity가 null이고 kind가 PERSONAL이다.
+ * 내 활동 목록 · 프로필 활동 기록에 섞여 나온다
+ */
+export type PersonalActivity = {
+  kind: 'PERSONAL';
+  activityId: null;
+  activity: null;
+  status: 'PARTICIPATING' | 'WAITING' | 'ENDED' | null;
+  endReason?: 'FAILED' | 'PERIOD_OVER' | null;
+  date?: string | null;
+  savedAt: string;
+  completion?: Completion | null;
+  selfRecorded?: boolean;
+  personal: PersonalRecord;
+};
+
+/** 내 활동 목록의 줄: 담은 활동 아니면 개인 기록. 활동 행에 맞추는 화면은 isPersonal로 개인 기록을 건너뛴다 */
+export type MyEntry = MyActivity | PersonalActivity;
+
+/** 지난 활동 등록 요청(GET /v1/past-activity-requests/me의 항목). LINKED면 activity가 그 활동이다 */
+export type PastActivityRequest = PastActivityEditable & {
+  status: 'PENDING' | 'LINKED' | 'REJECTED';
+  activityId: string | null;
+  activity: ActivitySummary | null;
+  reason: string | null;
+  createdAt: string;
+  decidedAt: string | null;
+  /** 운영자 응답에만. 프로필이 없으면 null */
+  requester?: { id: string; handle: string; name: string } | null;
 };
 
 /** 선발 단계 표시(발표 전). 결과를 알리는 방식이 바로 알림이면 표시가 곧 발표다 */
@@ -92,6 +162,10 @@ export type Participant = {
   decidedAt: string | null;
   /** 호스트가 수료로 표시한 시각(V61). 없으면 null */
   completedAt?: string | null;
+  /** 호스트가 연 활동에 "참여했어요"로 낸 참여 확인 요청인지(지난 활동 추가). 옛 서버에는 없다 */
+  confirmationRequest?: boolean;
+  /** 참여 확인 요청에서 수료했다고 했는지 */
+  requestedCompletion?: boolean;
   /** 지금 구분 항목(V60). 옛 서버에는 없다 */
   trackIds?: string[];
   /** 팀으로 지원했으면 그 팀(서버 #275 V74). 개인 신청 · 옛 서버는 null · 없음. 지원한 팀에서 신청을 둔 채 빠지면 비워진다(#281) */

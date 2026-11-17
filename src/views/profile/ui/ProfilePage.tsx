@@ -16,9 +16,10 @@ import {
   useMyProfile,
 } from '@/entities/profile';
 import { MyCardsRow, useMyCards } from '@/entities/card';
-import { useProfileActivities } from '@/entities/participation';
+import { isPersonal, useProfileActivities } from '@/entities/participation';
 import { nowMinute } from '@/entities/activity';
 import { MyActivityRow } from '@/features/my-activities';
+import { AddPastActivity, PersonalRow } from '@/features/past-activity';
 import { ProjectRow, useMyProjects } from '@/entities/project';
 import { openCreateProfile } from '@/features/create-profile';
 import { startNavigation, useNow } from '@/shared/lib';
@@ -94,14 +95,14 @@ export function ProfilePage() {
 }
 
 /**
- * 내 활동 이력(GET /v1/profiles/me/activities, 시안 ㉗-a): "참여 중"(참여 중 · 시작 전)과 "지난 활동" 묶음마다 보조색 소제목과 홈과 같은 간결 행(상태 · 수료 · 본인이 기록함).
- * 참가자인 활동만이라(선발 중 · 찜은 없다) 둘 다 비면 묶음이 없다
+ * 내 활동 이력(GET /v1/profiles/me/activities, 시안 ㉗-a): 맨 위 "지난 활동 추가"(계약 05), "참여 중"(참여 중 · 시작 전)과 "지난 활동" 묶음마다 보조색 소제목과 홈과 같은 간결 행(상태 · 수료 · 본인이 기록함).
+ * 참가자인 활동만이라(선발 중 · 찜은 없다) 둘 다 비면 묶음이 없다. 호스트의 확인을 기다리는 참여 확인 요청도 행("확인 기다리는 중")으로 나오고,
+ * 목록에 없는 활동의 개인 기록은 링크 없는 행이다(누르면 고치기 · 지우기)
  */
 function MyActivityHistory() {
   const router = useRouter();
   const nowMin = nowMinute(useNow(60_000));
   const { data } = useProfileActivities();
-  if (!data) return null;
   const open = (id: string) => {
     const href = `/activities/${id}`;
     startNavigation(href);
@@ -109,9 +110,10 @@ function MyActivityHistory() {
   };
   return (
     <>
+      <AddPastActivity className="mt-6" />
       {[
-        { title: '참여 중', items: data.participating },
-        { title: '지난 활동', items: data.past },
+        { title: '참여 중', items: data?.participating ?? [] },
+        { title: '지난 활동', items: data?.past ?? [] },
       ]
         .filter((group) => group.items.length > 0)
         .map((group) => (
@@ -120,16 +122,20 @@ function MyActivityHistory() {
               {group.title}
             </Text>
             <RowList>
-              {group.items.map((mine) => (
-                <MyActivityRow
-                  key={mine.activityId}
-                  mine={mine}
-                  nowMin={nowMin}
-                  live={false}
-                  selected={false}
-                  onSelect={open}
-                />
-              ))}
+              {group.items.map((mine) =>
+                isPersonal(mine) ? (
+                  <PersonalRow key={mine.personal.id} entry={mine} />
+                ) : (
+                  <MyActivityRow
+                    key={mine.activityId}
+                    mine={mine}
+                    nowMin={nowMin}
+                    live={false}
+                    selected={false}
+                    onSelect={open}
+                  />
+                ),
+              )}
             </RowList>
           </section>
         ))}
