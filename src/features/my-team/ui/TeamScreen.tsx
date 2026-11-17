@@ -31,6 +31,7 @@ import {
 import { contactPath, useReceivedCards } from '@/entities/card';
 import { useMyActivity } from '@/entities/participation';
 import { useSession } from '@/entities/session';
+import { InvitationReportMenu } from '@/features/block-user';
 import {
   teamErrorMessage,
   useActivityTeams,
@@ -226,13 +227,23 @@ function InvitationList({
               .filter(Boolean)
               .join(' · ')}
             trailing={
-              <Button
-                variant="mint"
-                size="sm"
-                onClick={() => setAnswering(item)}
-              >
-                답하기
-              </Button>
+              <span className="flex items-center gap-1">
+                {/* 메시지가 있으면 신고(서버 #282, 받은 쪽만) */}
+                {item.message && (
+                  <InvitationReportMenu
+                    invitationId={item.id}
+                    handle={item.sender.handle}
+                    name={nameOf(item.sender)}
+                  />
+                )}
+                <Button
+                  variant="mint"
+                  size="sm"
+                  onClick={() => setAnswering(item)}
+                >
+                  답하기
+                </Button>
+              </span>
             }
           />
         ))}

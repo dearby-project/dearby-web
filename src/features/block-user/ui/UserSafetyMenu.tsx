@@ -23,7 +23,7 @@ import { AdaptiveSheetContent, ConfirmDialog, MORE_ICON } from '@/shared/ui';
 import { ReportForm } from './ReportForm';
 
 /** 차단하면 생기는 일(확인 창 · 신고 뒤 묻기에 같이 쓴다, dearby-server block.md "차단하면") */
-const BLOCK_EFFECT =
+export const BLOCK_EFFECT =
   '서로 명함을 주고받을 수 없고, 참가자 목록에서 서로 보이지 않아요. 상대에게는 알리지 않아요.\n설정 › 차단한 사람에서 언제든 풀 수 있어요';
 
 /**
@@ -129,7 +129,7 @@ export function UserSafetyMenu({
       >
         <AdaptiveSheetContent title="신고하기" onCloseAutoFocus={backToTrigger}>
           <ReportForm
-            handle={handle}
+            target={{ kind: 'profile', handle }}
             onBusyChange={setSending}
             onSent={() => {
               setReporting(false);
