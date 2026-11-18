@@ -121,13 +121,12 @@ function QuestionForm({
         {/* 잠긴 질문의 빈 설명은 칸을 두지 않는다 */}
         {!(locked && !value.description) && (
           <Field>
-            <FieldLabel htmlFor={`${id}-description`}>설명</FieldLabel>
+            <FieldLabel htmlFor={`${id}-description`}>설명(선택)</FieldLabel>
             <Textarea
               id={`${id}-description`}
               value={value.description}
               onChange={(event) => set({ description: event.target.value })}
               maxLength={1000}
-              placeholder="선택"
               disabled={locked}
               className="min-h-[76px]"
             />

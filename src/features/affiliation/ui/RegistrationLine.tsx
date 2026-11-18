@@ -19,7 +19,7 @@ export function RegistrationLine({ programId }: { programId: string }) {
       <Link
         href={href}
         onNavigate={() => startNavigation(href)}
-        className="inline-flex items-center font-semibold text-primary underline-offset-2 hover:underline"
+        className="inline-flex items-center font-semibold text-accent-foreground underline-offset-2 hover:underline"
       >
         {data.organization.name}
         <Icon name="chevronRight" className="size-3.5" />

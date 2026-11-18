@@ -7,7 +7,7 @@ import type {
 } from '../model/timeline';
 import { dateOf as calendarDate } from './date-text';
 import { joinParts, placeLine, spanText, whenOf } from './detail';
-import { dateOf, ddayAt, minuteAt } from './moment';
+import { dateOf, ddayAt, ddayLabel, minuteAt } from './moment';
 import { repeatRuleOf } from './repeat';
 
 /** 타임라인의 한 줄(디자인 시스템 Timeline.Item의 item). dim이면 흐리게 둔다(탈락 뒤의 단계) */
@@ -67,7 +67,7 @@ export function stageRows(selection: Selection, nowMin: number): TimelineRow[] {
       id: stage.id,
       title: stage.name,
       when: joinParts([stageWhen(stage, nowMin), note]),
-      dday: current ? nextDday(selection, nowMin) : undefined,
+      dday: current ? nextDdayLabel(selection, nowMin) : undefined,
       dim: failed && stage.status === 'UPCOMING',
     };
   });
@@ -78,6 +78,18 @@ export function nextDday({ next }: Selection, nowMin: number) {
   if (!next) return undefined;
   return ddayAt(
     minuteAt(next.at, next.kind === 'ANNOUNCEMENT' ? 'end' : 'start'),
+    nowMin,
+  );
+}
+
+/** 다음 날짜 배지 글: "D-3 · 발표"(진행 일정이면 "D-3 · 일정", 14일 넘게 남으면 날짜가 앞선다). 지났거나 모르면 없다 */
+export function nextDdayLabel(selection: Selection, nowMin: number) {
+  const { next } = selection;
+  if (!next) return undefined;
+  return ddayLabel(
+    nextDday(selection, nowMin),
+    next.kind === 'ANNOUNCEMENT' ? '발표' : '일정',
+    next.at,
     nowMin,
   );
 }

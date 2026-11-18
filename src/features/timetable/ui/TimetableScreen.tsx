@@ -118,7 +118,7 @@ export function TimetableScreen({ activity }: { activity: ActivityRecord }) {
                   as="p"
                   variant="caption"
                   weight="semibold"
-                  className="text-primary"
+                  className="text-accent-foreground"
                 >
                   {flow.pickedCount > 0
                     ? `${flow.pickedCount}개를 내 일정에 담았어요`

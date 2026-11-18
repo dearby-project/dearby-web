@@ -13,7 +13,7 @@ import {
   groupsReplacing,
 } from './choices';
 import { dateOf as calendarDate } from './date-text';
-import { dateOf, ddayAt, minuteAt, timeOf } from './moment';
+import { dateOf, ddayAt, ddayLabel, minuteAt, timeOf } from './moment';
 import { repeatRuleOf } from './repeat';
 
 /** 일정 카드의 한 줄. id는 목록의 key다(같은 제목이 겹칠 수 있다) */
@@ -63,6 +63,26 @@ export function recruitDday(
   if (recruitmentStatus === 'UPCOMING' && recruitment.from)
     return ddayAt(minuteAt(recruitment.from, 'start'), nowMin);
   return undefined;
+}
+
+/**
+ * 모집 D-day 배지 글: "D-n · 마감"(모집 예정이면 "D-n · 모집 시작", 14일 넘게 남으면 날짜가 앞선다, 0일은 "오늘 · 마감").
+ * 모집 중이면 마감까지, 모집 예정이면 시작까지. 이미 지났으면 없다
+ */
+export function recruitDdayLabel(
+  activity: Pick<ActivityRecord, 'recruitmentStatus' | 'recruitment'>,
+  nowMin: number,
+) {
+  const { recruitmentStatus, recruitment } = activity;
+  const target =
+    recruitmentStatus === 'UPCOMING' ? recruitment.from : recruitment.to;
+  if (!target) return undefined;
+  return ddayLabel(
+    recruitDday(activity, nowMin),
+    recruitmentStatus === 'UPCOMING' ? '모집 시작' : '마감',
+    target,
+    nowMin,
+  );
 }
 
 /** 일정 한 줄의 날짜 글: 글자 날짜는 그대로, 하루 안의 시간 범위는 "14:00 ~ 16:00". 날짜를 모르면 빈 글 */
@@ -133,7 +153,7 @@ export function scheduleGroupsOf(
                   ? '모집 마감'
                   : '모집 시작',
             when: recruit,
-            dday: recruitDday(activity, nowMin),
+            dday: recruitDdayLabel(activity, nowMin),
           },
         ]
       : []),
@@ -207,7 +227,7 @@ export function detailOf(
     host: hostOf(program),
     title: activity.name,
     cover: program.cover?.url,
-    dday: recruitDday(activity, nowMin),
+    dday: recruitDdayLabel(activity, nowMin),
     state:
       activity.recruitmentStatus === 'OPEN'
         ? '모집 중'

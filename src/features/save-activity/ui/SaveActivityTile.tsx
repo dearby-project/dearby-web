@@ -62,7 +62,10 @@ export function SaveActivityTile({ activity }: { activity: ActivityRecord }) {
                     selected={flow.saveType === choice.type}
                     trailing={
                       flow.saveType === choice.type && (
-                        <Icon name="check" className="size-5 text-primary" />
+                        <Icon
+                          name="check"
+                          className="size-5 text-accent-foreground"
+                        />
                       )
                     }
                     onClick={() => !flow.busy && flow.choose(choice.type)}

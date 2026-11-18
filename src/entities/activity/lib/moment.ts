@@ -52,21 +52,41 @@ export const ddayAt = (target: number, nowMin: number) =>
 /** 이만큼(일)보다 많이 남으면 D-n 대신 날짜를 쓴다(2026-11-17 UI/UX 평가 반영) */
 const FAR_DAYS = 14;
 
+/** "D-n"의 n(일). D-n 꼴이 아니면(시간으로 센 글 등) undefined */
+const daysOf = (dday: string) => {
+  const days = /^D-(\d+)$/.exec(dday)?.[1];
+  return days === undefined ? undefined : Number(days);
+};
+
+/** 14일을 넘게 남아 D-n 대신 날짜로 쓰는 남은 날 글인지 */
+export const isFarDday = (dday: string) => (daysOf(dday) ?? 0) > FAR_DAYS;
+
 /**
- * 남은 날 배지 글: 늘 "D-n · 무엇"(무엇까지인지 없이 D-n만 두지 않는다). 14일 넘게 남으면 D-n 대신 날짜("12월 3일 (목) · 과제").
- * 시간으로 센 글("4시간 후")은 그대로 붙인다. dday가 없으면(지났거나 모름) undefined
+ * 남은 날 배지 글의 규칙(웹 · iOS · Android 같은 규칙, DECISIONS 2026-11-18): 늘 "D-n · 무엇"(무엇까지인지 없이 D-n만 두지 않는다).
+ * 0일이면 "오늘 · 무엇", 14일 넘게 남으면 D-n 대신 날짜("12월 3일 (목) · 과제"). 시간으로 센 글("4시간 후")은 그대로 붙인다.
+ * day는 날짜 글이다(없으면 14일이 넘어도 D-n으로 둔다). dday가 없으면(지났거나 모름) undefined
  */
+export function ddayPhrase(
+  dday: string | undefined,
+  what: string,
+  day: string | undefined,
+) {
+  if (!dday) return undefined;
+  if (daysOf(dday) === 0) return `오늘 · ${what}`;
+  if (isFarDday(dday) && day) return `${day} · ${what}`;
+  return `${dday} · ${what}`;
+}
+
+/** 남은 날 글이 곧 닥친 것(D-n · 시간으로 센 글 · 오늘)이라 청록으로 강조할 만한지. 날짜 꼴(14일 넘게)이면 아니다 */
+export const isNearPhrase = (phrase: string) =>
+  /^(D-\d+ · |\d+(시간|분) |오늘 · )|^진행 중/.test(phrase);
+
+/** 남은 날 배지 글(ddayPhrase)을 target 날짜로 만든다 */
 export function ddayLabel(
   dday: string | undefined,
   what: string,
   target: Moment,
   nowMin: number,
 ) {
-  if (!dday) return undefined;
-  const days = /^D-(\d+)$/.exec(dday)?.[1];
-  if (days && Number(days) > FAR_DAYS) {
-    const day = dateOf(target, nowMin);
-    if (day) return `${day} · ${what}`;
-  }
-  return `${dday} · ${what}`;
+  return ddayPhrase(dday, what, dday ? dateOf(target, nowMin) : undefined);
 }

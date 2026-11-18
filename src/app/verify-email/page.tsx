@@ -4,7 +4,7 @@ import type { Metadata } from 'next';
 // 주소의 쿼리(oobCode)는 브라우저에서만 읽고 읽자마자 주소에서 지운다(searchParams를 받지 않는 정적 페이지). 검색에는 싣지 않는다.
 // Referer에 경로 · 쿼리가 실리지 않게 하는 헤더(strict-origin, no-store)는 next.config.ts에 있다
 export const metadata: Metadata = {
-  title: '이메일 인증 · Dearby',
+  title: '이메일 인증',
   robots: { index: false, follow: false },
 };
 

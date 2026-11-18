@@ -80,7 +80,7 @@ function WebsiteLink({ url }: { url: string }) {
         href={url}
         target="_blank"
         rel="noreferrer"
-        className="inline-flex items-center gap-1.5 font-semibold text-primary"
+        className="relative touch-target inline-flex items-center gap-1.5 font-semibold text-accent-foreground"
       >
         <Icon name="link" className="size-4" />
         공식 사이트

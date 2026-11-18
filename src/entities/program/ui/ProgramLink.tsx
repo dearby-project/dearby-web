@@ -13,7 +13,7 @@ export function ProgramLink({ program }: { program: Program }) {
     <Link
       href={href}
       onNavigate={() => startNavigation(href)}
-      className="flex min-w-0 items-center gap-1 rounded-sm"
+      className="relative touch-target flex min-w-0 items-center gap-1 rounded-sm"
     >
       <HostLine {...hostOf(program)} className="min-w-0" />
       <Icon

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { Icon, Svg } from '@dearby/design-system';
-import { periodText, placeLine, recruitDday } from '@/entities/activity';
+import { periodText, placeLine, recruitDdayLabel } from '@/entities/activity';
 import { KindText, markOf } from '@/entities/program';
 import type { QueueItem } from '../model/types';
 import { FLAG_ICON, TAG_ICON } from './icons';
@@ -39,7 +39,7 @@ export function ActivityCard({
   const click = useRef<ReturnType<typeof setTimeout>>(undefined);
   // 기다리던 한 번 누름은 카드가 내려가거나 다른 활동으로 바뀌면 버린다(다음 카드의 프로그램 화면이 열리지 않게)
   useEffect(() => () => clearTimeout(click.current), [activity.id]);
-  const dday = recruitDday(activity, nowMin);
+  const dday = recruitDdayLabel(activity, nowMin);
   const thumb = markOf(program);
   const cover = program.cover?.url;
   const host = program.host?.name ?? program.name;
@@ -143,7 +143,7 @@ export function ActivityCard({
           {dday ? (
             <span className="inline-flex h-8 items-center gap-[5px] rounded-full bg-primary px-3 text-caption font-bold text-primary-foreground shadow-primary [&_svg]:size-[15px]">
               <Svg src={FLAG_ICON} />
-              마감 {dday}
+              {dday}
             </span>
           ) : (
             <span />

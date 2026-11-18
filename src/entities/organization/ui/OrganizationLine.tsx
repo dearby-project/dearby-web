@@ -18,7 +18,7 @@ import { startNavigation } from '@/shared/lib';
 
 const hrefOf = (id: string) => `/organizations/${id}`;
 const LINE =
-  'mt-1.5 flex min-h-8 max-w-full items-center gap-2 rounded-md text-body [&>svg]:size-[15px] [&>svg]:shrink-0 [&>svg]:text-muted-foreground';
+  'relative touch-target mt-1.5 flex min-h-8 max-w-full items-center gap-2 rounded-md text-body [&>svg]:size-[15px] [&>svg]:shrink-0 [&>svg]:text-muted-foreground';
 
 /**
  * 프로그램 화면의 조직 줄(시안 ⑤ ⑥): 상위 조직이 없으면 줄 끝이 오른쪽 꺾쇠이고 눌러 바로 조직 화면으로 간다.

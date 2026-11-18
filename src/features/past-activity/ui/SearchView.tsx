@@ -6,7 +6,10 @@ import {
   Button,
   Field,
   FieldLabel,
-  Input,
+  Icon,
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
   ItemGroup,
   ListRow,
   Skeleton,
@@ -79,15 +82,21 @@ export function SearchView({
     <div className="flex flex-col gap-4 pb-1 pt-2">
       <Field>
         <FieldLabel htmlFor="past-search">활동 찾기</FieldLabel>
-        <Input
-          id="past-search"
-          type="search"
-          value={query}
-          placeholder="활동 · 기수 이름"
-          autoComplete="off"
-          autoFocus
-          onChange={(event) => setQuery(event.target.value)}
-        />
+        {/* 경계가 있는 채움 입력(디자인 시스템 InputGroup filled). type="search"는 브라우저가 다른 지우기 단추를 그려 쓰지 않는다 */}
+        <InputGroup>
+          <InputGroupAddon>
+            <Icon name="search" />
+          </InputGroupAddon>
+          <InputGroupInput
+            id="past-search"
+            value={query}
+            placeholder="활동 · 기수 이름"
+            autoComplete="off"
+            enterKeyHint="search"
+            autoFocus
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </InputGroup>
       </Field>
       {settled === '' ? (
         <>

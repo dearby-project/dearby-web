@@ -66,7 +66,7 @@ export function ItemSheet({ flow }: { flow: TimetableFlow }) {
                 as="p"
                 variant="caption"
                 weight="semibold"
-                className="text-primary"
+                className="text-accent-foreground"
               >
                 {itemTrackText(item, flow.trackNames)}
               </Text>
@@ -91,7 +91,7 @@ export function ItemSheet({ flow }: { flow: TimetableFlow }) {
                     href={item.onlineUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-body font-semibold text-primary"
+                    className="inline-flex items-center gap-1 text-body font-semibold text-accent-foreground"
                   >
                     <Icon name="link" className="size-4" />
                     온라인으로 참여하기
@@ -162,7 +162,7 @@ export function ItemSheet({ flow }: { flow: TimetableFlow }) {
                 href={item.sourceUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 text-caption font-semibold text-primary"
+                className="inline-flex items-center gap-1 text-caption font-semibold text-accent-foreground"
               >
                 <Icon name="link" className="size-4" />
                 원문 보기

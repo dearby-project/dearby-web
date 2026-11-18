@@ -402,7 +402,7 @@ export function ParticipantList({
                     ) : (
                       <>
                         <Button
-                          variant="plain"
+                          variant="mint"
                           size="sm"
                           onClick={() => selection.startPick(group.stageId)}
                         >
@@ -410,7 +410,6 @@ export function ParticipantList({
                         </Button>
                         {selection.notice === 'BATCH' && (
                           <Button
-                            variant="mint"
                             size="sm"
                             disabled={!marked}
                             onClick={() => selection.openAnnounce(group)}

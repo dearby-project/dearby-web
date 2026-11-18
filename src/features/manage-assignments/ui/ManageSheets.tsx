@@ -247,12 +247,11 @@ function AssignmentFormBody({
           />
         </Field>
         <Field>
-          <FieldLabel htmlFor="assignment-description">할 일</FieldLabel>
+          <FieldLabel htmlFor="assignment-description">할 일(선택)</FieldLabel>
           <Textarea
             id="assignment-description"
             value={form.description}
             maxLength={5000}
-            placeholder="선택"
             className="min-h-[96px]"
             onChange={(event) => set({ description: event.target.value })}
           />
@@ -486,7 +485,7 @@ export function SubmissionsSheet({ manage }: { manage: ManageAssignments }) {
                           href={link}
                           target="_blank"
                           rel="noreferrer"
-                          className="block break-all text-caption font-semibold text-primary"
+                          className="block break-all text-caption font-semibold text-accent-foreground"
                         >
                           {link}
                           <span className="sr-only">, 새 창</span>

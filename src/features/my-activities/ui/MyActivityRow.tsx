@@ -15,6 +15,7 @@ import { useRouter } from 'next/navigation';
 import {
   dateOf,
   ddayLabel,
+  isNearPhrase,
   placeLine,
   useActivityTimeline,
   type Selection,
@@ -116,7 +117,7 @@ function InfoLine({ line }: { line: Line }) {
       <MetaLine.Icon />
       <span className="min-w-0 truncate">
         {line.dday ? (
-          /^D-|후$|진행 중/.test(line.dday) ? (
+          isNearPhrase(line.dday) ? (
             <DDay>{line.dday}</DDay>
           ) : (
             <MetaLine.Label>{line.dday}</MetaLine.Label>

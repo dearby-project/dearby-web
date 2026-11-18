@@ -43,7 +43,7 @@ function StatusMark({ assignment }: { assignment: Assignment }) {
         as="span"
         variant="caption"
         weight="semibold"
-        className="inline-flex items-center gap-0.5 text-primary"
+        className="inline-flex items-center gap-0.5 text-accent-foreground"
       >
         <Icon name="check" className="size-4" />
         {STATUS_TEXT[assignment.status ?? 'SUBMITTED']}

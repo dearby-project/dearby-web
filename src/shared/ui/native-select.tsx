@@ -7,7 +7,7 @@ export function NativeSelect(props: ComponentProps<'select'>) {
     <span className="relative inline-flex items-center">
       <select
         {...props}
-        className="cursor-pointer appearance-none rounded-sm bg-transparent py-1 pr-5 text-body-lg text-foreground outline-none invalid:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        className="min-h-11 cursor-pointer appearance-none rounded-sm bg-transparent py-1 pr-5 text-body-lg text-foreground outline-none invalid:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
       />
       <Icon
         name="chevronDown"

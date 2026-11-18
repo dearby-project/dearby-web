@@ -92,7 +92,7 @@ function ListCard({
           variant="caption"
           tone="inherit"
           weight="semibold"
-          className={item.picked ? '' : 'text-primary'}
+          className={item.picked ? '' : 'text-accent-foreground'}
         >
           {[
             itemTrackText(item, flow.trackNames),

@@ -56,7 +56,7 @@ export function MyActivityRows({
         <Link
           href="/my-activities"
           onNavigate={() => startNavigation('/my-activities')}
-          className="inline-flex items-center gap-1 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="relative touch-target inline-flex items-center gap-1 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           내 활동
           <Icon

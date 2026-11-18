@@ -169,7 +169,7 @@ export function ActivityDetailView({
                     href={schedule.onlineUrl ?? undefined}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 font-semibold text-primary"
+                    className="inline-flex items-center gap-1.5 font-semibold text-accent-foreground"
                   >
                     <Icon name="link" className="size-4" />
                     {schedule.title} 온라인 링크
@@ -195,7 +195,8 @@ export function ActivityDetailView({
           <ProgramLink program={activity.program} />
           <DetailHeader.Title />
         </DetailHeader.Body>
-        <DetailHeader.Badges />
+        {/* 배지 줄은 "D-3 · 마감" · "12월 9일 (수) · 마감"처럼 길 수 있어 고정 너비(w-14) 대신 글자 너비를 따른다 */}
+        <DetailHeader.Badges className="w-auto min-w-14" />
       </DetailHeader>
       <ActivityDetail.Metas />
       {actions && (
@@ -330,7 +331,7 @@ export function ActivityDetailView({
               href={officialUrl}
               target="_blank"
               rel="noreferrer"
-              className="font-semibold text-primary"
+              className="relative touch-target font-semibold text-accent-foreground"
             >
               공식 안내 보기
               <span className="sr-only">, 새 창</span>

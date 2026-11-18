@@ -31,7 +31,7 @@ export function OrganizationPath({
                 onNavigate={() =>
                   startNavigation(`/organizations/${ancestor.id}`)
                 }
-                className="text-primary"
+                className="text-accent-foreground"
               >
                 {ancestor.name}
               </Link>

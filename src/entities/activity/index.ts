@@ -29,7 +29,7 @@ export {
   joinsInApp,
   periodText,
   placeLine,
-  recruitDday,
+  recruitDdayLabel,
   recruitText,
 } from './lib/detail';
 export {
@@ -39,7 +39,7 @@ export {
   failedStage,
   isApplicant,
   isConfirmed,
-  nextDday,
+  nextDdayLabel,
   nextText,
   progressLabel,
   stageRows,
@@ -75,6 +75,9 @@ export {
   dateOf,
   ddayAt,
   ddayLabel,
+  ddayPhrase,
+  isFarDday,
+  isNearPhrase,
   minuteAt,
   nowMinute,
   timeOf,

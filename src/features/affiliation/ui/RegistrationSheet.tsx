@@ -134,7 +134,12 @@ function RegistrationBody({
                 }
                 title={registered.name}
                 subtitle="지금 등록한 조직"
-                trailing={<Icon name="check" className="size-5 text-primary" />}
+                trailing={
+                  <Icon
+                    name="check"
+                    className="size-5 text-accent-foreground"
+                  />
+                }
               />
             )}
           {choices.map(({ organization, note }) => {
@@ -154,7 +159,10 @@ function RegistrationBody({
                 selected={selected}
                 trailing={
                   selected ? (
-                    <Icon name="check" className="size-5 text-primary" />
+                    <Icon
+                      name="check"
+                      className="size-5 text-accent-foreground"
+                    />
                   ) : undefined
                 }
                 onClick={
