@@ -195,7 +195,8 @@ export function ActivityDetailView({
           <ProgramLink program={activity.program} />
           <DetailHeader.Title />
         </DetailHeader.Body>
-        <DetailHeader.Badges />
+        {/* 배지 줄은 "D-3 · 마감" · "12월 9일 (수) · 마감"처럼 길 수 있어 고정 너비(w-14) 대신 글자 너비를 따른다 */}
+        <DetailHeader.Badges className="w-auto min-w-14" />
       </DetailHeader>
       <ActivityDetail.Metas />
       {actions && (
