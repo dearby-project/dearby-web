@@ -230,12 +230,11 @@ function AssignmentBody({
                 </Field>
               ))}
               <Field>
-                <FieldLabel htmlFor="assignment-memo">메모</FieldLabel>
+                <FieldLabel htmlFor="assignment-memo">메모(선택)</FieldLabel>
                 <Textarea
                   id="assignment-memo"
                   value={memo}
                   maxLength={500}
-                  placeholder="선택"
                   className="min-h-[76px]"
                   onChange={(event) => setMemo(event.target.value)}
                 />
@@ -308,7 +307,7 @@ function AssignmentBody({
                     weight="semibold"
                     className={
                       item.status === 'SUBMITTED' || item.status === 'LATE'
-                        ? 'text-primary'
+                        ? 'text-accent-foreground'
                         : 'text-muted-foreground'
                     }
                   >
@@ -348,7 +347,7 @@ function SubmittedView({ assignment }: { assignment: Assignment }) {
           href={link}
           target="_blank"
           rel="noreferrer"
-          className="break-all text-body font-semibold text-primary"
+          className="break-all text-body font-semibold text-accent-foreground"
         >
           {link}
           <span className="sr-only">, 새 창</span>

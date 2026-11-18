@@ -4,7 +4,7 @@ import { startNavigation } from '@/shared/lib';
 
 // 조직 줄(entities/organization의 OrganizationLine)과 같은 줄 모양
 const LINE =
-  'mt-1.5 flex min-h-8 max-w-full items-center gap-2 rounded-md text-body [&>svg]:size-[15px] [&>svg]:shrink-0 [&>svg]:text-muted-foreground';
+  'relative touch-target mt-1.5 flex min-h-8 max-w-full items-center gap-2 rounded-md text-body [&>svg]:size-[15px] [&>svg]:shrink-0 [&>svg]:text-muted-foreground';
 
 /** 직접 개설 캡슐(시안 ㉙-a: 흰 바탕 가는 테두리, 회색 채움 금지) */
 export const OpenedBadge = () => (

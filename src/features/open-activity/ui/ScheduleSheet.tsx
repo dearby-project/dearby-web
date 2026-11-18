@@ -249,25 +249,23 @@ function ScheduleForm({
 
       <FieldGroup>
         <Field>
-          <FieldLabel htmlFor="schedule-place">장소</FieldLabel>
+          <FieldLabel htmlFor="schedule-place">장소(선택)</FieldLabel>
           <Input
             id="schedule-place"
             value={value.place}
             onChange={(event) => set({ place: event.target.value })}
             maxLength={30}
-            placeholder="선택"
             autoComplete="off"
           />
         </Field>
         <Field>
-          <FieldLabel htmlFor="schedule-online">온라인 링크</FieldLabel>
+          <FieldLabel htmlFor="schedule-online">온라인 링크(선택)</FieldLabel>
           <Input
             id="schedule-online"
             inputMode="url"
             value={value.onlineUrl}
             onChange={(event) => set({ onlineUrl: event.target.value })}
             maxLength={500}
-            placeholder="선택"
             autoComplete="off"
           />
         </Field>

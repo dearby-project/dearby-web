@@ -156,14 +156,13 @@ function RequestForm({
           />
         </Field>
         <Field>
-          <FieldLabel htmlFor="club-description">소개</FieldLabel>
+          <FieldLabel htmlFor="club-description">소개(선택)</FieldLabel>
           <Textarea
             id="club-description"
             value={form.description}
             onChange={(event) => set({ description: event.target.value })}
             maxLength={1000}
             rows={3}
-            placeholder="선택"
           />
         </Field>
       </FieldGroup>

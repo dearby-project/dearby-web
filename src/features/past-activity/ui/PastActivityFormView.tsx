@@ -121,18 +121,18 @@ export function PastActivityFormView({
 
         <FieldGroup>
           <Field>
-            <FieldLabel htmlFor="past-url">링크</FieldLabel>
+            <FieldLabel htmlFor="past-url">링크(선택)</FieldLabel>
             <Input
               id="past-url"
               type="url"
               inputMode="url"
               value={form.url}
               onChange={(event) => form.setUrl(event.target.value)}
-              placeholder="선택 · https://"
+              placeholder="https://"
               autoComplete="off"
               aria-invalid={form.badLink || undefined}
             />
-            <FieldError className="px-4">
+            <FieldError>
               {form.badLink
                 ? 'https로 시작하는 링크만 넣을 수 있어요'
                 : undefined}
@@ -143,7 +143,6 @@ export function PastActivityFormView({
         {!form.event && (
           <ItemGroup>
             <ListRow
-              icon="check"
               title="수료했어요"
               trailing={
                 <Switch

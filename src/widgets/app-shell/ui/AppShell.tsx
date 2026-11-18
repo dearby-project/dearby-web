@@ -6,9 +6,11 @@ import {
   useEffect,
   useState,
   type CSSProperties,
+  type MouseEvent,
   type ReactNode,
 } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import {
   Button,
   TabBar,
@@ -33,7 +35,7 @@ import {
 import { LoadingRegion } from '@/shared/ui';
 
 // 메뉴가 가는 주소(웹 시안 "주소 규칙", 2026-11-17 계약 "QR 교환"의 다섯 탭: 홈 · 발견 · QR · 연락처 · 내 프로필)
-const PATHS: Record<NavKey, string | null> = {
+const PATHS: Record<NavKey, string> = {
   home: '/',
   discover: '/discover',
   qr: '/qr',
@@ -91,6 +93,9 @@ export function focusScreenTitle() {
   title.focus({ preventScroll: true });
 }
 
+// 마지막으로 그린 화면의 주소. 셸은 화면마다 새로 그려지므로 모듈에 둔다(처음 열 때는 비어 있다)
+let shownPath: string | null = null;
+
 /**
  * 웹 셸: 모든 폭에서 화면 머리와 내용을 가운데 한 열(최대 680, 안쪽 좌우 24)로 두고, 탭 막대는 아래 가운데에 떠 있다.
  * 막대는 시안 .tabs(아래 24, 좌우 18, 높이 64)를 따르고 넓은 화면에서는 440까지만 넓힌다(디자인 시스템 FloatingBar 폭).
@@ -139,7 +144,6 @@ export function AppShell({
   header?: ReactNode;
   children: ReactNode;
 }) {
-  const router = useRouter();
   const pathname = usePathname();
   const navigate = useSignedInNavigate();
   const screenOf = useContext(PendingScreens);
@@ -164,14 +168,17 @@ export function AppShell({
   }, []);
   // 화면마다 셸을 새로 그리므로, 셸이 그려졌다는 것은 도착했다는 뜻이다
   useEffect(clearNavigation, [pathname]);
-  // 탭은 링크가 아니라 router.push로 가서 Next가 스스로 미리 받지 않는다. 받아 두지 않으면 누를 때마다 그 경로를 받는 동안 이전 화면에 멈춘다(#50).
-  // 탭 경로는 모두 정적이고 사용자 데이터는 화면에서 따로 불러오므로, 로그인해야 하는 경로도 미리 받아도 남의 내용이 실리지 않는다
+  // 다른 주소로 이동하면 초점을 새 화면의 제목으로 옮긴다(안 옮기면 눌렀던 탭이 사라지며 초점이 body로 떨어져 화면 읽기가 새 화면을 알리지 못한다).
+  // 처음 열 때와 같은 주소에서 셸이 다시 그려질 때(불러온 뒤 같은 화면)는 건드리지 않는다
   useEffect(() => {
-    for (const path of Object.values(PATHS)) if (path) router.prefetch(path);
-  }, [router]);
-  const go = (key: string) => {
-    const path = PATHS[key as NavKey];
-    if (path) void navigate(path);
+    if (shownPath !== null && shownPath !== pathname) focusScreenTitle();
+    shownPath = pathname;
+  }, [pathname]);
+  // 탭은 링크(Next Link)라 새 탭에서 열기 · 링크 목록이 되고, 미리 받기도 Link가 한다. 평범한 클릭은 막고 직접 이동한다:
+  // 로그인해야 하는 경로는 로그인 시트를 먼저 열고, 가는 중 화면(#50)을 위해 이동을 알려야 하기 때문이다. 수정 키 클릭은 DS가 브라우저에 맡긴다
+  const go = (key: NavKey, event: MouseEvent<HTMLElement>) => {
+    event.preventDefault();
+    void navigate(PATHS[key]);
   };
   return (
     <div
@@ -252,6 +259,8 @@ export function AppShell({
           {/* 고른 탭이 없으면 TabBar는 민트 면을 그리지 않는다 */}
           <TabBar
             active={(pending ? pending.active : active) as NavKey}
+            hrefs={PATHS}
+            linkAs={Link}
             onNavigate={go}
             minimized={minimized}
             onExpand={() => setMinimized(false)}

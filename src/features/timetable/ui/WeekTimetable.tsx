@@ -297,7 +297,9 @@ function BlockCard({ block, day }: { block: MineBlock; day: string }) {
                 {entry.type === 'CHOICE' ? (
                   <>
                     고를 항목 {entry.count}개 ·{' '}
-                    <span className="font-semibold text-primary">고르기</span>
+                    <span className="font-semibold text-accent-foreground">
+                      고르기
+                    </span>
                   </>
                 ) : (
                   <>

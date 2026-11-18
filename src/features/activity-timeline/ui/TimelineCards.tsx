@@ -23,11 +23,10 @@ import {
   hasRepeat,
   isApplicant,
   isConfirmed,
-  ddayLabel,
-  nextDday,
+  nextDdayLabel,
   nextText,
   nowMinute,
-  recruitDday,
+  recruitDdayLabel,
   recruitText,
   scheduleChanges,
   ScheduleChangeList,
@@ -206,7 +205,7 @@ export function TimelineCards({
                       href={item.onlineUrl ?? undefined}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 font-semibold text-primary"
+                      className="inline-flex items-center gap-1.5 font-semibold text-accent-foreground"
                     >
                       <Icon name="link" className="size-4" />
                       {item.title} 온라인 링크
@@ -298,7 +297,7 @@ function SelectionCard({
             id: 'recruitment',
             title: from && to ? '모집' : to ? '모집 마감' : '모집 시작',
             when: applicant ? `${recruit} · 지원했어요` : recruit,
-            dday: applicant ? undefined : recruitDday(activity, nowMin),
+            dday: applicant ? undefined : recruitDdayLabel(activity, nowMin),
           },
         ]
       : []),
@@ -328,7 +327,7 @@ function SelectionCard({
     );
 
   const next = nextText(selection, nowMin);
-  const dday = nextDday(selection, nowMin);
+  const dday = nextDdayLabel(selection, nowMin);
   return (
     <Card>
       <div className="flex items-start justify-between gap-3">
@@ -356,14 +355,9 @@ function SelectionCard({
             {next && (
               <Text as="p" variant="caption" tone="muted" className="mt-0.5">
                 {next}
-                {dday && selection.next && (
+                {dday && (
                   <Badge size="sm" className="ml-1.5 align-[1px]">
-                    {ddayLabel(
-                      dday,
-                      selection.next.kind === 'ANNOUNCEMENT' ? '발표' : '일정',
-                      selection.next.at,
-                      nowMin,
-                    )}
+                    {dday}
                   </Badge>
                 )}
               </Text>

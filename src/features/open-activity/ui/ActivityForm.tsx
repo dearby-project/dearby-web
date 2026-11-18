@@ -122,13 +122,12 @@ export function ActivityForm({
 
         <FieldGroup>
           <Field>
-            <FieldLabel htmlFor={`${id}-place`}>장소</FieldLabel>
+            <FieldLabel htmlFor={`${id}-place`}>장소(선택)</FieldLabel>
             <Input
               id={`${id}-place`}
               value={values.place}
               onChange={(event) => set('place', event.target.value)}
               maxLength={30}
-              placeholder="선택"
               autoComplete="off"
             />
           </Field>
@@ -170,14 +169,13 @@ export function ActivityForm({
               </>
             ) : (
               <Field>
-                <FieldLabel htmlFor={`${id}-apply`}>신청 링크</FieldLabel>
+                <FieldLabel htmlFor={`${id}-apply`}>신청 링크(선택)</FieldLabel>
                 <Input
                   id={`${id}-apply`}
                   inputMode="url"
                   value={values.applyUrl}
                   onChange={(event) => set('applyUrl', event.target.value)}
                   maxLength={500}
-                  placeholder="선택"
                   autoComplete="off"
                 />
               </Field>

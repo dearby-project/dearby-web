@@ -19,7 +19,7 @@ export async function generateMetadata({
   params,
 }: PageProps<'/users/[handle]'>): Promise<Metadata> {
   const profile = await getPublicProfile((await params).handle);
-  if (!profile) return { title: '프로필을 찾을 수 없어요 · Dearby' };
+  if (!profile) return { title: '프로필을 찾을 수 없어요' };
   const title = `${profile.name} (@${profile.handle})`;
   // 공개로 켠 직업·소개만 온다(직업은 머리 한 줄). 둘 다 없으면 설명 없이 제목만
   const description =
@@ -27,7 +27,7 @@ export async function generateMetadata({
       .filter(Boolean)
       .join(' · ') || undefined;
   return {
-    title: `${title} · Dearby`,
+    title: `${title}`,
     description,
     robots: { index: false, follow: false },
     openGraph: {

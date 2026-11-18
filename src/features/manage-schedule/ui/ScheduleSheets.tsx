@@ -100,13 +100,13 @@ function HolidayForm({ host }: { host: ScheduleHost }) {
           </div>
         </Field>
         <Field>
-          <FieldLabel htmlFor="holiday-name">이름</FieldLabel>
+          <FieldLabel htmlFor="holiday-name">이름(선택)</FieldLabel>
           <Input
             id="holiday-name"
             value={name}
             onChange={(event) => setName(event.target.value)}
             maxLength={30}
-            placeholder="선택, 예: 추석 연휴"
+            placeholder="예: 추석 연휴"
             autoComplete="off"
           />
         </Field>

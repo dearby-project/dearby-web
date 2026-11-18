@@ -117,7 +117,7 @@ export function CalendarSettingsPage() {
                     href={GOOGLE_ADD_BY_URL}
                     target="_blank"
                     rel="noreferrer"
-                    className="font-semibold text-primary underline-offset-2 hover:underline"
+                    className="font-semibold text-accent-foreground underline-offset-2 hover:underline"
                   >
                     URL로 추가
                     <span className="sr-only">, 새 창</span>

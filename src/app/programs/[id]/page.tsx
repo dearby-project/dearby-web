@@ -9,9 +9,9 @@ export async function generateMetadata({
   params,
 }: PageProps<'/programs/[id]'>): Promise<Metadata> {
   const program = await getProgram((await params).id);
-  if (!program) return { title: '프로그램을 찾을 수 없어요 · Dearby' };
+  if (!program) return { title: '프로그램을 찾을 수 없어요' };
   return {
-    title: `${program.name} · Dearby`,
+    title: `${program.name}`,
     description: program.description ?? undefined,
   };
 }

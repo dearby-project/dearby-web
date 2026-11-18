@@ -9,6 +9,7 @@ import {
 import type { ActivitySummary } from '../model/activity';
 import type { RowBundle } from '../ui/FeedRow';
 import { placeLine } from './detail';
+import { ddayPhrase, isFarDday } from './moment';
 
 /** 모집 목록 셋: 지금 모집 중(마감순) · 모집 예정(시작순) · 지난 활동(기준일 최근 순). 홈은 앞의 둘, 프로그램 화면은 셋 */
 export type FeedStatus = 'OPEN' | 'UPCOMING' | 'CLOSED';
@@ -43,7 +44,7 @@ function placeOf(activity: ActivitySummary) {
 }
 
 /**
- * 일정 줄: 공용 코어가 정한 글자를 받은 그대로 놓는다(label 굵게 · value · dday 자리의 남은 시간). 글자를 잘라 내거나 다시 만들지 않는다.
+ * 일정 줄: 공용 코어가 정한 글자를 놓는다(label 굵게 · value). 남은 날(dday)은 "D-n · label"로 label 자리에 대신 놓는다. 글자를 잘라 내거나 다시 만들지 않는다.
  * spoken은 화면 읽기에 넘기는 한 줄이다(FeedRow가 보이는 글자 대신 읽게 한다)
  */
 export type ScheduleMeta = ActivityMeta & { spoken?: string };
@@ -57,8 +58,12 @@ const scheduleMetas = (line: ScheduleLine | undefined): ScheduleMeta[] =>
     ? [
         {
           label: line.label,
-          value: line.value,
-          dday: line.remaining,
+          // 남은 날은 "D-n · 모집 시작"(14일 넘게 남으면 날짜가 앞서고 값은 비운다)으로 놓는다. 읽는 글(spoken)은 코어가 정한 그대로다
+          value:
+            line.remaining && isFarDday(line.remaining)
+              ? undefined
+              : line.value,
+          dday: ddayPhrase(line.remaining, line.label, line.value),
           spoken: line.spoken,
         },
       ]

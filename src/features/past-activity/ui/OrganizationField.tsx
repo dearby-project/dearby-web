@@ -47,7 +47,7 @@ export function OrganizationField({
           required
           autoComplete="off"
         />
-        <FieldDescription className="px-4">
+        <FieldDescription>
           {pickedId
             ? '확인된 조직이에요'
             : '후보를 고르거나, 없으면 적은 이름 그대로 저장해요'}

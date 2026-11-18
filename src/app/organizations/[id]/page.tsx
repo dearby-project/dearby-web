@@ -8,8 +8,8 @@ export async function generateMetadata({
   params,
 }: PageProps<'/organizations/[id]'>): Promise<Metadata> {
   const organization = await getOrganization((await params).id);
-  if (!organization) return { title: '조직을 찾을 수 없어요 · Dearby' };
-  return { title: `${organization.name} · Dearby` };
+  if (!organization) return { title: '조직을 찾을 수 없어요' };
+  return { title: `${organization.name}` };
 }
 
 export default async function Page({

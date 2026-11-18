@@ -13,6 +13,7 @@ import {
 import type { FeedActivity } from '../lib/rows';
 import { KindText } from '@/entities/program';
 import type { TrackIcon } from '../model/activity';
+import { isNearPhrase } from '../lib/moment';
 import { trackIconOf } from './track-icons';
 
 /** 행의 구분 줄 한 개: 묶음 이름과 항목 이름들 */
@@ -58,9 +59,17 @@ export function FeedRow({
               <MetaLine key={meta.label} label={meta.label} icon={meta.icon}>
                 <MetaLine.Icon />
                 <span aria-hidden className="min-w-0 truncate">
-                  <MetaLine.Label /> {meta.value}
-                  {meta.value && meta.dday && ' '}
-                  {meta.dday && <DDay>{meta.dday}</DDay>}
+                  {meta.dday ? (
+                    // "D-2 · 모집 시작"(14일 넘게 남으면 날짜가 앞선 "12월 22일 (화) · 모집 시작", 청록이 아니다)
+                    isNearPhrase(meta.dday) ? (
+                      <DDay>{meta.dday}</DDay>
+                    ) : (
+                      <MetaLine.Label>{meta.dday}</MetaLine.Label>
+                    )
+                  ) : (
+                    <MetaLine.Label />
+                  )}
+                  {meta.value && ` ${meta.value}`}
                 </span>
                 <span className="sr-only">{meta.spoken}</span>
               </MetaLine>

@@ -94,13 +94,12 @@ export function ProgramForm({
             </NativeSelect>
           </Field>
           <Field>
-            <FieldLabel htmlFor={`${id}-description`}>소개</FieldLabel>
+            <FieldLabel htmlFor={`${id}-description`}>소개(선택)</FieldLabel>
             <Input
               id={`${id}-description`}
               value={values.description}
               onChange={(event) => set('description', event.target.value)}
               maxLength={200}
-              placeholder="선택"
               autoComplete="off"
             />
           </Field>
@@ -133,12 +132,11 @@ export function ProgramForm({
           <FieldGroup>
             {MORE.map(([key, label]) => (
               <Field key={key}>
-                <FieldLabel htmlFor={`${id}-${key}`}>{label}</FieldLabel>
+                <FieldLabel htmlFor={`${id}-${key}`}>{label}(선택)</FieldLabel>
                 <Textarea
                   id={`${id}-${key}`}
                   value={values[key]}
                   onChange={(event) => set(key, event.target.value)}
-                  placeholder="선택"
                   rows={2}
                   className="min-h-0"
                 />
@@ -165,14 +163,13 @@ export function ProgramForm({
             </NativeSelect>
           </Field>
           <Field>
-            <FieldLabel htmlFor={`${id}-website`}>링크</FieldLabel>
+            <FieldLabel htmlFor={`${id}-website`}>링크(선택)</FieldLabel>
             <Input
               id={`${id}-website`}
               inputMode="url"
               value={values.websiteUrl}
               onChange={(event) => set('websiteUrl', event.target.value)}
               maxLength={500}
-              placeholder="선택"
               autoComplete="off"
             />
           </Field>
@@ -225,7 +222,7 @@ function CoverField({ form }: { form: Form }) {
           onClick={() => input.current?.click()}
           disabled={form.preparing}
           aria-busy={form.preparing || undefined}
-          className="flex h-[180px] w-full flex-col items-center justify-center gap-2 rounded-xl bg-accent text-body font-semibold text-primary pressable focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex h-[180px] w-full flex-col items-center justify-center gap-2 rounded-xl bg-accent text-body font-semibold text-accent-foreground pressable focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <Icon name="addCircle" className="size-6" />
           커버 추가

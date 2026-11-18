@@ -80,7 +80,7 @@ export function TimetableSummary({ activity }: { activity: ActivityRecord }) {
       <Link
         href={href}
         onNavigate={() => startNavigation(href)}
-        className="mt-3 inline-flex items-center gap-0.5 text-caption font-semibold text-primary"
+        className="mt-3 inline-flex items-center gap-0.5 text-caption font-semibold text-accent-foreground"
       >
         시간표 전체 보기
         <Icon name="chevronRight" className="size-4" />

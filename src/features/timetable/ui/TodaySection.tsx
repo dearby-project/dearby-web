@@ -276,7 +276,7 @@ export function TodaySection() {
           <Link
             href={MY_TIMETABLE_PATH}
             onNavigate={go(MY_TIMETABLE_PATH)}
-            className="inline-flex items-center gap-0.5 self-center text-caption font-semibold text-primary"
+            className="inline-flex items-center gap-0.5 self-center text-caption font-semibold text-accent-foreground"
           >
             오늘 일정 더 보기
             <Icon name="chevronRight" className="size-4" />

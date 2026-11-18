@@ -6,7 +6,7 @@ import { VerifyEmailPage } from '@/views/verify-email';
 // 프로필 이메일 인증(/verify-email)과 같은 화면이고, 조직 id는 웹이 보낸 링크의 organizationId 쿼리 또는 이 브라우저에 남긴 보낸 기록에서 읽는다.
 // 쿼리는 브라우저에서만 읽고 바로 지운다(정적 페이지)
 export const metadata: Metadata = {
-  title: '소속 인증 · Dearby',
+  title: '소속 인증',
   robots: { index: false, follow: false },
 };
 

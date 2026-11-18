@@ -116,7 +116,7 @@ export function ParticipantSheet({
                             href={answer.text}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="break-all text-primary underline-offset-2 hover:underline"
+                            className="break-all text-accent-foreground underline-offset-2 hover:underline"
                           >
                             {answer.text}
                           </a>

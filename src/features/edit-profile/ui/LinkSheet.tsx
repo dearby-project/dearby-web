@@ -85,7 +85,7 @@ export function LinkSheet({
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor="sheet-link-title">이름</FieldLabel>
+              <FieldLabel htmlFor="sheet-link-title">이름(선택)</FieldLabel>
               <Input
                 id="sheet-link-title"
                 value={entry.title ?? ''}
@@ -93,7 +93,6 @@ export function LinkSheet({
                   setEntry({ ...entry, title: event.target.value })
                 }
                 maxLength={30}
-                placeholder="선택"
               />
             </Field>
           </FieldGroup>
