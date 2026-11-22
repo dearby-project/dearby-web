@@ -112,7 +112,7 @@ export function DetailPane({
                 actions={
                   // 행동 타일: 내 활동에 추가 → 열리면 알림(모집 예정만) → 캘린더 구독 → 파일로 받기
                   <>
-                    <SaveActivityTile activity={activity} />
+                    <SaveActivityTile activity={activity} bar={join.view} />
                     {activity.recruitmentStatus === 'UPCOMING' && (
                       <ActivityAlert
                         activity={activity}

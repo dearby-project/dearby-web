@@ -10,6 +10,7 @@ import {
   Text,
 } from '@dearby/design-system';
 import type { ActivityRecord } from '@/entities/activity';
+import type { JoinView } from '@/features/join-activity';
 import { useSession } from '@/entities/session';
 import { openLogin } from '@/features/auth';
 import { startNavigation } from '@/shared/lib';
@@ -21,9 +22,26 @@ const CHOICES: { type: SaveType; title: string; subtitle: string }[] = [
   { type: 'BOOKMARKED', title: '찜', subtitle: '나중에 볼게요' },
 ];
 
+/** 참여 신청한 기록의 안내: 막대가 있으면 취소는 막대에서, 없으면 이 시트에서 한다 */
+const APPLICATION_NOTE = {
+  bar: (noun: string) =>
+    `참여 신청한 활동이에요. ${noun} 취소는 아래 참여 막대에서 해요`,
+  here: () => '참여 신청한 활동이에요. 취소는 여기서 해요',
+  team: () => '팀으로 지원한 활동이에요. 취소는 팀 화면에서 해요',
+  retry: () => '참여하지 못한 신청이에요. 다시 신청은 아래 참여 막대에서 해요',
+  rejected: () => '참여하지 못한 신청이에요',
+} as const;
+
 /** 활동 상세 행동 타일 "내 활동에 추가"와 담기 시트(model/save-flow) */
-export function SaveActivityTile({ activity }: { activity: ActivityRecord }) {
-  const flow = useSaveFlow(activity);
+export function SaveActivityTile({
+  activity,
+  bar,
+}: {
+  activity: ActivityRecord;
+  /** 참여 막대가 지금 그리는 것(그 막대가 취소를 맡는지에 따라 안내가 달라진다) */
+  bar: JoinView;
+}) {
+  const flow = useSaveFlow(activity, bar);
   const choices = flow.outside
     ? CHOICES
     : CHOICES.filter((choice) => choice.type === 'BOOKMARKED');
@@ -45,9 +63,25 @@ export function SaveActivityTile({ activity }: { activity: ActivityRecord }) {
         <AdaptiveSheetContent title="내 활동에 담기">
           <div className="flex flex-col gap-3 pb-1 pt-2">
             {flow.applied ? (
-              <Text as="p" variant="body" tone="muted">
-                참여 신청한 활동이에요. 신청 취소는 아래 참여 막대에서 해요
-              </Text>
+              <>
+                <Text as="p" variant="body" tone="muted">
+                  {APPLICATION_NOTE[flow.applicationNote ?? 'here'](
+                    flow.cancelNoun,
+                  )}
+                </Text>
+                {flow.applicationNote === 'here' && (
+                  <ItemGroup>
+                    <ListRow
+                      title={
+                        <span className="text-destructive">
+                          {flow.cancelNoun} 취소
+                        </span>
+                      }
+                      onClick={flow.openCancel}
+                    />
+                  </ItemGroup>
+                )}
+              </>
             ) : (
               <ItemGroup
                 aria-label="담는 방식"
@@ -91,6 +125,17 @@ export function SaveActivityTile({ activity }: { activity: ActivityRecord }) {
           </div>
         </AdaptiveSheetContent>
       </Sheet>
+      <ConfirmDialog
+        open={flow.canceling}
+        onOpenChange={flow.setCanceling}
+        title={`${flow.cancelNoun} 취소`}
+        message="취소하면 이 활동의 내 기록이 지워져요"
+        action="취소하기"
+        variant="destructive-fill"
+        pending={flow.busy}
+        error={flow.cancelError}
+        onConfirm={flow.confirmCancelApplication}
+      />
       <ConfirmDialog
         open={flow.confirming}
         onOpenChange={flow.setConfirming}
