@@ -388,10 +388,6 @@ export function MatchQueueModal({
     acted.current = id;
     step(1);
   };
-  // 카드 두 번 누르기는 찜하기만 한다(이미 찜했으면 그대로)
-  const bookmarkByTap = () => {
-    if (item && !item.bookmarked) bookmark();
-  };
   // 카드를 뺀다: 위로 날아간 뒤 묶음에서 빠지고 그 자리에 다음 카드. 동작 줄이기면 바로 뺀다. 남기지 못했으면 서버의 묶음을 다시 받는다
   const leave = (signal: RemovingSignal) => {
     if (!item || leaving) return;
@@ -632,7 +628,6 @@ export function MatchQueueModal({
                             nowMin={nowMin}
                             leaving={here && leaving}
                             onOpen={openDetail}
-                            onLike={bookmarkByTap}
                             onLeft={() =>
                               removeCard(queryClient, it, leavingWith.current)
                             }

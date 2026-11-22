@@ -1,6 +1,5 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
 import { Icon, Svg } from '@dearby/design-system';
 import { periodText, placeLine, recruitDdayLabel } from '@/entities/activity';
 import { KindText, markOf } from '@/entities/program';
@@ -16,15 +15,14 @@ const CHIP = `inline-flex h-[30px] items-center gap-[5px] whitespace-nowrap roun
  * 커버 전면 + 아래 스크림(검정 0 → 85%, 글 묶음 위 40부터), 그 위에 종류 · 여는 쪽 → 활동 이름 28/700 → 유리 칩(활동 기간 · 장소 · 이유 칩에 없는 분야, 두 줄까지) → 마감 D-day 캡슐과 ⓘ.
  * 커버는 프로그램의 cover, 없으면 브랜드 색 바탕 위쪽 가운데에 흰 상자의 로고 76(로고가 없으면 첫 글자)을 둔다.
  * 비율은 쇼츠처럼 세로 9:16이고 폭은 놓인 자리가 정한다(계약 "맞춤 대기열 화면"). 위아래 넘기기는 카드가 아니라 감싼 스크롤이 한다.
- * 카드를 누르면 onOpen(프로그램 화면), 두 번 누르면 onLike. ⓘ도 onOpen이다.
- * 한 번 누름과 두 번 누름을 나누느라 한 번 누름은 잠깐 기다렸다 부른다. 마우스로 끌어 넘긴 뒤의 누름은 감싼 스크롤이 먼저 막는다
+ * 카드를 한 번 누르면 바로 onOpen(프로그램 화면)이다. ⓘ도 onOpen이다. 두 번 누르기는 따로 뜻이 없다: 찜은 카드 아래의 찜 단추로만 한다(2026-11-18 사용자 결정).
+ * 마우스로 끌어 넘긴 뒤의 누름은 감싼 스크롤이 먼저 막는다
  */
 export function ActivityCard({
   item,
   nowMin,
   leaving,
   onOpen,
-  onLike,
   onLeft,
 }: {
   item: QueueItem;
@@ -32,13 +30,9 @@ export function ActivityCard({
   /** 빼는 중: 위로 날아간다. 끝나면 onLeft */
   leaving: boolean;
   onOpen: () => void;
-  onLike: () => void;
   onLeft: () => void;
 }) {
   const { activity, program } = item;
-  const click = useRef<ReturnType<typeof setTimeout>>(undefined);
-  // 기다리던 한 번 누름은 카드가 내려가거나 다른 활동으로 바뀌면 버린다(다음 카드의 프로그램 화면이 열리지 않게)
-  useEffect(() => () => clearTimeout(click.current), [activity.id]);
   const dday = recruitDdayLabel(activity, nowMin);
   const thumb = markOf(program);
   const cover = program.cover?.url;
@@ -57,10 +51,7 @@ export function ActivityCard({
         if (leaving && event.target === event.currentTarget) onLeft();
       }}
       onClick={(event) => {
-        if ((event.target as Element).closest('button')) return;
-        clearTimeout(click.current);
-        if (event.detail > 1) return onLike();
-        click.current = setTimeout(onOpen, 250);
+        if (!(event.target as Element).closest('button')) onOpen();
       }}
     >
       {cover ? (
