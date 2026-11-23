@@ -39,9 +39,9 @@ export function PickButton({
   );
 }
 
-/** 항목 카드의 면: 담은 것은 청록 채움, 공통 항목은 민트 면, 그 밖은 카드 면과 선 */
+/** 항목 카드의 면(테두리 없음): 담은 것은 청록 채움, 공통 항목은 민트 면, 그 밖은 카드 면(라이트는 옅은 그림자, 다크는 한 단계 밝은 면) */
 export function itemSurface(item: TimetableItem) {
   if (item.picked) return 'bg-primary text-primary-foreground';
   if (item.trackIds.length === 0) return 'bg-accent text-foreground';
-  return 'bg-card shadow-card border border-border';
+  return 'bg-card shadow-card';
 }
