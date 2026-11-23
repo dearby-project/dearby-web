@@ -7,7 +7,6 @@ import {
   Svg,
 } from '@dearby/design-system';
 import { markOf } from '@/entities/program';
-import { useSession } from '@/entities/session';
 import { SPARKLE_ICON } from '@/shared/ui';
 import { useQueue } from '../api/queue';
 import { openQueue } from '../model/store';
@@ -39,7 +38,6 @@ export function QueueEntry({
   onLogin: () => void;
 }) {
   const queue = useQueue();
-  const userId = useSession((state) => state.user?.id ?? null);
   if (status === 'loading') return <QueueCardSkeleton />;
   if (status === 'signedIn') {
     if (queue.isPending) return <QueueCardSkeleton />;
@@ -60,7 +58,7 @@ export function QueueEntry({
             ? '오늘 고른 활동이 없어요'
             : `활동 ${bundle.totalCount}개 중 ${bundle.seen}개 봤어요`
         }
-        onClick={() => openQueue(bundle, userId)}
+        onClick={() => openQueue(bundle)}
       />
     );
   }
