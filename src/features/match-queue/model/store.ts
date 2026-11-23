@@ -1,7 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { create } from 'zustand';
 import { patchQueue } from '../api/queue';
-import type { RemovingSignal } from './signals';
 import type { QueueBundle, QueueItem } from './types';
 
 /** 진입 화면(㉒-0) → 카드(㉒) → 다 봤을 때(㉒-b) */
@@ -10,7 +9,7 @@ type QueueStage = 'intro' | 'cards' | 'end';
 type QueueState = {
   open: boolean;
   stage: QueueStage;
-  /** 지금 카드의 활동 id. null이면 끝 화면이다 */
+  /** 지금 카드의 시리즈 id(program.id, 카드 하나가 시리즈 하나다. 대표 활동은 바뀔 수 있어 활동 id로 가리지 않는다). null이면 끝 화면이다 */
   current: string | null;
   /** 이번에 진입 화면을 이미 지났는지. 보다 말고 다시 들어오면 카드로 바로 간다 */
   entered: boolean;
@@ -21,7 +20,7 @@ type QueueState = {
   /** 더 받기를 눌렀는데 고를 카드가 없었는지(끝 화면이 "오늘 더 고를 활동이 없어요"가 된다) */
   exhausted: boolean;
   /**
-   * 이번에 찜 말고 본 것으로 세는 반응을 남긴 활동. 찜을 취소했을 때 본 수에서 빼도 되는지만 가린다.
+   * 이번에 찜 말고 본 것으로 세는 반응을 남긴 시리즈(program.id). 찜을 취소했을 때 본 수에서 빼도 되는지만 가린다.
    * 이어 보기는 서버 항목의 seen(받아 둔 묶음에 바로 고쳐 둔다)을 따른다
    */
   reacted: string[];
@@ -59,7 +58,7 @@ export function openQueue(bundle: QueueBundle) {
     sheet: false,
     leaving: false,
     exhausted: false,
-    current: start?.activity.id ?? null,
+    current: start?.program.id ?? null,
     stage: !start ? 'end' : !entered && bundle.seen === 0 ? 'intro' : 'cards',
   });
 }
@@ -85,7 +84,7 @@ export function startCards() {
   useMatchQueue.setState({ stage: 'cards', entered: true });
 }
 
-/** 카드를 옮긴다(위아래로 넘겼을 때). null이면 끝 화면이고, 위로 되돌아가면 다시 카드다 */
+/** 카드(시리즈 id)를 옮긴다(위아래로 넘겼을 때). null이면 끝 화면이고, 위로 되돌아가면 다시 카드다 */
 export function goToCard(id: string | null) {
   useMatchQueue.setState({
     current: id,
@@ -97,11 +96,11 @@ export function goToCard(id: string | null) {
 /** 받아 둔 묶음에서 그 카드의 seen을 바꾸고 본 수를 맞춘다 */
 function patchSeen(
   client: QueryClient,
-  id: string,
+  match: (item: QueueItem) => boolean,
   change: (item: QueueItem) => Partial<QueueItem>,
 ) {
   patchQueue(client, (bundle) => {
-    const item = bundle.items.find((it) => it.activity.id === id);
+    const item = bundle.items.find(match);
     if (!item) return bundle;
     const next = { ...item, ...change(item) };
     const items = bundle.items.map((it) => (it === item ? next : it));
@@ -116,28 +115,38 @@ function patchSeen(
 
 /** 반응을 남긴 카드를 본 것으로 하고 본 수를 하나 올린다(이미 본 카드면 그대로) */
 export function markReacted(client: QueryClient, item: QueueItem) {
-  const id = item.activity.id;
+  const id = item.program.id;
   const { reacted } = useMatchQueue.getState();
   if (!reacted.includes(id))
     useMatchQueue.setState({ reacted: [...reacted, id] });
-  patchSeen(client, id, () => ({ seen: true }));
-}
-
-/** 찜하거나 찜 취소한 것을 그린다. 찜은 본 것으로 세고, 지우면 이번에 다른 반응이 없는 한 본 수에서 빠진다 */
-export function markBookmarked(
-  client: QueryClient,
-  id: string,
-  bookmarked: boolean,
-) {
-  const { reacted } = useMatchQueue.getState();
-  patchSeen(client, id, (item) =>
-    item.bookmarked === bookmarked
-      ? {}
-      : { bookmarked, seen: bookmarked || reacted.includes(id) },
+  patchSeen(
+    client,
+    (it) => it.program.id === id,
+    () => ({ seen: true }),
   );
 }
 
-/** 받아 둔 묶음에서 그 활동 카드의 "열리면 알림"을 바꾼다(누르는 즉시 그리고, 못 하면 되돌린다) */
+/** 찜하거나 찜 취소한 것을 그린다(찜은 카드의 대표 활동, activityId). 찜은 본 것으로 세고, 지우면 이번에 다른 반응이 없는 한 본 수에서 빠진다 */
+export function markBookmarked(
+  client: QueryClient,
+  activityId: string,
+  bookmarked: boolean,
+) {
+  const { reacted } = useMatchQueue.getState();
+  patchSeen(
+    client,
+    (it) => it.activity.id === activityId,
+    (item) =>
+      item.bookmarked === bookmarked
+        ? {}
+        : {
+            bookmarked,
+            seen: bookmarked || reacted.includes(item.program.id),
+          },
+  );
+}
+
+/** 받아 둔 묶음에서 그 활동(카드의 대표 활동)의 "열리면 알림"을 바꾼다(누르는 즉시 그리고, 못 하면 되돌린다) */
 export function markRecruitmentAlert(
   client: QueryClient,
   id: string,
@@ -151,7 +160,7 @@ export function markRecruitmentAlert(
   }));
 }
 
-/** 받아 둔 묶음에서 그 시리즈 카드 모두의 시리즈 팔로우를 바꾼다(같은 시리즈의 카드가 둘까지 있다) */
+/** 받아 둔 묶음에서 그 시리즈 카드의 시리즈 팔로우를 바꾼다(카드 하나가 시리즈 하나다) */
 export function markProgramFollowed(
   client: QueryClient,
   programId: string,
@@ -166,25 +175,19 @@ export function markProgramFollowed(
 }
 
 /**
- * 지금 카드를 묶음에서 뺀다(날아가기가 끝난 뒤). 시리즈 숨기기면 같은 시리즈의 다른 카드도 함께 빠진다.
+ * 지금 카드를 묶음에서 뺀다(날아가기가 끝난 뒤). 카드 하나가 시리즈 하나라 관심 없어요 · 시리즈 숨기기는 그 시리즈가 빠진다.
  * 뺀 카드는 본 수와 전체에서 빠지고(서버가 다음에 읽을 때 거르는 것과 같다), 빈자리에 다음 카드가 올라온다. 남은 카드가 없으면 끝 화면
  */
-export function removeCard(
-  client: QueryClient,
-  item: QueueItem,
-  signal: RemovingSignal,
-) {
+export function removeCard(client: QueryClient, item: QueueItem) {
   let next: string | null = null;
   patchQueue(client, (bundle) => {
-    const gone = (it: QueueItem) =>
-      it.activity.id === item.activity.id ||
-      (signal === 'HIDE_PROGRAM' && it.program.id === item.program.id);
     const at = bundle.items.findIndex(
-      (it) => it.activity.id === item.activity.id,
+      (it) => it.program.id === item.program.id,
     );
-    next =
-      bundle.items.slice(at + 1).find((it) => !gone(it))?.activity.id ?? null;
-    const items = bundle.items.filter((it) => !gone(it));
+    next = bundle.items.slice(at + 1)[0]?.program.id ?? null;
+    const items = bundle.items.filter(
+      (it) => it.program.id !== item.program.id,
+    );
     return {
       ...bundle,
       items,
@@ -203,5 +206,5 @@ export function afterRefill(bundle: QueueBundle) {
   const start = firstUnreacted(bundle);
   if (!start) return useMatchQueue.setState({ exhausted: true });
   useMatchQueue.setState({ entered: true, exhausted: false, reacted: [] });
-  goToCard(start.activity.id);
+  goToCard(start.program.id);
 }

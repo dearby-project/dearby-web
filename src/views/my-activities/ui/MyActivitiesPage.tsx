@@ -107,7 +107,6 @@ export function MyActivitiesPage({ openPast = false }: { openPast?: boolean }) {
                   key={mine.activityId}
                   mine={mine}
                   nowMin={nowMin}
-                  live={false}
                   selected={false}
                   onSelect={(id) => {
                     prefetchActivity(queryClient, id);

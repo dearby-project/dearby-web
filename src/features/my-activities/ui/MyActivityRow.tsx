@@ -11,6 +11,7 @@ import {
   type IconName,
   type Step,
 } from '@dearby/design-system';
+import { useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   dateOf,
@@ -30,7 +31,7 @@ import {
 import { KindText } from '@/entities/program';
 import { useAssignmentTodo } from '@/features/assignments';
 import { StageQuestionBox } from '@/features/record-stages';
-import { timetableHref } from '@/features/timetable';
+import { LivePill, LiveSlotToggle, timetableHref } from '@/features/timetable';
 import { startNavigation } from '@/shared/lib';
 
 /** 진행 막대에 그리는 단계 수(시안: 넷과 남은 수 "+1") */
@@ -84,24 +85,6 @@ function participatingSteps(selection: Selection | null | undefined) {
   });
 }
 
-/** LIVE 알약(시안 .livep): 오늘 진행 중인 활동. 청록 채움 + 움직이는 막대 */
-function LiveCapsule() {
-  return (
-    <span className="mt-1 inline-flex h-7 w-14 items-center justify-center gap-[5px] rounded-full bg-primary text-micro font-bold tracking-wider text-primary-foreground shadow-primary">
-      <span aria-hidden className="flex h-3 items-end gap-0.5">
-        {[5, 12, 8].map((h, i) => (
-          <i
-            key={i}
-            className="w-[2.5px] origin-bottom rounded-[2px] bg-current animate-[ds-eq_1s_ease-in-out_infinite]"
-            style={{ height: h, animationDelay: `${i * 0.2}s` }}
-          />
-        ))}
-      </span>
-      LIVE
-    </span>
-  );
-}
-
 /** 정보 줄 하나: 아이콘 + "D-3 · 발표"(남은 날 글은 청록 굵게) 또는 이름표와 값 */
 type Line = {
   icon: IconName;
@@ -134,23 +117,27 @@ function InfoLine({ line }: { line: Line }) {
 }
 
 /**
- * 내 활동 한 행(시안 ① 간결 행): 왼쪽 열(종류 · 64 썸네일 · 상태 · 오늘 진행 중이면 LIVE), 글 열(조직 줄 · 이름 · "D-n · 무엇" 줄 · 장소나 과제 줄),
+ * 내 활동 한 행(시안 ① 간결 행): 왼쪽 열(종류 · 64 썸네일 · 상태 · 오늘 일정이 남았으면 LIVE 토글), 글 열(조직 줄 · 이름 · "D-n · 무엇" 줄 · 장소나 과제 줄),
  * 글 열 아래 진행 막대(선발 단계), 컨퍼런스는 오른쪽에 시간표 단추. 날짜는 늘 "D-n · 무엇"이고 14일 넘으면 날짜다(계약 02)
  */
 export function MyActivityRow({
   mine,
   nowMin,
-  live,
+  liveToggle,
   selected,
   onSelect,
 }: {
   mine: MyActivity;
   nowMin: number;
-  live: boolean;
+  /** 오늘 일정이 남은 활동이면 로고 아래 LIVE 토글(켜짐이면 맨 위 Live 카드). 없으면 알약을 두지 않는다 */
+  liveToggle?: { on: boolean; onToggle: () => void };
   selected: boolean;
   onSelect: (id: string) => void;
 }) {
   const router = useRouter();
+  // 줄은 통째로 링크라 LIVE 단추를 그 안에 넣지 못한다: 링크 안에는 빈 자리(slot)만 두고 단추는 줄을 감싼 상자(box) 안에서 그 위에 얹는다
+  const box = useRef<HTMLDivElement>(null);
+  const slot = useRef<HTMLSpanElement>(null);
   const program = mine.activity.program;
   const base = myRow(mine, nowMin);
   const timeline = useActivityTimeline(mine.activityId, undefined);
@@ -233,7 +220,11 @@ export function MyActivityRow({
         <KindText kind={a.kind} />
         <Thumbnail thumb={a.thumb} />
         {a.status && <StatusGlyph status={a.status} />}
-        {live && <LiveCapsule />}
+        {liveToggle && (
+          <span ref={slot} aria-hidden className="invisible mt-1 inline-flex">
+            <LivePill on={false} />
+          </span>
+        )}
       </ItemMedia>
       <ActivityRow.Body>
         <div className="flex items-center gap-2.5">
@@ -252,10 +243,23 @@ export function MyActivityRow({
       </ActivityRow.Body>
     </ActivityRow>
   );
-  if (!question) return row;
+  const withToggle = (
+    <div ref={box} className="relative">
+      {row}
+      {liveToggle && (
+        <LiveSlotToggle
+          on={liveToggle.on}
+          onToggle={liveToggle.onToggle}
+          slot={slot}
+          box={box}
+        />
+      )}
+    </div>
+  );
+  if (!question) return withToggle;
   return (
     <div>
-      {row}
+      {withToggle}
       {/* 선발 결과 질문(시안 ㉖-b): 행 아래 글 시작선에 맞춰(왼쪽 열 64 + 열 사이 14) 모달 없이 놓는다 */}
       <div className="-mt-1.5 pb-4 pl-[78px]">
         <StageQuestionBox activityId={mine.activityId} question={question} />

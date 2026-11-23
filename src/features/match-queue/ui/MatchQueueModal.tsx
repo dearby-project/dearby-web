@@ -66,7 +66,7 @@ import {
   useMatchQueue,
 } from '../model/store';
 import type { QueueItem } from '../model/types';
-import { ActivityCard } from './ActivityCard';
+import { ProgramCard } from './ProgramCard';
 import { FLAG_ICON, MORE_ICON, SKIP_ICON } from './icons';
 import { ProgramScreen } from './ProgramScreen';
 import { QueueEnd } from './QueueEnd';
@@ -85,10 +85,10 @@ const INTRO_WAIT =
   'bg-[linear-gradient(180deg,rgba(255,255,255,.96),rgba(227,243,242,.96))] dark:bg-[linear-gradient(180deg,var(--glass),rgba(227,243,242,.96))]';
 
 // 이력 칸의 표시(계약 "상세의 주소와 공유하기": 대기열에서 연 상세도 주소가 바뀌고, 뒤로 가면 대기열로 돌아온다).
-// 값은 그때 보던 카드의 활동 id다
-/** 좁은 화면의 프로그램 화면 시트를 연 칸(주소는 /programs/{id}). 이 칸으로 돌아오면 대기열과 시트를 다시 연다 */
+// 값은 그때 보던 카드(시리즈)의 id다(스토어의 current)
+/** 좁은 화면의 시리즈 화면 시트를 연 칸(주소는 /programs/{id}). 이 칸으로 돌아오면 대기열과 시트를 다시 연다 */
 const SHEET_ENTRY = 'dearbyQueueSheet';
-/** "모집 중" 행으로 활동 상세를 열기 전 대기열이 떠 있던 칸. 이 칸으로 돌아오면 대기열을 다시 연다 */
+/** 시리즈 화면의 활동 행으로 활동 상세를 열기 전 대기열이 떠 있던 칸. 이 칸으로 돌아오면 대기열을 다시 연다 */
 const RETURN_ENTRY = 'dearbyQueueReturn';
 
 /** 진입 화면 더미에 쌓는 카드 수 */
@@ -107,14 +107,15 @@ const fire = (kind: QueueSignal, item: QueueItem) =>
 
 /**
  * 맞춤 대기열(시안 "맞춤 대기열" ㉒-0 → ㉒ → ㉒-b, 흐름은 docs/flows/home.md). 홈 · 발견 위에 전체 화면 모달로 뜬다.
- * 카드는 서버의 오늘 묶음(GET /v1/discover/queue)이고 카드 한 장이 활동 하나다. 반응은 서버에 남기고(POST /v1/me/recommendation-signals) 화면은 받아 둔 묶음을 바로 고쳐 그린다.
+ * 카드는 서버의 오늘 묶음(GET /v1/discover/queue)이고 카드 한 장이 시리즈(프로그램) 하나다(대표 활동 하나의 모집 상태를 보인다). 반응은 서버에 남기고(POST /v1/me/recommendation-signals) 화면은 받아 둔 묶음을 바로 고쳐 그린다.
  * 좁은 화면은 한 칸, 넓은 화면(md)은 두 칸 전체를 덮어 왼쪽 = 카드와 행동 줄, 오른쪽 = 지금 카드의 프로그램 화면이다(㉒-F).
  * 카드는 세로 9:16이고 쇼츠처럼 한 장씩 위아래로 넘긴다(계약 "맞춤 대기열 화면"): 카드 자리가 세로 스냅 스크롤이라 터치로 쓸어 넘기기는 브라우저의 스크롤 그대로이고,
  * 마우스로 카드를 위아래로 끌기(놓으면 가까운 장으로 스냅) · 마우스 휠 · 화살표 키도 같은 스크롤을 움직인다. 마지막 카드 아래 한 장이 끝 화면이고, 위로 되돌아가 지난 카드를 다시 볼 수 있다.
- * 관심 없어요 · 자격 안 됨 · 시리즈 숨기기는 카드가 위로 날아가며 묶음에서 빠지고 그 자리에 다음 카드가 온다. 찜 · 분야 덜 보기 · 건너뛰기는 다음 카드로 넘긴다.
- * 좁은 화면에서 카드나 ⓘ를 누르면 프로그램 화면이 시트로 올라온다.
- * 프로그램 화면의 "모집 중" 행을 누르면 대기열을 닫고 그 활동의 상세로 간다: inlineDetail(홈)의 넓은 화면은 이동 없이 홈의 두 칸 상세가 바로 뜨고(주소는 /activities/{id}), 그 밖에는 /activities/{id}.
- * 주소(계약 "상세의 주소와 공유하기"): 좁은 화면의 프로그램 화면 시트는 주소가 /programs/{id}로 바뀌고 뒤로 가면 시트가 닫힌다.
+ * 관심 없어요(그 시리즈를 다시 보여 주지 않는다) · 자격 안 됨은 카드가 위로 날아가며 묶음에서 빠지고 그 자리에 다음 카드가 온다.
+ * 찜 · 분야 덜 보기 · 건너뛰기는 다음 카드로 넘긴다. 시리즈에 기수가 둘 이상이면 자격 안 됨은 그 활동만 빼서 카드는 남고 다음 대표로 바뀐다(다음 카드로 넘기고 묶음을 다시 받는다).
+ * 좁은 화면에서 카드나 ⓘ를 누르면 시리즈(프로그램) 화면이 시트로 올라온다.
+ * 시리즈 화면의 활동 행을 누르면 대기열을 닫고 그 활동의 상세로 간다: inlineDetail(홈)의 넓은 화면은 이동 없이 홈의 두 칸 상세가 바로 뜨고(주소는 홈이 /activities/{id}로 바꾼다), 그 밖에는 /activities/{id}.
+ * 주소(계약 "상세의 주소와 공유하기"): 좁은 화면의 시리즈 화면 시트는 주소가 /programs/{id}로 바뀌고 뒤로 가면 시트가 닫힌다.
  * 상세로 간 뒤 뒤로 오면 대기열(시트에서 갔으면 시트까지)이 그 카드로 다시 열린다.
  * 키보드: Esc는 닫기. 아래 · 오른쪽 화살표와 PageDown은 다음 카드, 위 · 왼쪽 화살표와 PageUp은 이전 카드다(넓은 화면 오른쪽 칸에서는 스크롤, ⋯ 버튼과 메뉴에서는 메뉴의 키, 시트가 열려 있거나 누르고 있는 되풀이는 무시).
  * 진입 화면을 열면 처음 초점은 "첫 카드 보기"다. 초점은 모달 안에 머물고, 닫으면 연 곳(대기열 카드)으로, 시트를 닫으면 ⓘ나 카드로 돌아간다(useOpenerFocus)
@@ -137,16 +138,14 @@ export function MatchQueueModal({
   const sheetFocus = useOpenerFocus();
   const shownAt = useRef(0);
   // 지금 카드(없으면 끝 화면)와 그 장. 장은 카드들과 끝 화면 한 장이다
-  const index = items.findIndex((it) => it.activity.id === current);
+  const index = items.findIndex((it) => it.program.id === current);
   const item = index >= 0 ? items[index] : undefined;
   const page = item ? index : items.length;
   const scrollerRef = useRef<HTMLDivElement>(null);
   // 카드 자리(스크롤)가 그려져 있는지: 카드와 끝 화면 단계
   const scrolling = open && stage !== 'intro';
-  // 지금 카드에 넘김 신호를 이미 보냈는지(찜 · 분야 덜 보기로 넘기면 SKIP_EARLY · COMPLETE를 더 보내지 않는다)
+  // 지금 카드(시리즈 id)에 넘김 신호를 이미 보냈는지(찜 · 분야 덜 보기 · 자격 안 됨으로 넘기면 SKIP_EARLY · COMPLETE를 더 보내지 않는다)
   const acted = useRef<string | null>(null);
-  // 빼는 중인 카드의 반응(날아가기가 끝나면 그것으로 묶음에서 뺀다)
-  const leavingWith = useRef<RemovingSignal>(QUEUE_SIGNAL.DISMISS);
   // 마우스로 끄는 중인지(그동안은 스크롤이 멈춰도 카드를 바꾸지 않는다)
   const dragging = useRef(false);
   // 스크롤 이벤트가 읽는 지금의 카드 목록
@@ -155,7 +154,7 @@ export function MatchQueueModal({
     itemsRef.current = items;
   });
 
-  // 좁은 화면의 프로그램 화면 시트 ↔ 주소. 열면 /programs/{id}를 이력에 더하고, 화면에서 닫으면(닫기 · 바깥 · 대기열 닫기) 그 칸에서 뒤로 간다
+  // 좁은 화면의 시리즈 화면 시트 ↔ 주소. 열면 /programs/{id}를 이력에 더하고, 화면에서 닫으면(닫기 · 바깥 · 대기열 닫기) 그 칸에서 뒤로 간다
   const sheetEntry = useRef(false);
   const sheetProgram = sheet ? item?.program.id : undefined;
   useEffect(() => {
@@ -188,7 +187,7 @@ export function MatchQueueModal({
       if (typeof card !== 'string' || (state.open && !returnCard)) return;
       if (returnCard) markEntry(RETURN_ENTRY, undefined);
       openQueue(bundle);
-      if (bundle.items.some((it) => it.activity.id === card)) goToCard(card);
+      if (bundle.items.some((it) => it.program.id === card)) goToCard(card);
       if (sheetCard) {
         sheetEntry.current = true;
         setQueueSheet(true);
@@ -207,7 +206,7 @@ export function MatchQueueModal({
   // 지금 카드가 묶음에서 사라졌으면(다시 받은 묶음에서 걸러짐) 반응하지 않은 첫 카드로, 없으면 끝 화면으로 옮긴다
   useEffect(() => {
     if (!open || stage !== 'cards' || leaving || item || !bundle) return;
-    goToCard(firstUnreacted(bundle)?.activity.id ?? null);
+    goToCard(firstUnreacted(bundle)?.program.id ?? null);
   }, [open, stage, leaving, item, bundle]);
 
   // 누른 버튼이 단계가 바뀌며 사라지면(첫 카드 보기, 마지막 장의 행동 줄) 초점을 닫기로 옮겨 모달 안에 둔다
@@ -241,11 +240,11 @@ export function MatchQueueModal({
         Math.max(Math.round(scroller.scrollTop / height), 0),
         list.length,
       );
-      const next = list[at]?.activity.id ?? null;
+      const next = list[at]?.program.id ?? null;
       if (next === state.current) return;
-      const from = list.findIndex((it) => it.activity.id === state.current);
+      const from = list.findIndex((it) => it.program.id === state.current);
       const left = list[from];
-      if (left && at > from && acted.current !== left.activity.id) {
+      if (left && at > from && acted.current !== left.program.id) {
         fire(
           Date.now() - shownAt.current < SKIP_EARLY_WITHIN
             ? QUEUE_SIGNAL.SKIP_EARLY
@@ -444,17 +443,29 @@ export function MatchQueueModal({
     putBookmark(id)
       .then(() => refreshBookmarks(queryClient))
       .catch(() => markBookmarked(queryClient, id, false));
-    acted.current = id;
+    acted.current = item.program.id;
     step(1);
   };
-  // 카드를 뺀다: 위로 날아간 뒤 묶음에서 빠지고 그 자리에 다음 카드. 동작 줄이기면 바로 뺀다. 남기지 못했으면 서버의 묶음을 다시 받는다
+  // 카드를 뺀다: 위로 날아간 뒤 묶음에서 빠지고 그 자리에 다음 카드. 동작 줄이기면 바로 뺀다. 남기지 못했으면 서버의 묶음을 다시 받는다.
+  // 신호는 대표 활동 id로 보낸다. 관심 없어요 · 시리즈 숨기기는 서버가 시리즈 전체를 거른다.
+  // 자격 안 됨은 그 활동만 빠져서 시리즈에 다른 기수(activityCount가 2 이상)가 있으면 카드가 남고 다음 대표로 바뀐다:
+  // 카드는 빼지 않고 본 것으로 하고 다음 카드로 넘긴 뒤 서버의 묶음을 다시 받아 새 대표를 그린다
   const leave = (signal: RemovingSignal) => {
     if (!item || leaving) return;
+    if (signal === QUEUE_SIGNAL.INELIGIBLE && item.activityCount > 1) {
+      postQueueSignal(signal, item.activity.id).then(
+        () => refetchQueue(queryClient),
+        () => refetchQueue(queryClient),
+      );
+      markReacted(queryClient, item);
+      acted.current = item.program.id;
+      step(1);
+      return;
+    }
     postQueueSignal(signal, item.activity.id).catch(() =>
       refetchQueue(queryClient),
     );
-    leavingWith.current = signal;
-    if (reducedMotion()) removeCard(queryClient, item, signal);
+    if (reducedMotion()) removeCard(queryClient, item);
     else setQueueLeaving(true);
   };
   // 분야 덜 보기: 고른 분야를 덜 보이게 하고 다음 카드로(카드는 묶음에 남는다)
@@ -462,7 +473,7 @@ export function MatchQueueModal({
     if (!item || leaving) return;
     fireLessField(item, tagId);
     markReacted(queryClient, item);
-    acted.current = item.activity.id;
+    acted.current = item.program.id;
     step(1);
   };
   const openDetail = () => {
@@ -471,7 +482,7 @@ export function MatchQueueModal({
     // 넓은 화면은 오른쪽 칸에 이미 프로그램 화면이 있다
     if (!matchMedia(WIDE_QUERY).matches) setQueueSheet(true);
   };
-  // 프로그램 화면의 "모집 중" 행: 대기열을 닫고 그 활동의 상세로. 홈의 넓은 화면은 홈에서 고른 것으로만 바꿔 바로 두 칸 상세가 뜨고
+  // 시리즈 화면의 활동 행: 대기열을 닫고 그 활동의 상세로. 홈의 넓은 화면은 홈에서 고른 것으로만 바꿔 바로 두 칸 상세가 뜨고
   // (한 열 화면을 스치지 않는다. 주소는 홈이 /activities/{id}로 바꾼다), 그 밖에는 상세 화면으로 간다
   const openActivity = (row: Activity) => {
     // 시트에서 갔으면 시트 칸(/programs/{id})을 이력에 남겨 두고, 아니면 지금 칸에 대기열이 떠 있었다고 남긴다. 뒤로 오면 다시 연다
@@ -615,10 +626,15 @@ export function MatchQueueModal({
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
+                      {/* 관심 없어요는 그 시리즈를 다시 보여 주지 않는다(2026-11-23). 시리즈 숨기기와 같은 결과라 따로 두지 않는다 */}
                       <DropdownMenuItem
+                        className="flex-col items-start justify-center gap-0.5 py-2"
                         onSelect={() => leave(QUEUE_SIGNAL.DISMISS)}
                       >
                         관심 없어요
+                        <span className="text-caption font-normal text-muted-foreground">
+                          이 시리즈를 다시 보여 주지 않아요
+                        </span>
                       </DropdownMenuItem>
                       {/* 분야 덜 보기: 그 카드의 분야마다 한 줄(분야가 없으면 없다) */}
                       {item?.fields.map((field) => (
@@ -630,14 +646,11 @@ export function MatchQueueModal({
                         </DropdownMenuItem>
                       ))}
                       <DropdownMenuItem
-                        onSelect={() => leave(QUEUE_SIGNAL.HIDE_PROGRAM)}
-                      >
-                        이 프로그램 숨기기
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
                         onSelect={() => leave(QUEUE_SIGNAL.INELIGIBLE)}
                       >
-                        지원 자격이 안 돼요
+                        {item && item.activityCount > 1
+                          ? '이 기수는 자격이 안 돼요'
+                          : '지원 자격이 안 돼요'}
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
@@ -654,7 +667,7 @@ export function MatchQueueModal({
                     const here = at === page;
                     return (
                       <div
-                        key={it.activity.id}
+                        key={it.program.id}
                         data-queue-current={here || undefined}
                         inert={!here}
                         className="flex h-full snap-start snap-always items-center justify-center px-6 py-3 [container-type:size] md:px-4"
@@ -682,14 +695,12 @@ export function MatchQueueModal({
                               </li>
                             ))}
                           </ul>
-                          <ActivityCard
+                          <ProgramCard
                             item={it}
                             nowMin={nowMin}
                             leaving={here && leaving}
                             onOpen={openDetail}
-                            onLeft={() =>
-                              removeCard(queryClient, it, leavingWith.current)
-                            }
+                            onLeft={() => removeCard(queryClient, it)}
                           />
                         </div>
                       </div>
@@ -763,7 +774,7 @@ export function MatchQueueModal({
           >
             {stage === 'cards' && item && (
               <div
-                key={item.activity.id}
+                key={item.program.id}
                 className="h-full overflow-y-auto px-6 pt-14 animate-in fade-in-0 duration-100"
               >
                 <ProgramScreen
