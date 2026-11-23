@@ -140,6 +140,13 @@ export function MatchQueueModal({
   const modalFocus = useOpenerFocus();
   const sheetFocus = useOpenerFocus();
   const shownAt = useRef(0);
+  // "보이는 카드"(zustand current: 행동 줄 · 오른쪽 칸이 따른다)와 "신호를 보낼 카드"를 나눈다.
+  // 보이는 카드는 스크롤 위치에서 스크롤 중에도 바로 정하고, 신호(SKIP_EARLY · COMPLETE · 본 것)는 스크롤이 멈춘 뒤 settled(마지막으로 멈춘 카드)에서 옮겨 간 곳으로 한 번만 보낸다.
+  // activeScroll: 스크롤 중(마지막 scroll 뒤 settle 전). settled: 마지막으로 멈춘 카드의 시리즈 id(끝 화면은 null).
+  // stepTarget: 단추 · 키 · 휠이 스크롤을 시키는 중이면 그 장(그동안은 스크롤 위치로 보이는 카드를 다시 정하지 않는다: 가는 도중 되돌아가 보이지 않게)
+  const activeScroll = useRef(false);
+  const settled = useRef<string | null>(null);
+  const stepTarget = useRef<number | null>(null);
   // 지금 카드(없으면 끝 화면)와 그 장. 장은 카드들과 끝 화면 한 장이다
   const index = items.findIndex((it) => it.program.id === current);
   const item = index >= 0 ? items[index] : undefined;
@@ -202,8 +209,11 @@ export function MatchQueueModal({
     return () => window.removeEventListener('popstate', restore);
   }, [bundle]);
 
-  // 카드를 보기 시작한 때(건너뛰기가 이른지 가르는 기준)
+  // 카드를 보기 시작한 때(건너뛰기가 이른지 가르는 기준)와 신호의 기준 카드. 스크롤로 넘기는 중에는 바꾸지 않고 멈출 때(settle) 정한다.
+  // 스크롤 밖에서 카드가 바뀌면(열기 · 카드 빼기 · 더 받기 · 되돌아오기) 여기서 바로 정한다
   useEffect(() => {
+    if (activeScroll.current) return;
+    settled.current = current;
     if (open && stage === 'cards') shownAt.current = Date.now();
   }, [open, stage, current]);
 
@@ -224,20 +234,48 @@ export function MatchQueueModal({
       )?.focus();
   }, [open, stage]);
 
-  // 지금 카드를 그 시리즈 id로 옮긴다(끝 화면은 null). 떠난 카드에 SKIP_EARLY · COMPLETE를 남기고(찜 · 분야 덜 보기 · 자격 안 됨은 이미 남겼다) 본 것으로 센다.
-  // 넘기는 단추 · 키 · 휠은 스크롤이 멈추길 기다리지 않고 바로 부른다: 기다리는 동안 행동 줄 · 오른쪽 칸이 떠난 카드의 것(방금 누른 찜 · 팔로잉)으로 남아 보이던 문제.
-  // 스크롤이 멈춘 뒤(손가락 · 끌기)에도 같은 길로 온다
-  const moveRef = useRef<(next: string | null) => void>(undefined);
+  // 스크롤이 멈추면 보이는 장을 지금 카드로 삼는다. 아래로 넘겼으면 떠난 카드에 SKIP_EARLY(본 지 3초 안) · COMPLETE를 남긴다.
+  // 위로 되돌아갈 때는 남기지 않는다. 터치 스와이프 · 마우스 끌기 · 휠 · 화살표 · 건너뛰기가 모두 이 길로 온다.
+  // 마우스 끌기도 여기서 받는다: 조금(DRAG_START) 움직이면 끌기가 되어 스냅을 잠시 끄고 스크롤을 손을 따라 옮기며(한 번에 한 장까지),
+  // 놓으면 충분히(DRAG_PAGE) 끌었을 때 다음 · 이전 장으로, 아니면 제자리로 부드럽게 붙인 뒤 스냅을 되돌린다. 끈 뒤 따라오는 누름(카드 열기 · 단추)은 한 번 막는다.
+  // 터치는 브라우저의 스크롤에 그대로 맡긴다(pointer 이벤트로 가로채지 않는다)
   useEffect(() => {
-    moveRef.current = (next: string | null) => {
-      const state = useMatchQueue.getState();
-      if (next === state.current || state.leaving) return;
+    const scroller = scrollerRef.current;
+    if (!scrolling || !scroller) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let frame = 0;
+    const pageAt = () => {
       const list = itemsRef.current;
-      const from = list.findIndex((it) => it.program.id === state.current);
-      const at =
-        next === null
-          ? list.length
-          : list.findIndex((it) => it.program.id === next);
+      return Math.min(
+        Math.max(Math.round(scroller.scrollTop / scroller.clientHeight), 0),
+        list.length,
+      );
+    };
+    // 스크롤 중: 가운데에 가장 가까운 장을 바로 보이는 카드로 삼는다(휠 · 트랙패드 · 터치 · 끌기 · 스크롤바 어느 길이든 같다). 신호는 보내지 않는다
+    const follow = () => {
+      frame = 0;
+      if (!scroller.clientHeight || stepTarget.current !== null) return;
+      if (useMatchQueue.getState().leaving) return;
+      const id = itemsRef.current[pageAt()]?.program.id ?? null;
+      if (id !== useMatchQueue.getState().current) goToCard(id);
+    };
+    // 스크롤이 멈췄다: 멈춘 장을 보이는 카드로 확정하고, 마지막으로 멈춘 카드에서 아래로 옮겨 갔으면 떠난 카드에 SKIP_EARLY(본 지 3초 안) · COMPLETE를 한 번 남긴다
+    const settle = () => {
+      clearTimeout(timer);
+      cancelAnimationFrame(frame);
+      frame = 0;
+      const height = scroller.clientHeight;
+      if (!height || dragging.current) return;
+      activeScroll.current = false;
+      stepTarget.current = null;
+      const state = useMatchQueue.getState();
+      if (state.leaving) return;
+      const list = itemsRef.current;
+      const at = pageAt();
+      const next = list[at]?.program.id ?? null;
+      if (next !== state.current) goToCard(next);
+      if (next === settled.current) return;
+      const from = list.findIndex((it) => it.program.id === settled.current);
       const left = list[from];
       if (left && at > from && acted.current !== left.program.id) {
         fire(
@@ -249,34 +287,13 @@ export function MatchQueueModal({
         markReacted(queryClient, left);
       }
       acted.current = null;
-      goToCard(next);
-    };
-  });
-
-  // 스크롤이 멈추면 보이는 장을 지금 카드로 삼는다. 아래로 넘겼으면 떠난 카드에 SKIP_EARLY(본 지 3초 안) · COMPLETE를 남긴다.
-  // 위로 되돌아갈 때는 남기지 않는다. 터치 스와이프 · 마우스 끌기 · 휠 · 화살표 · 건너뛰기가 모두 이 길로 온다.
-  // 마우스 끌기도 여기서 받는다: 조금(DRAG_START) 움직이면 끌기가 되어 스냅을 잠시 끄고 스크롤을 손을 따라 옮기며(한 번에 한 장까지),
-  // 놓으면 충분히(DRAG_PAGE) 끌었을 때 다음 · 이전 장으로, 아니면 제자리로 부드럽게 붙인 뒤 스냅을 되돌린다. 끈 뒤 따라오는 누름(카드 열기 · 단추)은 한 번 막는다.
-  // 터치는 브라우저의 스크롤에 그대로 맡긴다(pointer 이벤트로 가로채지 않는다)
-  useEffect(() => {
-    const scroller = scrollerRef.current;
-    if (!scrolling || !scroller) return;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const settle = () => {
-      clearTimeout(timer);
-      const height = scroller.clientHeight;
-      if (!height || dragging.current) return;
-      const state = useMatchQueue.getState();
-      if (state.leaving) return;
-      const list = itemsRef.current;
-      const at = Math.min(
-        Math.max(Math.round(scroller.scrollTop / height), 0),
-        list.length,
-      );
-      moveRef.current?.(list[at]?.program.id ?? null);
+      settled.current = next;
+      shownAt.current = Date.now();
     };
     // scrollend가 없는 브라우저(iOS Safari 등)는 스크롤이 0.12초 멈추면 멈춘 것으로 본다
     const onScroll = () => {
+      activeScroll.current = true;
+      if (!frame) frame = requestAnimationFrame(follow);
       clearTimeout(timer);
       timer = setTimeout(settle, 120);
     };
@@ -360,6 +377,7 @@ export function MatchQueueModal({
     scroller.addEventListener('dragstart', onDragStart);
     return () => {
       clearTimeout(timer);
+      cancelAnimationFrame(frame);
       clearTimeout(restoreTimer);
       dragging.current = false;
       scroller.style.scrollSnapType = '';
@@ -379,7 +397,7 @@ export function MatchQueueModal({
   // 카드를 빼면 다음 카드가 같은 장으로 올라와 스크롤은 그대로다
   useEffect(() => {
     const scroller = scrollerRef.current;
-    if (!open || !scroller || dragging.current) return;
+    if (!open || !scroller || dragging.current || activeScroll.current) return;
     const top = page * scroller.clientHeight;
     const gap = Math.abs(scroller.scrollTop - top);
     if (gap < 2) return;
@@ -437,7 +455,11 @@ export function MatchQueueModal({
     const scroller = scrollerRef.current;
     if (!scroller || leaving || dragging.current) return;
     const to = Math.min(Math.max(page + delta, 0), items.length);
-    moveRef.current?.(items[to]?.program.id ?? null);
+    if (to === page) return;
+    // 보이는 카드는 스크롤이 멈추길 기다리지 않고 바로 옮긴다(신호는 멈춘 뒤 settle이 보낸다)
+    activeScroll.current = true;
+    stepTarget.current = to;
+    goToCard(items[to]?.program.id ?? null);
     scroller.scrollTo({
       top: to * scroller.clientHeight,
       behavior: reducedMotion() ? 'instant' : 'smooth',
@@ -447,8 +469,8 @@ export function MatchQueueModal({
     stepRef.current = step;
   });
   const skip = () => step(1);
-  // 찜(북마크, 2026-11-17 결정: 찜과 관심 있어요는 하나): 찜하고 다음 카드로. 이미 찜한 카드면 찜을 취소한다(넘기지 않는다).
-  // PUT · DELETE /v1/bookmarks/{id}. 실패하면 표시를 되돌린다
+  // 찜(북마크, 2026-11-17 결정: 찜과 관심 있어요는 하나): 누른 카드에 머문다(2026-11-24 사용자 결정: 찜 · 팔로우 · 열리면 알림은 카드를 넘기지 않는다). 이미 찜한 카드면 찜을 취소한다.
+  // PUT · DELETE /v1/bookmarks/{id}. 실패하면 표시를 되돌린다. 찜은 그 카드에 대한 반응이라 나중에 이 카드를 떠나도 넘김 신호(SKIP_EARLY · COMPLETE)를 더 남기지 않는다
   const bookmark = () => {
     if (!item || leaving) return;
     const id = item.activity.id;
@@ -464,7 +486,6 @@ export function MatchQueueModal({
       .then(() => refreshBookmarks(queryClient))
       .catch(() => markBookmarked(queryClient, id, false));
     acted.current = item.program.id;
-    step(1);
   };
   // 카드를 뺀다: 위로 날아간 뒤 묶음에서 빠지고 그 자리에 다음 카드. 동작 줄이기면 바로 뺀다. 남기지 못했으면 서버의 묶음을 다시 받는다.
   // 신호는 대표 활동 id로 보낸다. 관심 없어요 · 시리즈 숨기기는 서버가 시리즈 전체를 거른다.
@@ -488,13 +509,15 @@ export function MatchQueueModal({
     if (reducedMotion()) removeCard(queryClient, item);
     else setQueueLeaving(true);
   };
-  // 분야 덜 보기: 고른 분야를 덜 보이게 하고 다음 카드로(카드는 묶음에 남는다)
+  // 분야 덜 보기: 고른 분야를 덜 보이게 하고 그 카드는 묶음에서 뺀다(다음 카드로, 위로 되돌아가도 나오지 않는다. 관심 없음과 같은 빼기).
+  // 신호를 남기지 못했으면 서버의 묶음을 다시 받는다
   const lessField = (tagId: string) => {
     if (!item || leaving) return;
-    fireLessField(item, tagId);
-    markReacted(queryClient, item);
-    acted.current = item.program.id;
-    step(1);
+    postQueueSignal(QUEUE_SIGNAL.LESS_FIELD, item.activity.id, tagId).catch(
+      () => refetchQueue(queryClient),
+    );
+    if (reducedMotion()) removeCard(queryClient, item);
+    else setQueueLeaving(true);
   };
   const openDetail = () => {
     if (!item) return;
@@ -865,10 +888,3 @@ const isStatusReason = (reason: string) =>
   reason.endsWith('마감') ||
   reason.endsWith('모집 시작') ||
   reason.startsWith('지난 기수 ·');
-
-/** 분야 덜 보기를 남긴다. 그 카드의 fields에서 고른 분야 id를 함께 보낸다 */
-function fireLessField(item: QueueItem, tagId: string) {
-  void postQueueSignal(QUEUE_SIGNAL.LESS_FIELD, item.activity.id, tagId).catch(
-    () => {},
-  );
-}
