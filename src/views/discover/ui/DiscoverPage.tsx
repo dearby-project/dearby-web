@@ -65,7 +65,7 @@ import {
   LoadingRegion,
   Section,
 } from '@/shared/ui';
-import { AppShell } from '@/widgets/app-shell';
+import { AppShell, focusScreenTitle } from '@/widgets/app-shell';
 import {
   ALL_FIELDS,
   setDiscoverQuery,
@@ -91,6 +91,29 @@ export function DiscoverPage() {
   const query = useDiscover((state) => state.query);
   const fieldId = useDiscover((state) => state.fieldId);
   const nowMin = nowMinute(useNow(60_000));
+  // 검색어가 있으면 검색 중이다(계약 "검색 중인 상태"): 제목은 "검색", 머리에 뒤로 가기, 문서 제목도 "검색"
+  const searching = query.trim() !== '';
+  useEffect(() => {
+    if (!searching) return;
+    // 다른 탭에서 돌아올 때 Next가 도착한 뒤에 제목을 "발견 · Dearby"로 다시 써서 바뀐 것을 지켜보다 다시 맞춘다
+    const rename = (from: string, to: string) => {
+      if (!document.title.startsWith(from)) return;
+      document.title = to + document.title.slice(from.length);
+    };
+    const apply = () => rename('발견', '검색');
+    apply();
+    // 제목 요소를 새로 갈아 끼우기도 해서 머리 전체를 본다
+    const observer = new MutationObserver(apply);
+    observer.observe(document.head, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+    return () => {
+      observer.disconnect();
+      rename('검색', '발견');
+    };
+  }, [searching]);
 
   // 발견이 내려가면(다른 화면으로 감) 대기열을 닫힌 값으로 돌린다(홈과 같다)
   useEffect(() => closeQueue, []);
@@ -105,12 +128,23 @@ export function DiscoverPage() {
   return (
     <AppShell
       active="discover"
-      title="발견"
+      title={searching ? '검색' : '발견'}
+      // 뒤로 가기: 검색어를 비우고 발견의 처음 화면으로. 누른 단추가 사라지므로 초점은 제목으로 옮긴다
+      back={
+        searching
+          ? {
+              onClick: () => {
+                setDiscoverQuery('');
+                focusScreenTitle();
+              },
+            }
+          : undefined
+      }
       // 검색 캡슐: 탭 막대 바로 위에 떠 있는 유리 줄(시안 ⑬)
       floating={<SearchBar value={query} onChange={setDiscoverQuery} />}
     >
       <div className="mt-2">
-        {query.trim() !== '' ? (
+        {searching ? (
           <SearchResults query={query} nowMin={nowMin} onSelect={select} />
         ) : (
           <>
