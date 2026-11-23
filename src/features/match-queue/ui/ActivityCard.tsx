@@ -1,18 +1,37 @@
 'use client';
 
-import { Icon, Svg } from '@dearby/design-system';
-import { periodText, placeLine, recruitDdayLabel } from '@/entities/activity';
+import { useQueryClient } from '@tanstack/react-query';
+import { Icon, Svg, toast } from '@dearby/design-system';
+import {
+  periodText,
+  placeLine,
+  recruitDdayLabel,
+  useSetRecruitmentAlert,
+} from '@/entities/activity';
+import { useSetFollow } from '@/entities/follow';
 import { KindText, markOf } from '@/entities/program';
+import { FOLLOW_LABEL } from '@/features/follow';
+import { ALERT_LABEL } from '@/features/recruitment-alert';
+import { ApiError, errorMessage } from '@/shared/api';
+import { coreSeconds, discoverLine } from '@/shared/core';
+import { markProgramFollowed, markRecruitmentAlert } from '../model/store';
 import type { QueueItem } from '../model/types';
 import { FLAG_ICON, TAG_ICON } from './icons';
 
 // 흰 22% 유리(시안 ㉒ 한정: 커버 위 칩과 ⓘ)
 const GLASS = 'bg-white/22 text-white backdrop-blur-[12px]';
 const CHIP = `inline-flex h-[30px] items-center gap-[5px] whitespace-nowrap rounded-full px-[11px] text-caption [&_svg]:size-3.5 ${GLASS}`;
+// 아래 줄의 캡슐(마감 D-day와 같은 크기). 모집 마감 · 끝남은 민트 대신 유리
+const CAPSULE =
+  'inline-flex h-8 min-w-0 items-center gap-[5px] whitespace-nowrap rounded-full px-3 text-caption font-bold [&_svg]:size-[15px] [&_svg]:shrink-0';
+// 아래 줄의 유리 단추(ⓘ와 같은 높이 · 유리, 글이 있어 캡슐 모양)
+const GLASS_ACTION = `inline-flex h-9 shrink-0 items-center gap-[5px] whitespace-nowrap rounded-full px-3 text-caption font-semibold outline-none focus-visible:ring-2 focus-visible:ring-white [&_svg]:size-4 ${GLASS}`;
 
 /**
  * 맞춤 대기열의 카드(시안 ㉒, 2026-11-04 확정 "소개팅 앱 카드식"): 카드 한 장이 활동 하나다(서버 대기열의 항목).
- * 커버 전면 + 아래 스크림(검정 0 → 85%, 글 묶음 위 40부터), 그 위에 종류 · 여는 쪽 → 활동 이름 28/700 → 유리 칩(활동 기간 · 장소 · 이유 칩에 없는 분야, 두 줄까지) → 마감 D-day 캡슐과 ⓘ.
+ * 커버 전면 + 아래 스크림(검정 0 → 85%, 글 묶음 위 40부터), 그 위에 종류 · 여는 쪽 → 활동 이름 28/700 → 유리 칩(활동 기간 · 장소 · 이유 칩에 없는 분야, 두 줄까지) → 모집 상태 캡슐과 단추 · ⓘ.
+ * 모집 상태(2026-11-23 계약 "카드에 모집 상태를 보입니다"): 모집 중은 민트 "D-3 · 마감", 모집 예정은 민트 "D-8 · 모집 시작"과 유리 단추 "열리면 알림",
+ * 모집 마감 · 끝남은 유리 캡슐 "모집 마감" · "활동 종료"(공용 코어의 글)와 유리 단추 "시리즈 팔로우"(다음 기수 알림). 찜은 그대로 아래 행동 줄의 찜이다.
  * 커버는 프로그램의 cover, 없으면 브랜드 색 바탕 위쪽 가운데에 흰 상자의 로고 76(로고가 없으면 첫 글자)을 둔다.
  * 비율은 쇼츠처럼 세로 9:16이고 폭은 놓인 자리가 정한다(계약 "맞춤 대기열 화면"). 위아래 넘기기는 카드가 아니라 감싼 스크롤이 한다.
  * 카드를 한 번 누르면 바로 onOpen(프로그램 화면)이다. ⓘ도 onOpen이다. 두 번 누르기는 따로 뜻이 없다: 찜은 카드 아래의 찜 단추로만 한다(2026-11-18 사용자 결정).
@@ -40,6 +59,17 @@ export function ActivityCard({
   const period = periodText(activity.period, nowMin);
   const place = placeLine(activity.place);
   const fields = item.fields.filter((f) => !item.reasons.includes(f.name));
+  const status = activity.recruitmentStatus;
+  const closedLabel =
+    status === 'CLOSED'
+      ? (discoverLine(
+          'CLOSED',
+          activity.recruitment.from,
+          activity.recruitment.to,
+          activity.period.to?.date,
+          coreSeconds(nowMin),
+        )?.label ?? '모집 마감')
+      : undefined;
   return (
     <article
       // 눌러서 프로그램 화면(시트)을 열었다 닫으면 초점이 카드로 돌아오게 초점을 받을 수 있게 둔다(Tab 순서에는 넣지 않는다)
@@ -130,25 +160,122 @@ export function ActivityCard({
             ))}
           </ul>
         )}
-        <div className="mt-1 flex w-full items-center justify-between">
-          {dday ? (
-            <span className="inline-flex h-8 items-center gap-[5px] rounded-full bg-primary px-3 text-caption font-bold text-primary-foreground shadow-primary [&_svg]:size-[15px]">
+        <div className="mt-1 flex w-full items-center justify-between gap-2">
+          {status !== 'CLOSED' && dday ? (
+            <span
+              className={`${CAPSULE} bg-primary text-primary-foreground shadow-primary`}
+            >
               <Svg src={FLAG_ICON} />
-              {dday}
+              <span className="truncate">{dday}</span>
+            </span>
+          ) : closedLabel ? (
+            <span className={`${CAPSULE} ${GLASS}`}>
+              <Svg src={FLAG_ICON} />
+              <span className="truncate">{closedLabel}</span>
             </span>
           ) : (
             <span />
           )}
-          <button
-            type="button"
-            aria-label="자세히"
-            className={`grid size-9 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-white [&_svg]:size-5 ${GLASS}`}
-            onClick={onOpen}
-          >
-            <Icon name="info" />
-          </button>
+          <div className="flex shrink-0 items-center gap-2">
+            {status === 'UPCOMING' && <AlertAction item={item} />}
+            {status === 'CLOSED' && <FollowAction item={item} />}
+            <button
+              type="button"
+              aria-label="자세히"
+              className={`grid size-9 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-white [&_svg]:size-5 ${GLASS}`}
+              onClick={onOpen}
+            >
+              <Icon name="info" />
+            </button>
+          </div>
         </div>
       </div>
     </article>
+  );
+}
+
+/**
+ * 모집 예정 카드의 "열리면 알림"(계약 "열리면 알림", PUT · DELETE /v1/recruitment-alerts/{id}). 처음 값은 대기열 항목의 recruitmentAlert이고,
+ * 누르는 즉시 받아 둔 묶음을 고쳐 그린 뒤 못 하면 되돌린다. 대기열은 로그인한 회원에게만 열려 로그인을 묻지 않는다
+ */
+function AlertAction({ item }: { item: QueueItem }) {
+  const queryClient = useQueryClient();
+  const id = item.activity.id;
+  const change = useSetRecruitmentAlert(id);
+  const on = item.recruitmentAlert === true;
+  const toggle = () => {
+    if (change.isPending) return;
+    const next = !on;
+    markRecruitmentAlert(queryClient, id, next);
+    change.mutate(next, {
+      onSuccess: () =>
+        toast(next ? '모집이 시작되면 알려 드려요' : '알림을 껐어요', {
+          id: 'recruitment-alert',
+        }),
+      onError: (error) => {
+        markRecruitmentAlert(queryClient, id, on);
+        toast.error(
+          error instanceof ApiError && error.code === 'RECRUITMENT_NOT_UPCOMING'
+            ? '이미 모집이 시작됐거나 끝난 활동이에요'
+            : '알림을 바꾸지 못했어요. 다시 시도해 주세요',
+          { id: 'recruitment-alert' },
+        );
+      },
+    });
+  };
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      className={GLASS_ACTION}
+      onClick={toggle}
+    >
+      <Icon name={on ? 'bellFill' : 'bell'} />
+      {on ? ALERT_LABEL.on : ALERT_LABEL.off}
+    </button>
+  );
+}
+
+/**
+ * 모집 마감 · 끝난 카드의 시리즈 팔로우(계약 "팔로우": 새 회차의 모집이 시작되면 알림, PUT · DELETE /v1/program-follows/{programId}).
+ * 처음 값은 대기열 항목의 programFollowed이고, 같은 시리즈의 카드는 함께 바뀐다. 누르는 즉시 그리고 못 하면 되돌린다
+ */
+function FollowAction({ item }: { item: QueueItem }) {
+  const queryClient = useQueryClient();
+  const programId = item.program.id;
+  const change = useSetFollow('program', programId);
+  const on = item.programFollowed === true;
+  const toggle = () => {
+    if (change.isPending) return;
+    const next = !on;
+    markProgramFollowed(queryClient, programId, next);
+    change.mutate(next, {
+      onSuccess: () =>
+        toast(
+          next
+            ? '팔로우했어요. 새 모집이 열리면 알려 드려요'
+            : '팔로우를 취소했어요',
+          { id: 'follow' },
+        ),
+      onError: (error) => {
+        markProgramFollowed(queryClient, programId, on);
+        toast.error(
+          errorMessage(error, '팔로우를 바꾸지 못했어요. 다시 시도해 주세요'),
+          { id: 'follow' },
+        );
+      },
+    });
+  };
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      aria-label={`${item.program.name} ${on ? FOLLOW_LABEL.on : '시리즈 팔로우'}`}
+      className={GLASS_ACTION}
+      onClick={toggle}
+    >
+      <Icon name={on ? 'check' : 'addCircle'} />
+      {on ? FOLLOW_LABEL.on : '시리즈 팔로우'}
+    </button>
   );
 }
