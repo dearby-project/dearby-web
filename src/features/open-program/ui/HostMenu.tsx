@@ -53,7 +53,7 @@ export function HostMenu({
         </Tooltip>
         <DropdownMenuContent align="end">
           <DropdownMenuItem onSelect={() => shareCurrent(title)}>
-            공유
+            공유하기
           </DropdownMenuItem>
           {host.canEdit && (
             <DropdownMenuItem onSelect={onEdit}>수정</DropdownMenuItem>

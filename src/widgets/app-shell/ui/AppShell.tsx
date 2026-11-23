@@ -4,6 +4,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useRef,
   useState,
   type CSSProperties,
   type MouseEvent,
@@ -169,9 +170,13 @@ export function AppShell({
   // 화면마다 셸을 새로 그리므로, 셸이 그려졌다는 것은 도착했다는 뜻이다
   useEffect(clearNavigation, [pathname]);
   // 다른 주소로 이동하면 초점을 새 화면의 제목으로 옮긴다(안 옮기면 눌렀던 탭이 사라지며 초점이 body로 떨어져 화면 읽기가 새 화면을 알리지 못한다).
-  // 처음 열 때와 같은 주소에서 셸이 다시 그려질 때(불러온 뒤 같은 화면)는 건드리지 않는다
+  // 처음 열 때와 같은 주소에서 셸이 다시 그려질 때(불러온 뒤 같은 화면)는 건드리지 않는다.
+  // 화면은 그대로 두고 주소만 바뀐 것(홈의 두 칸 상세처럼 그 자리에서 연 상세, shared/lib의 pushInPlace)도 건드리지 않는다: 셸이 그대로면 같은 화면이다
+  const drawn = useRef(false);
   useEffect(() => {
-    if (shownPath !== null && shownPath !== pathname) focusScreenTitle();
+    if (!drawn.current && shownPath !== null && shownPath !== pathname)
+      focusScreenTitle();
+    drawn.current = true;
     shownPath = pathname;
   }, [pathname]);
   // 탭은 링크(Next Link)라 새 탭에서 열기 · 링크 목록이 되고, 미리 받기도 Link가 한다. 평범한 클릭은 막고 직접 이동한다:
