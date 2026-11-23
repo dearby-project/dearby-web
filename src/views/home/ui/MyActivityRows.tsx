@@ -13,7 +13,7 @@ import { CARDS_ICON, EmptyState, emptyText } from '@/shared/ui';
 const SHOWN = 5;
 
 /**
- * 홈의 내 활동 본문(시안 ① 간결 행, 계약 02 "홈의 오늘과 내 활동"): 위에서부터 빠른 단추 · Live 카드(today, 시간표 쪽이 그린다. 진행 중인 활동은 이 줄들에서 빠진다) ·
+ * 홈의 내 활동 본문(시안 ① 간결 행, 계약 02 "홈의 오늘과 내 활동"): 위에서부터 빠른 단추 · Live 카드(today, 시간표 쪽이 그린다. 진행 중인 활동도 아래 줄에 그대로 남는다) ·
  * 지원 중(선발 중, 서버 순서) · 참가 중(참여 중 · 시작 전). 구분선으로 나눈 행이고 묶음 소제목은 없다(행의 상태 글리프가 구분한다).
  * 받는 동안은 행 스켈레톤, 오늘도 지원 중도 참가 중도 없으면 빈 표시 한 줄
  */
@@ -34,6 +34,7 @@ export function MyActivityRows({
   onSelect: (id: string) => void;
 }) {
   const todayCards = useTodayTimetable();
+  // 진행 중(LIVE)인 활동: 줄은 그대로 두고 로고 아래에 LIVE 표시만 붙인다(웹은 잠금 화면 토글이 없다)
   const liveIds = new Set(
     (todayCards.data?.cards ?? [])
       .filter((card) => card.state === 'LIVE')
@@ -43,18 +44,12 @@ export function MyActivityRows({
   const applying = items
     .filter((mine) => mine.status === 'SELECTING')
     .slice(0, SHOWN);
-  // 지금 진행 중인 활동은 맨 위 Live 카드가 보여 주어 줄에서 뺀다. 진행이 끝나거나 시작하면 카드와 줄이 저절로 옮겨 간다
   const participating = items
     .filter(
-      (mine) =>
-        (mine.status === 'PARTICIPATING' || mine.status === 'WAITING') &&
-        !liveIds.has(mine.activityId),
+      (mine) => mine.status === 'PARTICIPATING' || mine.status === 'WAITING',
     )
     .slice(0, SHOWN);
   const rows = [...applying, ...participating];
-  // 줄이 비었어도 진행 중인 활동이 카드로 올라가 있으면 빈 표시를 두지 않는다
-  const onlyLive =
-    rows.length === 0 && items.some((mine) => liveIds.has(mine.activityId));
   return (
     <>
       {/* 맨 위: 오늘 시간표 단추와 Live 카드(진행 중인 활동만, 없으면 비어 자리도 없다) */}
@@ -94,13 +89,13 @@ export function MyActivityRows({
                 key={mine.activityId}
                 mine={mine}
                 nowMin={nowMin}
-                live={false}
+                live={liveIds.has(mine.activityId)}
                 selected={mine.activityId === selectedId}
                 onSelect={onSelect}
               />
             ))}
           </RowList>
-        ) : onlyLive ? null : (
+        ) : (
           <EmptyState icon={CARDS_ICON}>
             {emptyText('아직 참여 중인 활동이 없어요')}
           </EmptyState>
