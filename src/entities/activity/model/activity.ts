@@ -276,6 +276,8 @@ export type ActivityListPage = { items: ActivitySummary[]; totalCount: number };
  */
 export type DiscoverItem = ActivitySummary & {
   recruitmentAlert: boolean | null;
+  /** 기준점(내 위치 · 조직)에서 대표 회차의 가장 가까운 위치까지의 거리(km, 소수 첫째 자리). 반경으로 걸렀을 때만 온다 */
+  distanceKm?: number;
 };
 
 /** 발견 목록의 쪽. nextCursor는 다음 쪽을 읽는 값(마지막 쪽이면 null)이고 뜻을 읽지 않고 그대로 돌려보낸다 */

@@ -45,7 +45,15 @@ import {
   MatchQueueModal,
   QueueEntry,
 } from '@/features/match-queue';
+import {
+  armLocation,
+  ChipLink,
+  conditionHref,
+  DEFAULT_RADIUS,
+  REGION_PATH,
+} from '@/features/region-filter';
 import { RecruitmentAlertButton } from '@/features/recruitment-alert';
+import { useRegions } from '@/entities/region';
 import { startNavigation, useDebounced, useNow } from '@/shared/lib';
 import {
   EmptyState,
@@ -219,6 +227,7 @@ function Browse({
           </ul>
         </Section>
       )}
+      <RegionChips />
       {/* 묶음 사이 간격(Section의 mt-4)은 감싼 영역 안에서 첫 요소라 먹지 않아 영역에 준다 */}
       <LoadingRegion loading={list.isPending} className="mt-4 first:mt-0">
         <LineSection
@@ -281,6 +290,59 @@ function Browse({
         </Section>
       )}
     </>
+  );
+}
+
+/**
+ * 지역으로 찾기(계약 "지역으로 찾기"): 칩 "내 주변", "온라인", 이어서 공개 활동이 있는 시 · 도(활동이 많은 순, GET /v1/regions).
+ * 칩은 조건별 목록 화면(/discover/region)으로 가는 링크다. "내 주변"은 누를 때 위치를 묻는다(목록 화면에서)
+ */
+function RegionChips() {
+  const regions = useRegions();
+  const provinces = (regions.data ?? []).filter(
+    (region) => region.activityCount > 0,
+  );
+  return (
+    <Section id="discover-regions" title="지역으로 찾기">
+      <ul role="list" className="flex flex-wrap gap-2 pt-1">
+        <li>
+          <ChipLink
+            href={conditionHref({ kind: 'near', radius: DEFAULT_RADIUS })}
+            prefetch={false}
+            onClick={() => {
+              armLocation();
+              startNavigation(REGION_PATH);
+            }}
+          >
+            내 주변
+          </ChipLink>
+        </li>
+        <li>
+          <ChipLink
+            href={conditionHref({ kind: 'online' })}
+            prefetch={false}
+            onClick={() => startNavigation(REGION_PATH)}
+          >
+            온라인
+          </ChipLink>
+        </li>
+        {provinces.map((region) => (
+          <li key={region.code}>
+            <ChipLink
+              href={conditionHref({
+                kind: 'region',
+                region: region.code,
+                city: null,
+              })}
+              prefetch={false}
+              onClick={() => startNavigation(REGION_PATH)}
+            >
+              {region.code}
+            </ChipLink>
+          </li>
+        ))}
+      </ul>
+    </Section>
   );
 }
 

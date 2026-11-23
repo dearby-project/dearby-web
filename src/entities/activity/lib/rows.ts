@@ -73,8 +73,13 @@ const scheduleMetas = (line: ScheduleLine | undefined): ScheduleMeta[] =>
 function rowOf(
   activity: ActivitySummary,
   schedule: ScheduleMeta[],
+  distanceKm?: number,
 ): FeedActivity {
-  const place = placeOf(activity);
+  // 반경으로 걸렀으면 장소 줄 끝에 거리를 붙인다("서울 관악구 · 1.2km"). 장소 줄이 없으면 거리만 놓는다
+  const base = placeOf(activity);
+  const distance =
+    distanceKm === undefined ? null : `${distanceKm.toFixed(1)}km`;
+  const place = [base, distance].filter(Boolean).join(' · ');
   return {
     id: activity.id,
     kind: activity.program.kind as Activity['kind'],
@@ -119,7 +124,7 @@ export const feedRow = (
  * 글자는 공용 코어가 정한다(discoverLine)
  */
 export const discoverRow = (
-  activity: ActivitySummary,
+  activity: ActivitySummary & { distanceKm?: number },
   nowMin: number,
 ): FeedActivity =>
   rowOf(
@@ -133,6 +138,7 @@ export const discoverRow = (
         coreSeconds(nowMin),
       ),
     ),
+    activity.distanceKm,
   );
 
 /** 구분 줄: 묶음마다 이름과 항목 이름들(값은 줄이지 않는다) */
