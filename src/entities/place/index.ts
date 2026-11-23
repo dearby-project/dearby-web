@@ -1,4 +1,9 @@
-export { reversePlace, usePlaceSearch } from './api/place';
+export {
+  reversePlace,
+  usePlaceDetails,
+  usePlaceFeatures,
+  usePlaceSearch,
+} from './api/place';
 export {
   emptyPlace,
   isPlaceEmpty,
@@ -10,6 +15,8 @@ export {
   samePlace,
 } from './lib/value';
 export type {
+  PlaceDetails,
+  PlaceFeatures,
   PlaceSearchItem,
   PlaceSearchResponse,
   PlaceValue,
