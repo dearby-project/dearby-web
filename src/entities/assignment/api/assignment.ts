@@ -1,6 +1,11 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { authorizedFetch, useSession } from '@/entities/session';
 import { ApiError } from '@/shared/api';
 import type {
@@ -18,28 +23,41 @@ const useUserId = () => useSession((state) => state.user?.id ?? null);
 const activityPath = (activityId: string) =>
   `/v1/activities/${encodeURIComponent(activityId)}` as const;
 
+/** 챕터 질의(누구나). 이벤트 · 없는 서버면 빈 목록이다 */
+const chaptersQuery = (activityId: string, enabled: boolean) => ({
+  queryKey: ['chapters', activityId],
+  queryFn: async () => {
+    try {
+      return (
+        await authorizedFetch<{ chapters: Chapter[] }>(
+          `${activityPath(activityId)}/chapters`,
+        )
+      ).chapters;
+    } catch (error) {
+      if (
+        error instanceof ApiError &&
+        (error.status === 404 || error.code === 'NOT_PROGRAM')
+      )
+        return [];
+      throw error;
+    }
+  },
+  enabled,
+});
+
 /** 챕터(누구나). 이벤트 · 없는 서버면 빈 목록이다 */
 export function useChapters(activityId: string, { enabled = true } = {}) {
   const status = useSession((state) => state.status);
-  return useQuery({
-    queryKey: ['chapters', activityId],
-    queryFn: async () => {
-      try {
-        return (
-          await authorizedFetch<{ chapters: Chapter[] }>(
-            `${activityPath(activityId)}/chapters`,
-          )
-        ).chapters;
-      } catch (error) {
-        if (
-          error instanceof ApiError &&
-          (error.status === 404 || error.code === 'NOT_PROGRAM')
-        )
-          return [];
-        throw error;
-      }
-    },
-    enabled: enabled && status !== 'loading',
+  return useQuery(chaptersQuery(activityId, enabled && status !== 'loading'));
+}
+
+/** 여러 활동의 챕터를 한 번에(같은 질의라 활동마다 받은 것과 캐시를 나눈다). 결과는 활동 순서와 같다 */
+export function useChaptersOf(activityIds: string[], { enabled = true } = {}) {
+  const status = useSession((state) => state.status);
+  return useQueries({
+    queries: activityIds.map((id) =>
+      chaptersQuery(id, enabled && status !== 'loading'),
+    ),
   });
 }
 
@@ -57,28 +75,46 @@ export function useSaveChapters(activityId: string) {
   });
 }
 
+/** 과제 목록 질의. 사람(호스트 · 참가자)마다 달라 키에 사용자를 둔다 */
+const assignmentsQuery = (
+  activityId: string,
+  userId: string | null,
+  enabled: boolean,
+) => ({
+  queryKey: ['assignments', activityId, userId],
+  queryFn: async () => {
+    try {
+      return await authorizedFetch<AssignmentList>(
+        `${activityPath(activityId)}/assignments`,
+      );
+    } catch (error) {
+      if (
+        error instanceof ApiError &&
+        (error.status === 404 || error.status === 409)
+      )
+        return null;
+      throw error;
+    }
+  },
+  enabled: enabled && userId !== null,
+});
+
 /**
  * 과제 목록. 호스트도 확정된 참가자도 아니면(409 NOT_PARTICIPANT) · 과제가 없는 활동(409 NOT_APP_JOIN · NOT_PROGRAM) · 없는 서버(404)면 null이다
  */
 export function useAssignments(activityId: string, { enabled = true } = {}) {
   const userId = useUserId();
-  return useQuery({
-    queryKey: ['assignments', activityId, userId],
-    queryFn: async () => {
-      try {
-        return await authorizedFetch<AssignmentList>(
-          `${activityPath(activityId)}/assignments`,
-        );
-      } catch (error) {
-        if (
-          error instanceof ApiError &&
-          (error.status === 404 || error.status === 409)
-        )
-          return null;
-        throw error;
-      }
-    },
-    enabled: enabled && userId !== null,
+  return useQuery(assignmentsQuery(activityId, userId, enabled));
+}
+
+/** 여러 활동의 과제 목록을 한 번에(활동마다 받은 것과 캐시를 나눈다). 결과는 활동 순서와 같다 */
+export function useAssignmentsOf(
+  activityIds: string[],
+  { enabled = true } = {},
+) {
+  const userId = useUserId();
+  return useQueries({
+    queries: activityIds.map((id) => assignmentsQuery(id, userId, enabled)),
   });
 }
 

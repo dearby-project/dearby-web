@@ -1,7 +1,13 @@
 'use client';
 
 import { nowMinute } from '@/entities/activity';
-import { todoOf, useAssignments, useChapters } from '@/entities/assignment';
+import {
+  todoOf,
+  useAssignments,
+  useAssignmentsOf,
+  useChapters,
+  useChaptersOf,
+} from '@/entities/assignment';
 import { useNow } from '@/shared/lib';
 
 /**
@@ -18,4 +24,21 @@ export function useAssignmentTodo(activityId: string, enabled: boolean) {
     pending: enabled && (chapters.isPending || list.isPending),
     todo: todoOf(items, chapters.data ?? [], nowMin),
   };
+}
+
+/**
+ * 여러 활동의 지금 할 일(날짜 묶음이 줄마다의 마감을 미리 알아야 해서 부모가 한꺼번에 본다). 행마다 받는 것과 같은 질의라 캐시를 나눈다.
+ * activityIds는 과제를 보는 활동(확정 참가자가 있는 프로그램)만 넘긴다. 활동 id → 지금 할 일(없으면 null)
+ */
+export function useAssignmentTodos(activityIds: string[]) {
+  const nowMin = nowMinute(useNow(60_000));
+  const chapters = useChaptersOf(activityIds);
+  const lists = useAssignmentsOf(activityIds);
+  const todos = new Map<string, ReturnType<typeof todoOf>>();
+  activityIds.forEach((id, index) => {
+    const list = lists[index]?.data;
+    const items = list && !list.host ? list.items : [];
+    todos.set(id, todoOf(items, chapters[index]?.data ?? [], nowMin));
+  });
+  return todos;
 }

@@ -73,6 +73,7 @@ export {
 export {
   dayKeyAt,
   dateOf,
+  dayTitle,
   ddayAt,
   ddayLabel,
   ddayPhrase,
@@ -136,6 +137,6 @@ export {
 export { ActivityDetailView } from './ui/ActivityDetailView';
 export { ApplyButton } from './ui/ApplyButton';
 export { ActivityDetailSkeleton } from './ui/skeletons';
-export { DayHeader } from './ui/DayHeader';
+export { DayHeader, DayTitleHeader } from './ui/DayHeader';
 export { FeedRow, type RowBundle } from './ui/FeedRow';
 export { ScheduleChangeList } from './ui/ScheduleChangeList';

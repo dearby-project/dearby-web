@@ -1,6 +1,8 @@
 export {
   useAssignments,
+  useAssignmentsOf,
   useChapters,
+  useChaptersOf,
   useDeleteAssignment,
   useSaveAssignment,
   useSaveChapters,

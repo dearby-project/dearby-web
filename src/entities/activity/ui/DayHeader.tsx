@@ -3,6 +3,7 @@
 import { DateHeader, Text } from '@dearby/design-system';
 import { coreSeconds, dayHeading } from '@/shared/core';
 import { dayOf } from '../lib/date';
+import { dayTitle } from '../lib/moment';
 
 /**
  * 목록의 날짜 소제목(홈 · 전체 목록 · 프로그램 화면): "11월 19일" 뒤에 흐린 "목요일", 올해가 아니면 앞에 해.
@@ -18,6 +19,27 @@ export function DayHeader({ day, nowMin }: { day: string; nowMin: number }) {
       <Text variant="caption" tone="muted" weight="regular">
         {heading.weekday}
       </Text>
+    </DateHeader>
+  );
+}
+
+/**
+ * 내 활동 날짜 묶음의 소제목(계약 02): DayHeader와 같은 DateHeader 모양에 "오늘" · "내일" · "11월 25일 (수)" 한 글을 놓는다.
+ * day가 null이면 다음 날짜가 없는 줄의 묶음이라 "날짜 없음"이다
+ */
+export function DayTitleHeader({
+  day,
+  nowMin,
+}: {
+  day: string | null;
+  nowMin: number;
+}) {
+  const title = day === null ? '날짜 없음' : dayTitle(day, nowMin);
+  if (!title) return null;
+  // 글을 직접 놓아 날짜(date)는 쓰이지 않는다
+  return (
+    <DateHeader date={day === null ? new Date(0) : dayOf(day)}>
+      <span>{title}</span>
     </DateHeader>
   );
 }

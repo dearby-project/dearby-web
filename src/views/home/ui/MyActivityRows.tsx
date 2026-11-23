@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Icon, RowList, Skeleton, Text } from '@dearby/design-system';
 import { type MyActivity } from '@/entities/participation';
 import { useTodayTimetable } from '@/entities/timetable';
-import { MyActivityRow } from '@/features/my-activities';
+import { MyActivityDaySections, MyActivityRow } from '@/features/my-activities';
 import { startNavigation } from '@/shared/lib';
 import { CARDS_ICON, EmptyState, emptyText } from '@/shared/ui';
 
@@ -14,7 +14,8 @@ const SHOWN = 5;
 
 /**
  * 홈의 내 활동 본문(시안 ① 간결 행, 계약 02 "홈의 오늘과 내 활동"): 위에서부터 빠른 단추 · Live 카드(today, 시간표 쪽이 그린다. 진행 중인 활동도 아래 줄에 그대로 남는다) ·
- * 지원 중(선발 중, 서버 순서) · 참가 중(참여 중 · 시작 전). 구분선으로 나눈 행이고 묶음 소제목은 없다(행의 상태 글리프가 구분한다).
+ * 지원 중(선발 중, 서버 순서) · 참가 중(참여 중 · 시작 전). 지원 중 · 참가 중 묶음 제목은 없고(행의 상태 글리프가 구분한다),
+ * 줄마다의 다음 날짜(줄의 "D-n · 무엇"과 같은 날)로 묶어 날짜 소제목을 둔다(계약 02 "내 활동 줄의 날짜 묶음").
  * 받는 동안은 행 스켈레톤, 오늘도 지원 중도 참가 중도 없으면 빈 표시 한 줄
  */
 export function MyActivityRows({
@@ -83,8 +84,10 @@ export function MyActivityRows({
             ))}
           </RowList>
         ) : rows.length > 0 ? (
-          <RowList>
-            {rows.map((mine) => (
+          <MyActivityDaySections
+            items={rows}
+            nowMin={nowMin}
+            renderRow={(mine) => (
               <MyActivityRow
                 key={mine.activityId}
                 mine={mine}
@@ -93,8 +96,8 @@ export function MyActivityRows({
                 selected={mine.activityId === selectedId}
                 onSelect={onSelect}
               />
-            ))}
-          </RowList>
+            )}
+          />
         ) : (
           <EmptyState icon={CARDS_ICON}>
             {emptyText('아직 참여 중인 활동이 없어요')}
