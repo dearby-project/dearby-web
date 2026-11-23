@@ -16,7 +16,7 @@ import {
   isActivityMissing,
   useActivity,
 } from '@/entities/activity';
-import { TimelineCards } from '@/features/activity-timeline';
+import { TimelineCards, useTimeline } from '@/features/activity-timeline';
 import { openLogin } from '@/features/auth';
 import {
   CalendarFeedTile,
@@ -68,6 +68,8 @@ export function DetailPane({
 }) {
   const { data: activity, error, refetch } = useActivity(id);
   const join = useJoinFlow(activity);
+  // 일정 카드와 장소 칸이 같은 타임라인(고른 트랙으로 해석한 일정)을 쓴다
+  const timeline = useTimeline(id);
   // 칸 바닥 CTA: 바깥 링크 활동은 신청 버튼, 앱 참여 활동은 참여 막대(그릴 것이 없으면 바닥째 비운다)
   const footer =
     activity &&
@@ -97,10 +99,15 @@ export function DetailPane({
             <div className="animate-in fade-in-0 duration-300">
               <ActivityDetailView
                 activity={activity}
+                placeSchedules={timeline.timeline?.schedules}
                 // 선발 과정 카드와 일정 카드(타임라인이 없는 서버에서는 지금의 일정 묶음)
                 timeline={(fallback) => (
                   <>
-                    <TimelineCards activity={activity} fallback={fallback} />
+                    <TimelineCards
+                      activity={activity}
+                      flow={timeline}
+                      fallback={fallback}
+                    />
                     <TimetableSummary activity={activity} />
                     <PeopleEntry activityId={activity.id} />
                     <RelatedCard activity={activity} />

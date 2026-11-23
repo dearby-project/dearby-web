@@ -13,7 +13,7 @@ import {
   useActivity,
   useActivitySelection,
 } from '@/entities/activity';
-import { TimelineCards } from '@/features/activity-timeline';
+import { TimelineCards, useTimeline } from '@/features/activity-timeline';
 import { openLogin } from '@/features/auth';
 import {
   CalendarFeedTile,
@@ -69,6 +69,8 @@ export function ActivityPage({ id }: { id: string }) {
   const fromHome = useActivitySelection((state) => state.selection?.id === id);
   const { data: activity, error, refetch } = useActivity(id);
   const join = useJoinFlow(activity);
+  // 일정 카드와 장소 칸이 같은 타임라인(고른 트랙으로 해석한 일정)을 쓴다
+  const timeline = useTimeline(id);
   const host = useActivityHost(activity);
 
   // 되돌아가기는 한 번만 부른다(효과가 다시 돌아도 이력을 두 칸 넘지 않게)
@@ -150,12 +152,17 @@ export function ActivityPage({ id }: { id: string }) {
         {activity ? (
           <ActivityDetailView
             activity={activity}
+            placeSchedules={timeline.timeline?.schedules}
             // 선발 과정 카드와 일정 카드(타임라인이 없는 서버에서는 지금의 일정 묶음)
             timeline={(fallback) => (
               <>
                 {/* 발표가 지난 선발 단계의 결과 질문은 일정 카드 위 첫 카드(시안 ㉖-b3) */}
                 <StageQuestionCard activity={activity} />
-                <TimelineCards activity={activity} fallback={fallback} />
+                <TimelineCards
+                  activity={activity}
+                  flow={timeline}
+                  fallback={fallback}
+                />
                 <TimetableSummary activity={activity} />
                 <PeopleEntry activityId={activity.id} />
                 <TeamEntry

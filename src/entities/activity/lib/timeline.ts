@@ -1,12 +1,12 @@
 import { formatRepeat } from '@dearby/design-system';
-import type { MomentRange, Schedule } from '../model/activity';
+import type { MomentRange, Place, Schedule } from '../model/activity';
 import type {
   ActivityTimeline,
   Selection,
   SelectionStage,
 } from '../model/timeline';
 import { dateOf as calendarDate } from './date-text';
-import { joinParts, placeLine, spanText, whenOf } from './detail';
+import { joinParts, placeTextOf, spanText, whenOf } from './detail';
 import { dateOf, ddayAt, ddayLabel, minuteAt } from './moment';
 import { repeatRuleOf } from './repeat';
 
@@ -149,6 +149,8 @@ export function activityRows(
   period: MomentRange | null,
   schedules: Schedule[],
   nowMin: number,
+  /** 일정마다 장소가 다른 활동이면 활동 장소(일정 줄에 일정의 실제 장소를 붙인다) */
+  activityPlace?: { place: Place | null },
 ): TimelineRow[] {
   const regular = schedules.filter((schedule) => schedule.repeat);
   return [
@@ -162,14 +164,14 @@ export function activityRows(
             title: regular.length === 1 ? '정규 일정' : schedule.title,
             when: joinParts([
               repeatText(schedule),
-              placeLine(schedule.place),
+              placeTextOf(schedule, activityPlace),
               schedule.onlineUrl && '온라인',
             ]),
           }
         : {
             id: schedule.id,
             title: schedule.title,
-            when: whenOf(schedule, nowMin),
+            when: whenOf(schedule, nowMin, activityPlace),
             // 보강(계약 "보강은 일정을 하나 따로 추가하고 보강으로 표시")
             dday: schedule.makeup ? '보강' : undefined,
           },

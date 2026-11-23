@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import {
   ActionTiles,
@@ -24,7 +24,13 @@ import { startNavigation, useNow } from '@/shared/lib';
 import { chooseText, groupsChanging } from '../lib/choices';
 import { detailOf, scheduleGroupsOf } from '../lib/detail';
 import { nowMinute } from '../lib/moment';
-import type { ActivityRecord } from '../model/activity';
+import {
+  placeGroupsOf,
+  placeName,
+  type PlaceGroup,
+} from '../lib/schedule-place';
+import type { ActivityRecord, Schedule } from '../model/activity';
+import { PlaceSheet } from './PlaceSheet';
 import { trackIconOf } from './track-icons';
 
 /** 상세 안의 작은 카드 */
@@ -96,6 +102,55 @@ function Pending({ names }: { names: string[] }) {
   );
 }
 
+/** 일정마다 장소가 다를 때의 장소 목록: 이름 · 그 장소의 일정 수. 한 줄이 한 단추라 "장소 이름, 일정 3개"로 읽힌다 */
+function PlaceList({
+  groups,
+  onOpen,
+  className,
+}: {
+  groups: PlaceGroup[];
+  onOpen: (key: string) => void;
+  className?: string;
+}) {
+  return (
+    <div className={className}>
+      <Text as="p" variant="caption" tone="muted">
+        일정마다 장소가 달라요
+      </Text>
+      <ul className="mt-1">
+        {groups.map((group) => {
+          const name = placeName(group.place);
+          const count = `일정 ${group.uses.length}개`;
+          return (
+            <li key={group.key}>
+              <button
+                type="button"
+                aria-label={`${name}, ${count}`}
+                onClick={() => onOpen(group.key)}
+                className="touch-target flex w-full items-center gap-2 rounded-lg py-2 text-left outline-none pressable focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Icon name="place" className="size-4 shrink-0" />
+                <Text
+                  as="span"
+                  variant="body"
+                  weight="semibold"
+                  className="min-w-0 flex-1 truncate"
+                >
+                  {name}
+                </Text>
+                <Text as="span" variant="caption" tone="muted">
+                  {count}
+                </Text>
+                <Icon name="chevronRight" className="size-4 shrink-0" />
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 /**
  * 활동 상세 본문(시안 ③ · ④). 디자인 시스템 ActivityDetail의 부품을 다시 조립한다:
  * 머리의 구분 고르기(Picker)는 하드코딩된 목록이라 쓰지 않고, 행동 타일 줄은 동작하는 타일만 받아 놓는다(actions: 내 활동에 추가 · 열리면 알림 · 캘린더 구독).
@@ -108,6 +163,7 @@ export function ActivityDetailView({
   approved,
   actions,
   timeline,
+  placeSchedules,
 }: {
   activity: ActivityRecord;
   /** 승인된 참여자 수(개설자 보기에서만 안다) */
@@ -122,7 +178,13 @@ export function ActivityDetailView({
    * 없으면 지금의 일정 묶음을 그린다
    */
   timeline?: (fallback: ReactNode) => ReactNode;
+  /**
+   * 일정마다 장소가 다른지 가르는 일정들(타임라인의 일정, 내 구분으로 해석한 것). 없으면 활동에 적은 일정으로 가른다.
+   * 장소가 둘 이상이면 장소 칸에 "일정마다 장소가 달라요"와 장소 목록을 더한다
+   */
+  placeSchedules?: Schedule[];
 }) {
+  const [openedPlace, setOpenedPlace] = useState<string | null>(null);
   const nowMin = nowMinute(useNow(60_000));
   const d = detailOf(activity, nowMin, approved);
   const { groups, note } = scheduleGroupsOf(activity, nowMin);
@@ -145,6 +207,12 @@ export function ActivityDetailView({
     activity.benefits.length > 0 || benefitsPending.length > 0;
   const placeDetail =
     place && (place.name ?? place.address) ? place : undefined;
+  const placeGroups = placeGroupsOf(
+    placeSchedules ?? activity.schedules,
+    place,
+  );
+  const manyPlaces = placeGroups.length > 1;
+  const openedGroup = placeGroups.find((group) => group.key === openedPlace);
   // 지금의 일정 묶음(선발 과정 / 활동 일정 목록). 타임라인 카드가 없는 서버에서 되돌아갈 때도 이것을 그린다
   const scheduleBlock = (groups.length > 0 || note || links.length > 0) && (
     <div className="mt-7">
@@ -222,29 +290,41 @@ export function ActivityDetailView({
           )}
         </Section>
       )}
-      {(placeDetail || placePending.length > 0) && (
+      {(placeDetail || manyPlaces || placePending.length > 0) && (
         <Section title="장소">
           {placePending.length > 0 ? (
             <Pending names={placePending} />
           ) : (
-            placeDetail && (
+            (placeDetail || manyPlaces) && (
               <>
-                {placeDetail.name && (
+                {placeDetail?.name && (
                   <Text as="p" variant="innerTitle">
                     {placeDetail.name}
                   </Text>
                 )}
-                {placeDetail.address && (
+                {placeDetail?.address && (
                   <Text as="p" variant="caption" tone="muted">
                     {placeDetail.address}
                   </Text>
                 )}
-                <PlaceMapCard place={placeDetail} />
+                {placeDetail && <PlaceMapCard place={placeDetail} />}
+                {manyPlaces && (
+                  <PlaceList
+                    groups={placeGroups}
+                    onOpen={setOpenedPlace}
+                    className={placeDetail ? 'mt-4' : undefined}
+                  />
+                )}
               </>
             )
           )}
         </Section>
       )}
+      <PlaceSheet
+        group={openedGroup ?? null}
+        nowMin={nowMin}
+        onClose={() => setOpenedPlace(null)}
+      />
       {opener && (
         <Section title="개설자">
           <OpenerRow

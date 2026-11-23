@@ -25,6 +25,8 @@ export { dayOf } from './lib/date';
 // 'yyyy-MM-dd' ↔ 달력 Date. moment.ts의 dateOf(날짜 글)와 이름이 겹쳐 바깥에는 calendarDateOf로 낸다
 export { dateOf as calendarDateOf, textOf } from './lib/date-text';
 export {
+  placeUseLine,
+  whenText,
   joinParts,
   joinsInApp,
   periodText,
@@ -134,7 +136,20 @@ export {
   useActivitySelection,
   type ActivitySelection,
 } from './model/selection';
+export {
+  effectivePlace,
+  hasPlace,
+  placeGroupsOf,
+  placeName,
+  placesDiffer,
+  type PlaceGroup,
+} from './lib/schedule-place';
 export { ActivityDetailView } from './ui/ActivityDetailView';
+export { PlaceSheet } from './ui/PlaceSheet';
+export {
+  ScheduleDetailSheet,
+  type ScheduleDetail,
+} from './ui/ScheduleDetailSheet';
 export { ApplyButton } from './ui/ApplyButton';
 export { ActivityDetailSkeleton } from './ui/skeletons';
 export { DayHeader, DayTitleHeader } from './ui/DayHeader';
