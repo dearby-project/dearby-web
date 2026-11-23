@@ -30,6 +30,7 @@ import {
   placesDiffer,
   recruitDdayLabel,
   recruitText,
+  resolvedPlace,
   scheduleChanges,
   ScheduleChangeList,
   ScheduleDetailSheet,
@@ -100,12 +101,14 @@ export function TimelineCards({
   const { trackChoice, datesHidden, selection } = timeline;
   const chosen = chosenTrackText(timeline);
   // 일정마다 장소가 다른 활동에서만 일정 줄에 장소를 보인다(모두 같은 장소면 줄을 더 길게 만들지 않는다)
-  const perPlace = placesDiffer(timeline.schedules, activity.place);
+  // 일정이 장소를 적지 않았을 때 물려받는 활동 장소: 장소를 덮어쓰는 트랙을 고르기 전에는 활동의 기본 장소, 고른 뒤에는 그 트랙의 장소
+  const activityPlace = resolvedPlace(activity, trackChoice.trackIds);
+  const perPlace = placesDiffer(timeline.schedules, activityPlace);
   const schedule = activityRows(
     timeline.period,
     timeline.schedules,
     nowMin,
-    perPlace ? { place: activity.place } : undefined,
+    perPlace ? { place: activityPlace } : undefined,
   );
   const detailOf = (id: string): ScheduleDetail | undefined => {
     const item = timeline.schedules.find((candidate) => candidate.id === id);
@@ -113,7 +116,7 @@ export function TimelineCards({
     return {
       title: item.title,
       when: whenText(item, nowMin),
-      place: effectivePlace(item.place, isOnline(item), activity.place),
+      place: effectivePlace(item.place, isOnline(item), activityPlace),
       online: isOnline(item),
       onlineUrl: item.onlineUrl,
       note: item.makeup ? '보강' : undefined,
@@ -217,7 +220,7 @@ export function TimelineCards({
               schedules={timeline.schedules}
               holidays={holidays.data?.holidays ?? []}
               today={dayKeyAt(nowMin)}
-              activityPlace={activity.place}
+              activityPlace={activityPlace}
               perPlace={perPlace}
               onOpen={setOpened}
             />

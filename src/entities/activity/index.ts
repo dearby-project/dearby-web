@@ -143,6 +143,7 @@ export {
   placeGroupsOf,
   placeName,
   placesDiffer,
+  resolvedPlace,
   type PlaceGroup,
 } from './lib/schedule-place';
 export { ActivityDetailView } from './ui/ActivityDetailView';
