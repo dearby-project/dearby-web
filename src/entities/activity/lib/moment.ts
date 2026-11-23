@@ -42,6 +42,16 @@ export const dateOf = (moment: Moment, nowMin: number) =>
   dateText(moment.date, coreSeconds(nowMin)) ?? '';
 
 /**
+ * 날짜 묶음 소제목 글(계약 02 "내 활동 줄의 날짜 묶음"): 오늘이면 "오늘", 내일이면 "내일", 그 밖에는 "11월 25일 (수)"(해가 다르면 앞에 해).
+ * day는 서울 날짜 `yyyy-MM-dd`. 읽을 수 없는 날짜면 빈 글
+ */
+export function dayTitle(day: string, nowMin: number) {
+  if (day === dayKeyAt(nowMin)) return '오늘';
+  if (day === dayKeyAt(nowMin + 24 * 60)) return '내일';
+  return dateText(day, coreSeconds(nowMin)) ?? '';
+}
+
+/**
  * D-day 글자(시안 "24시간 이하라면 oo시 oo분 후"). 글자는 공용 코어가 정한다(countdownText): 24시간 넘게 남으면 `D-6`(서울 날짜 차),
  * 24시간 이하면 `4시간 19분 후`(분이 0이면 `4시간 후`), 1시간 미만이면 `35분 후`. 이미 지났으면 undefined.
  * target은 그 분이 끝날 때까지 유효한 마감이면 `minuteAt(…, 'end')`, 시작이면 `'start'`다

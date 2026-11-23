@@ -1,16 +1,11 @@
 'use client';
 
-import { Fragment } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Button, RowList, Skeleton } from '@dearby/design-system';
-import { DayHeader, nowMinute, prefetchActivity } from '@/entities/activity';
-import {
-  isPersonal,
-  useMyActivityHistory,
-  type MyEntry,
-} from '@/entities/participation';
-import { MyActivityRow } from '@/features/my-activities';
+import { nowMinute, prefetchActivity } from '@/entities/activity';
+import { isPersonal, useMyActivityHistory } from '@/entities/participation';
+import { MyActivityDaySections, MyActivityRow } from '@/features/my-activities';
 import { AddPastActivity, PersonalRow } from '@/features/past-activity';
 import { cameFromApp, startNavigation, useNow } from '@/shared/lib';
 import {
@@ -44,21 +39,9 @@ export function MyActivitiesSkeleton() {
   );
 }
 
-/** 날짜(`date`)가 같은 것끼리 묶는다(서버가 날짜 순으로 준다). 날짜를 모르는 것은 맨 아래 한 묶음 */
-function groupByDate(items: MyEntry[]) {
-  const groups: { day: string | null; items: MyEntry[] }[] = [];
-  for (const item of items) {
-    const day = item.date ?? null;
-    const last = groups.at(-1);
-    if (last?.day === day) last.items.push(item);
-    else groups.push({ day, items: [item] });
-  }
-  return groups;
-}
-
 /**
- * 내 활동(/my-activities, 시안 ⑧-0 참여 이력): 담은 활동 전부(지원함 · 찜 · 참여 중 · 끝남)를 날짜별로 이어 놓는다.
- * 날짜 소제목 아래에 홈의 내 활동과 같은 행이고, 과거가 위 · 미래가 아래다(GET /v1/my-activities?sort=DATE).
+ * 내 활동(/my-activities, 시안 ⑧-0 참여 이력): 담은 활동 전부(지원함 · 찜 · 참여 중 · 끝남)를 줄마다의 다음 날짜로 묶어 놓는다(계약 02 "내 활동 줄의 날짜 묶음").
+ * 날짜 소제목("오늘" · "내일" · "11월 25일 (수)") 아래에 홈의 내 활동과 같은 행이고, 가까운 날짜가 위 · 다음 날짜가 없는 줄(끝난 활동 · 개인 기록)은 맨 아래 "날짜 없음"이다(GET /v1/my-activities?sort=DATE).
  * 행을 누르면 활동 화면. 맨 위 "지난 활동 추가"(계약 05)로 Dearby를 쓰기 전에 참여한 활동을 남기고, 목록에 없는 활동의 개인 기록은 링크 없는 행("본인이 기록함", 누르면 고치기 · 지우기)으로 섞인다.
  * 아래 떠 있는 "캘린더 구독" 알약은 설정의 캘린더 구독 화면으로 간다. 시안의 팔로우 탭 · 지도 보기(⑩)는 계약(팔로우 목록은 설정)과 서버(지오코딩 없음)에 없어 그리지 않았다(앱도 같은 기준)
  */
@@ -113,30 +96,27 @@ export function MyActivitiesPage({ openPast = false }: { openPast?: boolean }) {
             {emptyText('아직 담은 활동이 없어요')}
           </EmptyState>
         ) : (
-          groupByDate(items).map((group, index) => (
-            <Fragment key={`${group.day ?? 'none'}-${index}`}>
-              {group.day && <DayHeader day={group.day} nowMin={nowMin} />}
-              <RowList>
-                {group.items.map((mine) =>
-                  isPersonal(mine) ? (
-                    <PersonalRow key={mine.personal.id} entry={mine} />
-                  ) : (
-                    <MyActivityRow
-                      key={mine.activityId}
-                      mine={mine}
-                      nowMin={nowMin}
-                      live={false}
-                      selected={false}
-                      onSelect={(id) => {
-                        prefetchActivity(queryClient, id);
-                        go(`/activities/${id}`);
-                      }}
-                    />
-                  ),
-                )}
-              </RowList>
-            </Fragment>
-          ))
+          <MyActivityDaySections
+            items={items}
+            nowMin={nowMin}
+            renderRow={(mine) =>
+              isPersonal(mine) ? (
+                <PersonalRow key={mine.personal.id} entry={mine} />
+              ) : (
+                <MyActivityRow
+                  key={mine.activityId}
+                  mine={mine}
+                  nowMin={nowMin}
+                  live={false}
+                  selected={false}
+                  onSelect={(id) => {
+                    prefetchActivity(queryClient, id);
+                    go(`/activities/${id}`);
+                  }}
+                />
+              )
+            }
+          />
         )}
       </div>
     </AppShell>
