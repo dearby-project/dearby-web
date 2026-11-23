@@ -58,7 +58,7 @@ export function QueueIntro({
       </div>
       <div className="text-center">
         <Text variant="section" className="mb-1.5">
-          오늘 활동 {total}개를 골랐어요
+          오늘 시리즈 {total}개를 골랐어요
         </Text>
         <Text as="p" variant="caption" tone="muted">
           {personalized

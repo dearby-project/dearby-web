@@ -581,12 +581,17 @@ export function MatchQueueModal({
                           {field.name} 분야 덜 보기
                         </DropdownMenuItem>
                       ))}
+                      {/* 시리즈에 다른 기수가 있으면 이 기수만 빠지고 카드는 남는다 */}
                       <DropdownMenuItem
+                        className="flex-col items-start justify-center gap-0.5 py-2"
                         onSelect={() => leave(QUEUE_SIGNAL.INELIGIBLE)}
                       >
-                        {item && item.activityCount > 1
-                          ? '이 기수는 자격이 안 돼요'
-                          : '지원 자격이 안 돼요'}
+                        지원 자격이 안 돼요
+                        {item && item.activityCount > 1 && (
+                          <span className="text-caption font-normal text-muted-foreground">
+                            이 기수만 빼고 다른 기수를 보여 줘요
+                          </span>
+                        )}
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
