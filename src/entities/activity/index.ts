@@ -123,6 +123,7 @@ export type {
   TrackGroupSummary,
   TrackSettingsBody,
 } from './model/activity';
+export { isOnline } from './model/activity';
 export type { Holiday, HolidayOverlap, Holidays } from './model/holidays';
 export type {
   ActivityTimeline,

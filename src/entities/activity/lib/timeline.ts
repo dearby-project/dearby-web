@@ -1,5 +1,10 @@
 import { formatRepeat } from '@dearby/design-system';
-import type { MomentRange, Place, Schedule } from '../model/activity';
+import {
+  isOnline,
+  type MomentRange,
+  type Place,
+  type Schedule,
+} from '../model/activity';
 import type {
   ActivityTimeline,
   Selection,
@@ -165,7 +170,7 @@ export function activityRows(
             when: joinParts([
               repeatText(schedule),
               placeTextOf(schedule, activityPlace),
-              schedule.onlineUrl && '온라인',
+              isOnline(schedule) && '온라인',
             ]),
           }
         : {

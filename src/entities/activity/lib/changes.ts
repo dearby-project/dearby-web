@@ -1,4 +1,8 @@
-import type { OccurrenceChange, Schedule } from '../model/activity';
+import {
+  isOnline,
+  type OccurrenceChange,
+  type Schedule,
+} from '../model/activity';
 import type { Holiday } from '../model/holidays';
 import { joinParts, placeLine } from './detail';
 import { dateOf } from './moment';
@@ -35,7 +39,7 @@ function changedText(schedule: Schedule, change: OccurrenceChange) {
     change.title ?? schedule.title,
     time,
     change.place && (change.place.name ?? placeLine(change.place)),
-    change.onlineUrl && '접속 링크 바뀜',
+    isOnline(change) && '접속 링크 바뀜',
   ]);
 }
 

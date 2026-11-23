@@ -1,10 +1,11 @@
-import type {
-  Moment,
-  OccurrenceChange,
-  Place,
-  Schedule,
-  ScheduleRepeat,
-  ServerWeekday,
+import {
+  isOnline,
+  type Moment,
+  type OccurrenceChange,
+  type Place,
+  type Schedule,
+  type ScheduleRepeat,
+  type ServerWeekday,
 } from '../model/activity';
 import type { Holiday } from '../model/holidays';
 
@@ -23,7 +24,10 @@ export type ScheduleOccurrence = {
   from: Moment;
   to: Moment | null;
   place: Place | null;
+  /** 접속 링크(볼 수 있는 사람에게만, 없으면 null) */
   onlineUrl: string | null;
+  /** 온라인인지(링크를 볼 수 없어도 true, isOnline) */
+  online: boolean;
   /** 반복 일정의 회차인지 */
   repeating: boolean;
   /** "이 일정만" 고친 회차 */
@@ -161,6 +165,7 @@ function expand(
     title: schedule.title,
     place: schedule.place,
     onlineUrl: schedule.onlineUrl,
+    online: isOnline(schedule),
     makeup: schedule.makeup ?? false,
   };
   if (!schedule.repeat) {
@@ -204,6 +209,7 @@ function expand(
         : null,
       place: change?.place ?? schedule.place,
       onlineUrl: change?.onlineUrl ?? schedule.onlineUrl,
+      online: (change ? isOnline(change) : false) || isOnline(schedule),
       repeating: true,
       changed: Boolean(change && !change.cancelled),
       cancelled: change?.cancelled ?? false,

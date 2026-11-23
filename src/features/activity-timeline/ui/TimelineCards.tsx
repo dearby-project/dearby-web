@@ -41,6 +41,7 @@ import {
   type ScheduleDetail,
   type TimelineRow,
   useActivityHolidays,
+  isOnline,
 } from '@/entities/activity';
 import { startNavigation, useNow } from '@/shared/lib';
 import { LoadError } from '@/shared/ui';
@@ -112,8 +113,8 @@ export function TimelineCards({
     return {
       title: item.title,
       when: whenText(item, nowMin),
-      place: effectivePlace(item.place, item.onlineUrl, activity.place),
-      online: Boolean(item.onlineUrl),
+      place: effectivePlace(item.place, isOnline(item), activity.place),
+      online: isOnline(item),
       onlineUrl: item.onlineUrl,
       note: item.makeup ? '보강' : undefined,
     };
@@ -122,6 +123,7 @@ export function TimelineCards({
   // 선발 중인 지원자: 진행 상태가 있고 탈락하지도 확정되지도 않았다
   const selecting =
     applicant && !isConfirmed(selection) && !failedStage(selection);
+  // 볼 수 있는 링크만(볼 수 없는 일정은 줄에 "온라인"만 보인다)
   const links = timeline.schedules.filter((item) => item.onlineUrl);
   // 달력 · 주간 보기는 날짜 있는 일정이 있는 프로그램에만(이벤트는 시간표로 본다)
   const viewable =

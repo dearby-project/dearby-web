@@ -100,7 +100,7 @@ function placeOf(
 ) {
   return perPlace
     ? placeName(
-        effectivePlace(occurrence.place, occurrence.onlineUrl, activityPlace),
+        effectivePlace(occurrence.place, occurrence.online, activityPlace),
       )
     : placeText(occurrence.place);
 }
@@ -113,12 +113,8 @@ function detailOf(
   return {
     title: occurrence.title,
     when: `${dateText(occurrence.date)} ${timeText(occurrence)}`,
-    place: effectivePlace(
-      occurrence.place,
-      occurrence.onlineUrl,
-      activityPlace,
-    ),
-    online: Boolean(occurrence.onlineUrl),
+    place: effectivePlace(occurrence.place, occurrence.online, activityPlace),
+    online: occurrence.online,
     onlineUrl: occurrence.onlineUrl,
     note: occurrence.cancelled
       ? '취소'
@@ -434,7 +430,7 @@ function DayList({
                   occurrence.title,
                   timeText(occurrence),
                   place,
-                  occurrence.onlineUrl && '온라인',
+                  occurrence.online && '온라인',
                   occurrence.cancelled && '취소',
                   occurrence.makeup && '보강',
                   !occurrence.cancelled && occurrence.changed && '바뀜',
@@ -464,9 +460,9 @@ function DayList({
                   >
                     {occurrence.title}
                   </Text>
-                  {(place || occurrence.onlineUrl) && (
+                  {(place || occurrence.online) && (
                     <Text as="p" variant="micro" tone="muted" truncate>
-                      {[place, occurrence.onlineUrl && '온라인']
+                      {[place, occurrence.online && '온라인']
                         .filter(Boolean)
                         .join(' · ')}
                     </Text>

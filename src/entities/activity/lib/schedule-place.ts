@@ -1,4 +1,9 @@
-import type { OccurrenceChange, Place, Schedule } from '../model/activity';
+import {
+  isOnline,
+  type OccurrenceChange,
+  type Place,
+  type Schedule,
+} from '../model/activity';
 
 // 일정(회차)마다 다른 장소(계약 02 "장소와 온라인", 서버 캘린더 내보내기 CalendarEntries.kt와 같은 물려받기 규칙).
 // 회차 장소 = 회차 장소 ?: 일정 장소 ?: (회차 · 일정에 접속 링크가 없을 때만) 활동 장소
@@ -17,14 +22,17 @@ export const hasPlace = (place: Place | null | undefined): place is Place =>
 export const placeKey = (place: Place) =>
   `${clean(place.name)}\n${clean(place.address)}`;
 
-/** 회차(일정)의 실제 장소. 온라인만인 것은 null */
+/**
+ * 회차(일정)의 실제 장소. 온라인만인 것은 null. online은 접속 링크가 있는지(isOnline: 링크를 볼 수 없어 onlineUrl이 null이어도
+ * 온라인이면 true라 보는 사람에 따라 장소가 달라지지 않는다)
+ */
 export function effectivePlace(
   own: Place | null | undefined,
-  onlineUrl: string | null | undefined,
+  online: boolean,
   activityPlace: Place | null | undefined,
 ): Place | null {
   if (hasPlace(own)) return own;
-  if (onlineUrl) return null;
+  if (online) return null;
   return hasPlace(activityPlace) ? activityPlace : null;
 }
 
@@ -61,7 +69,7 @@ export function placeGroupsOf(
   for (const schedule of schedules) {
     const own = effectivePlace(
       schedule.place,
-      schedule.onlineUrl,
+      isOnline(schedule),
       activityPlace,
     );
     if (own) add(own, { key: schedule.id, schedule, change: null });

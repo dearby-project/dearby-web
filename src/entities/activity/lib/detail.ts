@@ -1,10 +1,11 @@
 import { formatRepeat, type ActivityDetailData } from '@dearby/design-system';
 import { hostOf } from '@/entities/program';
-import type {
-  ActivityRecord,
-  MomentRange,
-  Place,
-  Schedule,
+import {
+  isOnline,
+  type ActivityRecord,
+  type MomentRange,
+  type Place,
+  type Schedule,
 } from '../model/activity';
 import {
   chooseText,
@@ -128,13 +129,13 @@ export function whenText(schedule: Schedule, nowMin: number) {
  * (일정 장소, 없으면 활동 장소)의 이름이고, 그 밖에는 지금처럼 일정에 적은 장소만(활동 장소를 줄마다 되풀이하지 않는다)
  */
 export function placeTextOf(
-  schedule: Pick<Schedule, 'place' | 'onlineUrl'>,
+  schedule: Pick<Schedule, 'place' | 'onlineUrl' | 'online'>,
   activityPlace?: { place: Place | null },
 ) {
   if (!activityPlace) return placeLine(schedule.place);
   return (
     placeName(
-      effectivePlace(schedule.place, schedule.onlineUrl, activityPlace.place),
+      effectivePlace(schedule.place, isOnline(schedule), activityPlace.place),
     ) || undefined
   );
 }
@@ -170,7 +171,7 @@ export function whenOf(
   return joinParts([
     whenText(schedule, nowMin),
     placeTextOf(schedule, activityPlace),
-    schedule.onlineUrl && '온라인',
+    isOnline(schedule) && '온라인',
   ]);
 }
 
