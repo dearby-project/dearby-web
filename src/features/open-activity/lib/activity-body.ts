@@ -5,6 +5,7 @@ import {
   type JoinMode,
   type Moment,
 } from '@/entities/activity';
+import { placeBodyOf, placeValueOf, type PlaceValue } from '@/entities/place';
 import { withScheme } from '@/shared/lib';
 import {
   scheduleValuesOf,
@@ -21,7 +22,7 @@ export type ActivityValues = {
   name: string;
   recruitFrom: MomentValue;
   recruitTo: MomentValue;
-  place: string;
+  place: PlaceValue;
   joinMode: JoinMode;
   capacity: string;
   minParticipants: string;
@@ -44,7 +45,7 @@ export function initialValues(
     name: source ? nextName(source.name) : '',
     recruitFrom: EMPTY_MOMENT,
     recruitTo: EMPTY_MOMENT,
-    place: source?.place?.short ?? source?.place?.name ?? '',
+    place: placeValueOf(source?.place),
     joinMode: copied ? source.joinMode : 'APPROVAL',
     capacity: copied ? String(source.capacity ?? '') : '',
     minParticipants: copied ? String(source.minParticipants ?? '') : '',
@@ -72,7 +73,6 @@ export function bodyOf(
   values: ActivityValues,
 ): ActivityBody {
   const inApp = joinsInApp(values);
-  const place = values.place.trim();
   return {
     programId,
     name: values.name.trim(),
@@ -80,7 +80,7 @@ export function bodyOf(
       from: momentOf(values.recruitFrom),
       to: momentOf(values.recruitTo),
     },
-    place: place ? { name: place, short: place } : null,
+    place: placeBodyOf(values.place),
     applyUrl: inApp ? null : withScheme(values.applyUrl.trim()) || null,
     schedules: schedulesBody(values.schedules),
     joinMode: values.joinMode,

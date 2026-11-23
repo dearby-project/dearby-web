@@ -7,9 +7,15 @@ import {
   startsOnRule,
   textOf,
   type ActivityBody,
-  type Place,
   type Schedule,
 } from '@/entities/activity';
+import {
+  emptyPlace,
+  placeBodyOf,
+  placeSummary,
+  placeValueOf,
+  type PlaceValue,
+} from '@/entities/place';
 import { withScheme } from '@/shared/lib';
 
 // 활동 폼의 일정(시안 ㉙-c · ㉙-c3 ~ c8, 서버 docs/api/activity.md "일정" · "반복", #118)
@@ -34,7 +40,7 @@ export type ScheduleValue = {
   endDate: string;
   endTime: string;
   /** 오프라인 장소 한 칸(활동 장소 칸과 같은 규칙: 이름 · 짧은 꼴로 보낸다). 없으면 '' */
-  place: string;
+  place: PlaceValue;
   /** 온라인 링크(https만). 없으면 '' */
   onlineUrl: string;
   /** 반복(활동 일정에만). 안 함이면 null */
@@ -60,7 +66,7 @@ export const blankSchedule = (phase: Phase): ScheduleValue => ({
   time: '',
   endDate: '',
   endTime: '',
-  place: '',
+  place: emptyPlace,
   onlineUrl: '',
   repeat: null,
 });
@@ -75,10 +81,6 @@ export function scheduleValuesOf(schedules: Schedule[]): ScheduleValue[] {
   );
 }
 
-/** 장소 칸의 글(짧은 꼴, 없으면 이름) */
-export const placeTextOf = (place: Partial<Place> | null | undefined) =>
-  place?.short ?? place?.name ?? '';
-
 /** 서버 일정 하나 → 폼 값. 글자 날짜만 있는 일정은 date가 ''다(활동 고치기는 그대로 되돌려 보낸다) */
 export const scheduleValueOf = (schedule: Schedule): ScheduleValue => ({
   key: newKey(),
@@ -89,7 +91,7 @@ export const scheduleValueOf = (schedule: Schedule): ScheduleValue => ({
   time: schedule.from?.time ?? '',
   endDate: schedule.to?.date ?? '',
   endTime: schedule.to?.time ?? '',
-  place: placeTextOf(schedule.place),
+  place: placeValueOf(schedule.place),
   onlineUrl: schedule.onlineUrl ?? '',
   repeat: schedule.repeat && repeatRuleOf(schedule.repeat),
 });
@@ -150,9 +152,7 @@ export const schedulesBody = (
       : null,
     dateLabel: null,
     statusOptions: [],
-    place: value.place.trim()
-      ? { name: value.place.trim(), short: value.place.trim() }
-      : null,
+    place: placeBodyOf(value.place),
     onlineUrl: onlineUrlOf(value) || null,
     // 반복은 활동 일정에만(선발 과정에 보내면 서버 400)
     repeat:
@@ -177,7 +177,10 @@ const dayText = (date: string) => {
  */
 export function whenText(value: ScheduleValue) {
   if (!value.date)
-    return joinParts([value.origin?.dateLabel ?? '날짜 미정', value.place]);
+    return joinParts([
+      value.origin?.dateLabel ?? '날짜 미정',
+      placeSummary(value.place),
+    ]);
   const start = `${dayText(value.date)}${value.time ? ` ${value.time}` : ''}`;
   const endDay =
     value.endDate && value.endDate !== value.date ? dayText(value.endDate) : '';
@@ -192,7 +195,7 @@ export function whenText(value: ScheduleValue) {
   return joinParts([
     repeat,
     when,
-    value.place.trim(),
+    placeSummary(value.place),
     value.onlineUrl.trim() && '온라인',
   ]);
 }

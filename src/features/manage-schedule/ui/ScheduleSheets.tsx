@@ -19,6 +19,12 @@ import {
   textOf,
   type OccurrenceChangeInput,
 } from '@/entities/activity';
+import {
+  isPlaceEmpty,
+  PlacePicker,
+  placeBodyOf,
+  placeValueOf,
+} from '@/entities/place';
 import { dateText } from '@/entities/timetable';
 import { withScheme } from '@/shared/lib';
 import { AdaptiveSheetContent } from '@/shared/ui';
@@ -265,7 +271,7 @@ function OccurrenceForm({ host }: { host: ScheduleHost }) {
   const [toTime, setToTime] = useState(
     saved?.toTime ?? schedule.to?.time ?? '',
   );
-  const [place, setPlace] = useState(saved?.place?.name ?? '');
+  const [place, setPlace] = useState(placeValueOf(saved?.place));
   const [online, setOnline] = useState(saved?.onlineUrl ?? '');
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -296,7 +302,7 @@ function OccurrenceForm({ host }: { host: ScheduleHost }) {
         fromTime &&
         fromTime !== schedule.from?.time && { fromTime }),
       ...(ends && toTime && toTime !== schedule.to?.time && { toTime }),
-      ...(place.trim() && { place: { name: place.trim() } }),
+      ...(!isPlaceEmpty(place) && { place: placeBodyOf(place) ?? undefined }),
       ...(url && { onlineUrl: url }),
     };
     return Object.keys(change).length > 1 ? change : '바꿀 것을 넣어 주세요';
@@ -353,17 +359,13 @@ function OccurrenceForm({ host }: { host: ScheduleHost }) {
               </div>
             </Field>
           )}
-          <Field>
-            <FieldLabel htmlFor="occurrence-place">장소</FieldLabel>
-            <Input
-              id="occurrence-place"
-              value={place}
-              onChange={(event) => setPlace(event.target.value)}
-              maxLength={100}
-              placeholder={schedule.place?.name ?? '바꿀 때만'}
-              autoComplete="off"
-            />
-          </Field>
+          <PlacePicker
+            id="occurrence-place"
+            legend="장소"
+            value={place}
+            onChange={setPlace}
+            namePlaceholder={schedule.place?.name ?? undefined}
+          />
           <Field>
             <FieldLabel htmlFor="occurrence-online">접속 링크</FieldLabel>
             <Input
