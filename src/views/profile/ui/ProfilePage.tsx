@@ -130,7 +130,6 @@ function MyActivityHistory() {
                     key={mine.activityId}
                     mine={mine}
                     nowMin={nowMin}
-                    live={false}
                     selected={false}
                     onSelect={open}
                   />
