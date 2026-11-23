@@ -13,7 +13,7 @@ import { CARDS_ICON, EmptyState, emptyText } from '@/shared/ui';
 const SHOWN = 5;
 
 /**
- * 홈의 내 활동 본문(시안 ① 간결 행, 계약 02 "홈의 오늘과 내 활동"): 위에서부터 빠른 단추 · 오늘(today, 시간표 쪽이 그린다) ·
+ * 홈의 내 활동 본문(시안 ① 간결 행, 계약 02 "홈의 오늘과 내 활동"): 위에서부터 빠른 단추 · Live 카드(today, 시간표 쪽이 그린다. 진행 중인 활동은 이 줄들에서 빠진다) ·
  * 지원 중(선발 중, 서버 순서) · 참가 중(참여 중 · 시작 전). 구분선으로 나눈 행이고 묶음 소제목은 없다(행의 상태 글리프가 구분한다).
  * 받는 동안은 행 스켈레톤, 오늘도 지원 중도 참가 중도 없으면 빈 표시 한 줄
  */
@@ -43,60 +43,69 @@ export function MyActivityRows({
   const applying = items
     .filter((mine) => mine.status === 'SELECTING')
     .slice(0, SHOWN);
+  // 지금 진행 중인 활동은 맨 위 Live 카드가 보여 주어 줄에서 뺀다. 진행이 끝나거나 시작하면 카드와 줄이 저절로 옮겨 간다
   const participating = items
     .filter(
-      (mine) => mine.status === 'PARTICIPATING' || mine.status === 'WAITING',
+      (mine) =>
+        (mine.status === 'PARTICIPATING' || mine.status === 'WAITING') &&
+        !liveIds.has(mine.activityId),
     )
     .slice(0, SHOWN);
   const rows = [...applying, ...participating];
+  // 줄이 비었어도 진행 중인 활동이 카드로 올라가 있으면 빈 표시를 두지 않는다
+  const onlyLive =
+    rows.length === 0 && items.some((mine) => liveIds.has(mine.activityId));
   return (
-    <section aria-labelledby="home-mine" className="mt-4 first:mt-0">
-      <Text id="home-mine" variant="section" className="mb-2.5">
-        {/* 담은 활동 전부를 날짜별로 보는 화면(시안 "내 활동 ›") */}
-        <Link
-          href="/my-activities"
-          onNavigate={() => startNavigation('/my-activities')}
-          className="relative touch-target inline-flex items-center gap-1 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          내 활동
-          <Icon
-            name="chevronRight"
-            className="size-[17px] text-muted-foreground"
-          />
-        </Link>
-      </Text>
-      {today && <div className="mb-2 flex flex-col gap-4">{today}</div>}
-      {loading ? (
-        <RowList>
-          {[0, 1, 2].map((i) => (
-            <div key={i} aria-hidden className="flex gap-3 py-3">
-              <Skeleton className="size-16 rounded-md" />
-              <div className="flex flex-1 flex-col gap-2">
-                <Skeleton className="h-3 w-1/2" />
-                <Skeleton className="h-5 w-3/4" />
-                <Skeleton className="h-3 w-2/3" />
-              </div>
-            </div>
-          ))}
-        </RowList>
-      ) : rows.length > 0 ? (
-        <RowList>
-          {rows.map((mine) => (
-            <MyActivityRow
-              key={mine.activityId}
-              mine={mine}
-              nowMin={nowMin}
-              live={liveIds.has(mine.activityId)}
-              selected={mine.activityId === selectedId}
-              onSelect={onSelect}
+    <>
+      {/* 맨 위: 오늘 시간표 단추와 Live 카드(진행 중인 활동만, 없으면 비어 자리도 없다) */}
+      <div className="mb-4 flex flex-col gap-4 empty:hidden">{today}</div>
+      <section aria-labelledby="home-mine" className="mt-4 first:mt-0">
+        <Text id="home-mine" variant="section" className="mb-2.5">
+          {/* 담은 활동 전부를 날짜별로 보는 화면(시안 "내 활동 ›") */}
+          <Link
+            href="/my-activities"
+            onNavigate={() => startNavigation('/my-activities')}
+            className="relative touch-target inline-flex items-center gap-1 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            내 활동
+            <Icon
+              name="chevronRight"
+              className="size-[17px] text-muted-foreground"
             />
-          ))}
-        </RowList>
-      ) : (
-        <EmptyState icon={CARDS_ICON}>
-          {emptyText('아직 참여 중인 활동이 없어요')}
-        </EmptyState>
-      )}
-    </section>
+          </Link>
+        </Text>
+        {loading ? (
+          <RowList>
+            {[0, 1, 2].map((i) => (
+              <div key={i} aria-hidden className="flex gap-3 py-3">
+                <Skeleton className="size-16 rounded-md" />
+                <div className="flex flex-1 flex-col gap-2">
+                  <Skeleton className="h-3 w-1/2" />
+                  <Skeleton className="h-5 w-3/4" />
+                  <Skeleton className="h-3 w-2/3" />
+                </div>
+              </div>
+            ))}
+          </RowList>
+        ) : rows.length > 0 ? (
+          <RowList>
+            {rows.map((mine) => (
+              <MyActivityRow
+                key={mine.activityId}
+                mine={mine}
+                nowMin={nowMin}
+                live={false}
+                selected={mine.activityId === selectedId}
+                onSelect={onSelect}
+              />
+            ))}
+          </RowList>
+        ) : onlyLive ? null : (
+          <EmptyState icon={CARDS_ICON}>
+            {emptyText('아직 참여 중인 활동이 없어요')}
+          </EmptyState>
+        )}
+      </section>
+    </>
   );
 }
