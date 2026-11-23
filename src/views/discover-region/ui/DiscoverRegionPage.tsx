@@ -71,7 +71,9 @@ export function DiscoverRegionPage() {
   const near = condition.kind === 'near';
   const { position, request } = useDevicePosition(near);
 
-  const ready = position.status === 'ready' ? position.near : null;
+  // 얻어 둔 위치는 "내 주변" 조건일 때만 쓴다. 이 화면은 조건을 바꿔도 같은 화면이라 위치 상태가 남는데,
+  // 그 좌표를 온라인 · 시 · 도 조건의 요청에 함께 실으면 두 조건이 겹쳐 목록이 비었다(반경을 고른 뒤 다른 지역을 고르면 결과 없음)
+  const ready = near && position.status === 'ready' ? position.near : null;
   const list = useDiscoverList({
     near: ready,
     nearOrganizationId: condition.kind === 'org' ? condition.id : null,
