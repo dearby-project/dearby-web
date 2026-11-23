@@ -17,19 +17,32 @@ const QUEUE_SIZE = 10;
 
 const queueKey = (userId: string | null) => ['discover', 'queue', userId];
 
+/** activityCount가 없는 응답(이 칸을 더하기 전 서버)은 1로 채운다 */
+const withCounts = (bundle: QueueBundle): QueueBundle => ({
+  ...bundle,
+  items: bundle.items.map((item) => ({
+    ...item,
+    activityCount: Math.max(item.activityCount ?? 1, 1),
+  })),
+});
+
 const useUserId = () => useSession((state) => state.user?.id ?? null);
 
 /**
  * 오늘의 맞춤 대기열(GET /v1/discover/queue). 그날 처음 부르면 서버가 묶음을 만들어 저장하고 그 뒤로는 같은 순서를 준다.
- * 읽을 때마다 서버가 그사이 빠질 항목(관심 없어요 · 자격 안 됨 · 시리즈 숨기기, 신청함, 공개에서 빠짐)을 거른다. 모집이 끝난 활동도 후보다(2026-11-23).
+ * 카드 하나가 시리즈 하나다(대표 활동은 읽을 때마다 서버가 다시 고른다). 읽을 때마다 서버가 그사이 빠질 시리즈(관심 없어요 · 시리즈 숨기기, 모든 기수에 신청함 · 자격 안 됨, 공개에서 빠짐)를 거른다. 모집이 끝난 활동도 후보다(2026-11-23).
  * 반응은 화면이 캐시를 바로 고쳐 그리고 다시 받지 않는다(넘기는 중에 카드 순서가 흔들리지 않게). 창에 돌아올 때도 다시 받지 않는다
  */
 export function useQueue() {
   const userId = useUserId();
   return useQuery({
     queryKey: queueKey(userId),
-    queryFn: () =>
-      authorizedFetch<QueueBundle>(`/v1/discover/queue?size=${QUEUE_SIZE}`),
+    queryFn: async () =>
+      withCounts(
+        await authorizedFetch<QueueBundle>(
+          `/v1/discover/queue?size=${QUEUE_SIZE}`,
+        ),
+      ),
     enabled: userId !== null,
     staleTime: 5 * 60_000,
     refetchOnWindowFocus: false,
@@ -37,17 +50,19 @@ export function useQueue() {
 }
 
 /**
- * 더 받기(POST /v1/discover/queue/refill, 몇 번이든): 새 후보를 먼저, 모자라면 이미 받은 활동을 다시 넣어 오늘 묶음 뒤에 붙인 묶음 전체를 받아
+ * 더 받기(POST /v1/discover/queue/refill, 몇 번이든): 새 후보를 먼저, 모자라면 이미 받은 시리즈를 다시 넣어 오늘 묶음 뒤에 붙인 묶음 전체를 받아
  * 캐시를 바꾼다. 다시 넣은 카드는 seen이 false로 목록 뒤에 오고 totalCount는 늘지 않을 수 있다. 붙인 것이 없으면 seen == totalCount다
  */
 export function useRefillQueue() {
   const userId = useUserId();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () =>
-      authorizedFetch<QueueBundle>(
-        `/v1/discover/queue/refill?size=${QUEUE_SIZE}`,
-        { method: 'POST' },
+    mutationFn: async () =>
+      withCounts(
+        await authorizedFetch<QueueBundle>(
+          `/v1/discover/queue/refill?size=${QUEUE_SIZE}`,
+          { method: 'POST' },
+        ),
       ),
     onSuccess: (bundle) => queryClient.setQueryData(queueKey(userId), bundle),
   });

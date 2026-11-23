@@ -15,6 +15,7 @@ import { ALERT_LABEL } from '@/features/recruitment-alert';
 import { ApiError, errorMessage } from '@/shared/api';
 import { coreSeconds, discoverLine } from '@/shared/core';
 import { markProgramFollowed, markRecruitmentAlert } from '../model/store';
+import { roundName } from '../model/series';
 import type { QueueItem } from '../model/types';
 import { FLAG_ICON, TAG_ICON } from './icons';
 
@@ -28,16 +29,18 @@ const CAPSULE =
 const GLASS_ACTION = `inline-flex h-9 shrink-0 items-center gap-[5px] whitespace-nowrap rounded-full px-3 text-caption font-semibold outline-none focus-visible:ring-2 focus-visible:ring-white [&_svg]:size-4 ${GLASS}`;
 
 /**
- * 맞춤 대기열의 카드(시안 ㉒, 2026-11-04 확정 "소개팅 앱 카드식"): 카드 한 장이 활동 하나다(서버 대기열의 항목).
- * 커버 전면 + 아래 스크림(검정 0 → 85%, 글 묶음 위 40부터), 그 위에 종류 · 여는 쪽 → 활동 이름 28/700 → 유리 칩(활동 기간 · 장소 · 이유 칩에 없는 분야, 두 줄까지) → 모집 상태 캡슐과 단추 · ⓘ.
+ * 맞춤 대기열의 카드(시안 ㉒, 2026-11-04 확정 "소개팅 앱 카드식"): 카드 한 장이 시리즈(프로그램) 하나다(서버 대기열의 항목, 2026-11-23 계약).
+ * 제목은 시리즈 이름이고 그 아래에 대표 활동 한 줄("11기", 시리즈 이름으로 시작하면 그 뒤만)과 기수가 둘 이상일 때 작은 유리 표시 "기수 3개"를 둔다.
+ * 모집 상태와 단추는 대표 활동(item.activity)의 것이다.
+ * 커버 전면 + 아래 스크림(검정 0 → 85%, 글 묶음 위 40부터), 그 위에 종류 · 여는 쪽 → 시리즈 이름 28/700 → 대표 활동 줄 → 유리 칩(활동 기간 · 장소 · 이유 칩에 없는 분야, 두 줄까지) → 모집 상태 캡슐과 단추 · ⓘ.
  * 모집 상태(2026-11-23 계약 "카드에 모집 상태를 보입니다"): 모집 중은 민트 "D-3 · 마감", 모집 예정은 민트 "D-8 · 모집 시작"과 유리 단추 "열리면 알림",
- * 모집 마감 · 끝남은 유리 캡슐 "모집 마감" · "활동 종료"(공용 코어의 글)와 유리 단추 "시리즈 팔로우"(다음 기수 알림). 찜은 그대로 아래 행동 줄의 찜이다.
+ * 모집 마감 · 끝남은 유리 캡슐 "모집 마감" · "활동 종료"(공용 코어의 글)와 유리 단추 "시리즈 팔로우"(다음 기수 알림, 대상은 시리즈). 찜 · 열리면 알림은 대표 활동, 찜은 그대로 아래 행동 줄의 찜이다.
  * 커버는 프로그램의 cover, 없으면 브랜드 색 바탕 위쪽 가운데에 흰 상자의 로고 76(로고가 없으면 첫 글자)을 둔다.
  * 비율은 쇼츠처럼 세로 9:16이고 폭은 놓인 자리가 정한다(계약 "맞춤 대기열 화면"). 위아래 넘기기는 카드가 아니라 감싼 스크롤이 한다.
- * 카드를 한 번 누르면 바로 onOpen(프로그램 화면)이다. ⓘ도 onOpen이다. 두 번 누르기는 따로 뜻이 없다: 찜은 카드 아래의 찜 단추로만 한다(2026-11-18 사용자 결정).
+ * 카드를 한 번 누르면 바로 onOpen(시리즈 화면)이다. ⓘ도 onOpen이다. 두 번 누르기는 따로 뜻이 없다: 찜은 카드 아래의 찜 단추로만 한다(2026-11-18 사용자 결정).
  * 마우스로 끌어 넘긴 뒤의 누름은 감싼 스크롤이 먼저 막는다
  */
-export function ActivityCard({
+export function ProgramCard({
   item,
   nowMin,
   leaving,
@@ -56,6 +59,7 @@ export function ActivityCard({
   const thumb = markOf(program);
   const cover = program.cover?.url;
   const host = program.host?.name ?? program.name;
+  const round = roundName(program.name, activity.name);
   const period = periodText(activity.period, nowMin);
   const place = placeLine(activity.place);
   const fields = item.fields.filter((f) => !item.reasons.includes(f.name));
@@ -74,7 +78,7 @@ export function ActivityCard({
     <article
       // 눌러서 프로그램 화면(시트)을 열었다 닫으면 초점이 카드로 돌아오게 초점을 받을 수 있게 둔다(Tab 순서에는 넣지 않는다)
       tabIndex={-1}
-      aria-label={`${activity.name}, ${host}`}
+      aria-label={`${program.name}, ${round}${item.activityCount > 1 ? `, 기수 ${item.activityCount}개` : ''}, ${host}`}
       className={`relative z-1 flex aspect-[9/16] w-full touch-manipulation select-none overflow-hidden rounded-xl text-white shadow-card outline-none ${leaving ? 'animate-queue-fly' : 'animate-in fade-in-0 duration-100'}`}
       style={cover ? undefined : { background: thumb.color }}
       onAnimationEnd={(event) => {
@@ -135,8 +139,18 @@ export function ActivityCard({
           <span className="truncate">{host}</span>
         </div>
         <h2 className="line-clamp-3 text-[28px] font-bold leading-[1.15] break-keep">
-          {activity.name}
+          {program.name}
         </h2>
+        <div className="-mt-0.5 flex min-w-0 max-w-full items-center gap-2 text-body font-semibold text-white/90">
+          <span className="line-clamp-2 min-w-0 break-keep">{round}</span>
+          {item.activityCount > 1 && (
+            <span
+              className={`inline-flex h-6 shrink-0 items-center rounded-full px-2 text-caption font-semibold ${GLASS}`}
+            >
+              기수 {item.activityCount}개
+            </span>
+          )}
+        </div>
         {(period || place || fields.length > 0) && (
           <ul className="flex max-h-[66px] flex-wrap gap-1.5 overflow-hidden">
             {period && (

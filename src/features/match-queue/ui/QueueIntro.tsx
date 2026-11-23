@@ -48,7 +48,7 @@ export function QueueIntro({
       <div aria-hidden className="relative h-[300px] w-[220px]">
         {items.map((item, n) => (
           <span
-            key={item.activity.id}
+            key={item.program.id}
             className="absolute inset-x-0 bottom-0 grid h-[260px] place-items-center overflow-hidden rounded-[22px] bg-accent bg-cover bg-center shadow-[0_10px_30px_rgba(20,32,31,.16),0_0_0_.5px_rgba(0,0,0,.04)] motion-safe:animate-queue-rise dark:shadow-control"
             style={cardStyle(item, n, items.length)}
           >
