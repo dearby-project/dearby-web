@@ -130,7 +130,7 @@ export function DiscoverRegionPage() {
       : undefined;
   const visibleRegions = (regions.data ?? []).filter(
     (region) =>
-      region.activityCount > 0 ||
+      region.programCount > 0 ||
       (condition.kind === 'region' && region.code === condition.region),
   );
 

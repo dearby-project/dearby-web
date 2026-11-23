@@ -7,18 +7,28 @@ import type { Program } from '../model/types';
 // 발견의 분야와 프로그램 이름 검색(dearby-server docs/api/discover.md). 공개 데이터라 로그인한 사용자가 바뀌어도 지우지 않는다
 const PUBLIC = { public: true };
 
-/** 분야(태그)와 그 분야의 프로그램 수 */
-export type Field = { id: string; name: string; programCount: number };
+/**
+ * 분야(태그). programCount는 그 분야로 거른 발견 목록의 줄 수(지난 시리즈 포함),
+ * recruitingProgramCount는 그 가운데 모집 중 · 예정인 시리즈 수. 옛 서버는 뒤의 것을 주지 않는다
+ */
+export type Field = {
+  id: string;
+  name: string;
+  programCount: number;
+  recruitingProgramCount?: number;
+};
 
 /**
- * 발견의 분야 칩(GET /v1/fields?recruiting=true): 모집 중이거나 모집 예정인 활동이 있는 공개 프로그램이 붙은 태그만,
- * 프로그램이 많은 순(서버가 정한다). recruiting을 모르는 서버는 모든 태그를 준다
+ * 발견의 분야 칩(GET /v1/fields?recruiting=true): 그 분야로 거른 발견 목록이 비지 않는 태그만(지난 시리즈만 있는 분야 포함).
+ * 순서는 서버가 정한다(모집 중 · 예정인 시리즈가 많은 분야가 앞, 같으면 시리즈가 많은 분야가 앞). 줄이 없는 분야(programCount 0)는 방어로 거른다
  */
 export function useRecruitingFields() {
   return useQuery({
     queryKey: ['fields', 'recruiting'],
     queryFn: async () =>
-      (await apiFetch<{ items: Field[] }>('/v1/fields?recruiting=true')).items,
+      (
+        await apiFetch<{ items: Field[] }>('/v1/fields?recruiting=true')
+      ).items.filter((field) => field.programCount > 0),
     meta: PUBLIC,
   });
 }

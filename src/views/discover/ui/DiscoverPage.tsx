@@ -67,6 +67,7 @@ import {
 } from '@/shared/ui';
 import { AppShell } from '@/widgets/app-shell';
 import {
+  ALL_FIELDS,
   setDiscoverQuery,
   toggleDiscoverField,
   useDiscover,
@@ -174,7 +175,7 @@ function SearchBar({
 
 /**
  * 둘러보기: 분야로 찾기 → 곧 모집해요 → 조직.
- * 분야 칩은 모집 중이거나 모집 예정인 활동이 있는 분야다(GET /v1/fields?recruiting=true). 고르면 "곧 모집해요" 자리에
+ * 분야 칩은 맨 앞의 "전체"와, 그 분야로 거른 목록이 비지 않는 분야다(GET /v1/fields?recruiting=true, 지난 시리즈만 있는 분야 포함). "전체"는 분야 없이 모든 시리즈(GET /v1/discover/activities). 고르면 "곧 모집해요" 자리에
  * 그 분야의 줄(모집 중, 모집 예정, 이어서 지난 시리즈: GET /v1/discover/activities?fieldId=)을 보여 주고 조직도 그 분야 것만 남긴다
  */
 function Browse({
@@ -187,10 +188,12 @@ function Browse({
   onSelect: (row: Activity) => void;
 }) {
   const fields = useRecruitingFields();
-  // 고른 분야가 더는 없으면(그 분야의 모집이 끝남) 고르지 않은 것으로 본다. 분야를 받는 동안은 고른 것으로 두지 않는다
+  // 고른 분야가 더는 없으면(그 분야의 줄이 없어짐) 고르지 않은 것으로 본다. 분야를 받는 동안은 고른 것으로 두지 않는다
   const field = fields.data?.find((item) => item.id === fieldId) ?? null;
+  // "전체": 분야 없이 모든 시리즈(모집 중, 모집 예정, 지난 시리즈). 조직은 아무것도 고르지 않았을 때와 같다
+  const all = fieldId === ALL_FIELDS;
   const list = useDiscoverList(
-    field ? { fieldId: field.id } : { status: 'UPCOMING' },
+    field ? { fieldId: field.id } : all ? {} : { status: 'UPCOMING' },
   );
   const organizations = useDiscoverOrganizations(field?.id ?? null);
   const lines = flattenDiscover(list.data);
@@ -216,6 +219,14 @@ function Browse({
       {fields.data && fields.data.length > 0 && (
         <Section id="discover-fields" title="분야로 찾기">
           <ul role="list" className="flex flex-wrap gap-2 pt-1">
+            <li>
+              <Toggle
+                pressed={all}
+                onPressedChange={() => toggleDiscoverField(ALL_FIELDS)}
+              >
+                전체
+              </Toggle>
+            </li>
             {fields.data.map((item) => (
               <li key={item.id}>
                 <Toggle
@@ -234,17 +245,21 @@ function Browse({
       <LoadingRegion loading={list.isPending} className="mt-4 first:mt-0">
         <LineSection
           // 분야를 바꾸면 펼친 것을 접고 처음 몇 개부터 다시 보여 준다
-          key={field?.id ?? 'upcoming'}
+          key={field?.id ?? (all ? 'all' : 'upcoming')}
           id="discover-lines"
-          title={field ? `${field.name} 활동` : '곧 모집해요'}
+          title={
+            field ? `${field.name} 활동` : all ? '전체 활동' : '곧 모집해요'
+          }
           sub={
-            field ? '모집 중, 모집 예정, 지난 시리즈 순' : '시작이 가까운 순'
+            field || all
+              ? '모집 중, 모집 예정, 지난 시리즈 순'
+              : '시작이 가까운 순'
           }
           lines={lines}
           loading={list.isPending}
           error={list.isError && !list.data}
           // 분야를 골랐는데 줄이 없으면 묶음을 지우지 않고 한 줄로 알린다(칩을 누른 결과가 보이게)
-          empty={field ? '이 분야에는 보여 드릴 활동이 아직 없어요' : undefined}
+          empty={field || all ? '보여 드릴 활동이 아직 없어요' : undefined}
           more={
             list.hasNextPage
               ? {
@@ -262,7 +277,7 @@ function Browse({
       {found.length > 0 && (
         <Section id="discover-organizations" title="조직">
           <Preview
-            key={field?.id ?? 'all'}
+            key={field?.id ?? 'orgs'}
             items={found}
             label="조직"
             more={
@@ -294,13 +309,13 @@ function Browse({
 }
 
 /**
- * 지역으로 찾기(계약 "지역으로 찾기"): 칩 "내 주변", "온라인", 이어서 공개 활동이 있는 시 · 도(활동이 많은 순, GET /v1/regions).
+ * 지역으로 찾기(계약 "지역으로 찾기"): 칩 "내 주변", "온라인", 이어서 목록에 줄이 있는 시 · 도(GET /v1/regions).
  * 칩은 조건별 목록 화면(/discover/region)으로 가는 링크다. "내 주변"은 누를 때 위치를 묻는다(목록 화면에서)
  */
 function RegionChips() {
   const regions = useRegions();
   const provinces = (regions.data ?? []).filter(
-    (region) => region.activityCount > 0,
+    (region) => region.programCount > 0,
   );
   return (
     <Section id="discover-regions" title="지역으로 찾기">
