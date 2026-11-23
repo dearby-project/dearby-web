@@ -36,7 +36,6 @@ const CAPSULE =
  * 커버는 프로그램의 cover, 없으면 브랜드 색 바탕 위쪽 가운데에 흰 상자의 로고 76(로고가 없으면 첫 글자)을 둔다.
  * 비율은 쇼츠처럼 세로 9:16이고 폭은 놓인 자리가 정한다(계약 "맞춤 대기열 화면"). 위아래 넘기기는 카드가 아니라 감싼 스크롤이 한다.
  * 카드를 한 번 누르면 바로 onOpen(시리즈 화면)이다. ⓘ도 onOpen이다. 두 번 누르기는 따로 뜻이 없다: 찜은 카드 아래의 찜 단추로만 한다(2026-11-18 사용자 결정).
- * 마우스로 끌어 넘긴 뒤의 누름은 감싼 스크롤이 먼저 막는다
  */
 export function ProgramCard({
   item,
@@ -77,7 +76,7 @@ export function ProgramCard({
       // 눌러서 프로그램 화면(시트)을 열었다 닫으면 초점이 카드로 돌아오게 초점을 받을 수 있게 둔다(Tab 순서에는 넣지 않는다)
       tabIndex={-1}
       aria-label={`${program.name}, ${round}${item.activityCount > 1 ? `, 기수 ${item.activityCount}개` : ''}, ${host}`}
-      className={`relative z-1 flex aspect-[9/16] w-full touch-manipulation select-none overflow-hidden rounded-xl text-white shadow-card outline-none ${leaving ? 'animate-queue-fly' : 'animate-in fade-in-0 duration-100'}`}
+      className={`relative z-1 flex aspect-[9/16] w-full touch-manipulation overflow-hidden rounded-xl text-white shadow-card outline-none ${leaving ? 'animate-queue-fly' : 'animate-in fade-in-0 duration-100'}`}
       style={cover ? undefined : { background: thumb.color }}
       onAnimationEnd={(event) => {
         if (leaving && event.target === event.currentTarget) onLeft();
