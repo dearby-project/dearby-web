@@ -10,6 +10,7 @@ import {
   Text,
   ViewSwitch,
 } from '@dearby/design-system';
+import { ScheduleDetailSheet, type ScheduleDetail } from '@/entities/activity';
 import {
   addDays,
   dateText,
@@ -41,6 +42,25 @@ function daysOf(block: MineBlock, from: string, to: string) {
   for (let day = start; day <= end && days.length < 31; day = addDays(day, 1))
     if (day >= from && day <= to) days.push(day);
   return days;
+}
+
+/** 칸 하나의 일정 상세 시트 재료. 접속 링크는 이 화면이 보여 주지 않으므로 "온라인"만 적는다 */
+function detailOf(block: MineBlock): ScheduleDetail {
+  return {
+    title: block.title
+      ? `${block.activityName} · ${block.title}`
+      : block.activityName,
+    when: spanText(block.from, block.to),
+    place: block.place,
+    online: Boolean(block.onlineUrl),
+    note: block.cancelled
+      ? '취소'
+      : block.makeup
+        ? '보강'
+        : block.changed
+          ? '바뀐 일정'
+          : undefined,
+  };
 }
 
 /** 내 시간표 화면의 자리 */
@@ -88,6 +108,8 @@ export function WeekTimetable() {
   const thisWeek = monday === mondayOf(today);
   // 계약 02 "내 시간표": 주간 격자와 목록 두 가지로 본다
   const [view, setView] = useState<'list' | 'grid'>('list');
+  // 칸의 날짜 · 장소 줄을 누르면 여는 일정 상세 시트
+  const [opened, setOpened] = useState<ScheduleDetail | null>(null);
   const notes: Record<string, string> = {};
   for (const { activityName, holiday } of holidays)
     for (const day of days)
@@ -224,6 +246,7 @@ export function WeekTimetable() {
                       key={`${block.activityId}:${block.scheduleId ?? ''}:${block.from?.date ?? ''}`}
                       block={block}
                       day={day}
+                      onOpen={() => setOpened(detailOf(block))}
                     />
                   ))}
                   {cancelled.map((block) => (
@@ -237,11 +260,20 @@ export function WeekTimetable() {
           </div>
         )}
       </LoadingRegion>
+      <ScheduleDetailSheet detail={opened} onClose={() => setOpened(null)} />
     </div>
   );
 }
 
-function BlockCard({ block, day }: { block: MineBlock; day: string }) {
+function BlockCard({
+  block,
+  day,
+  onOpen,
+}: {
+  block: MineBlock;
+  day: string;
+  onOpen: () => void;
+}) {
   const href = timetableHref(block.activityId);
   const entries = block.entries.filter(
     (entry) =>
@@ -262,11 +294,25 @@ function BlockCard({ block, day }: { block: MineBlock; day: string }) {
               {block.title ? ` · ${block.title}` : ''}
             </Link>
           </Text>
-          <Text as="p" variant="caption" tone="muted">
-            {[spanText(block.from, block.to), place]
+          {/* 카드 전체는 그 활동의 시간표로 가는 링크라, 날짜 · 장소 줄을 그 위에 얹은 단추로 일정 상세를 연다 */}
+          <button
+            type="button"
+            aria-label={`${[
+              spanText(block.from, block.to),
+              place,
+              block.onlineUrl && '온라인',
+            ]
               .filter(Boolean)
-              .join(' · ')}
-          </Text>
+              .join(', ')}, 일정 상세`}
+            onClick={onOpen}
+            className="relative -my-0.5 block max-w-full rounded-md py-0.5 text-left outline-none pressable focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Text as="span" variant="caption" tone="muted">
+              {[spanText(block.from, block.to), place]
+                .filter(Boolean)
+                .join(' · ')}
+            </Text>
+          </button>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1">
           <MarkBadges block={block} />

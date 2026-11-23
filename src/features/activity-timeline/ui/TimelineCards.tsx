@@ -19,6 +19,7 @@ import {
   activityRows,
   chosenTrackText,
   dayKeyAt,
+  effectivePlace,
   failedStage,
   hasRepeat,
   isApplicant,
@@ -26,20 +27,24 @@ import {
   nextDdayLabel,
   nextText,
   nowMinute,
+  placesDiffer,
   recruitDdayLabel,
   recruitText,
   scheduleChanges,
   ScheduleChangeList,
+  ScheduleDetailSheet,
+  whenText,
   stageRows,
   statusText,
   type ActivityRecord,
   type ActivityTimeline,
+  type ScheduleDetail,
   type TimelineRow,
   useActivityHolidays,
 } from '@/entities/activity';
 import { startNavigation, useNow } from '@/shared/lib';
 import { LoadError } from '@/shared/ui';
-import { useTimeline } from '../model/use-timeline';
+import type { useTimeline } from '../model/use-timeline';
 import { ProgressBar } from './ProgressBar';
 import {
   ScheduleCalendar,
@@ -56,14 +61,19 @@ import { TrackSheet } from './TrackSheet';
  */
 export function TimelineCards({
   activity,
+  flow,
   fallback,
 }: {
   activity: ActivityRecord;
+  /** 타임라인과 트랙 고르기(useTimeline). 활동 상세의 장소 칸도 같은 타임라인을 쓰도록 화면이 받아 넘긴다 */
+  flow: ReturnType<typeof useTimeline>;
   /** 타임라인이 없는 서버에서 그릴 것(지금의 일정 묶음) */
   fallback: ReactNode;
 }) {
-  const { timeline, loading, failed, retry, pick } = useTimeline(activity.id);
+  const { timeline, loading, failed, retry, pick } = flow;
   const [choosing, setChoosing] = useState(false);
+  // 일정 줄을 누르면 여는 일정 상세 시트
+  const [opened, setOpened] = useState<ScheduleDetail | null>(null);
   // 프로그램의 일정은 달력이 기본(계약 02 "활동의 시간표")
   const [view, setView] = useState<ScheduleView>('calendar');
   const nowMin = nowMinute(useNow(60_000));
@@ -88,7 +98,26 @@ export function TimelineCards({
 
   const { trackChoice, datesHidden, selection } = timeline;
   const chosen = chosenTrackText(timeline);
-  const schedule = activityRows(timeline.period, timeline.schedules, nowMin);
+  // 일정마다 장소가 다른 활동에서만 일정 줄에 장소를 보인다(모두 같은 장소면 줄을 더 길게 만들지 않는다)
+  const perPlace = placesDiffer(timeline.schedules, activity.place);
+  const schedule = activityRows(
+    timeline.period,
+    timeline.schedules,
+    nowMin,
+    perPlace ? { place: activity.place } : undefined,
+  );
+  const detailOf = (id: string): ScheduleDetail | undefined => {
+    const item = timeline.schedules.find((candidate) => candidate.id === id);
+    if (!item) return undefined;
+    return {
+      title: item.title,
+      when: whenText(item, nowMin),
+      place: effectivePlace(item.place, item.onlineUrl, activity.place),
+      online: Boolean(item.onlineUrl),
+      onlineUrl: item.onlineUrl,
+      note: item.makeup ? '보강' : undefined,
+    };
+  };
   const applicant = isApplicant(selection);
   // 선발 중인 지원자: 진행 상태가 있고 탈락하지도 확정되지도 않았다
   const selecting =
@@ -163,9 +192,18 @@ export function TimelineCards({
             <>
               <Timeline groups={[]}>
                 <Timeline.Group group={{ title: '활동', items: [] }}>
-                  {schedule.map((row) => (
-                    <Timeline.Item key={row.id} item={row} />
-                  ))}
+                  {schedule.map((row) => {
+                    const detail = detailOf(row.id);
+                    return detail ? (
+                      <ScheduleLine
+                        key={row.id}
+                        row={row}
+                        onOpen={() => setOpened(detail)}
+                      />
+                    ) : (
+                      <Timeline.Item key={row.id} item={row} />
+                    );
+                  })}
                 </Timeline.Group>
               </Timeline>
               <ScheduleChangeList changes={changes} className="mt-1" />
@@ -177,6 +215,9 @@ export function TimelineCards({
               schedules={timeline.schedules}
               holidays={holidays.data?.holidays ?? []}
               today={dayKeyAt(nowMin)}
+              activityPlace={activity.place}
+              perPlace={perPlace}
+              onOpen={setOpened}
             />
           )}
           {selecting && (
@@ -227,6 +268,7 @@ export function TimelineCards({
           </ScheduleCard>
         )
       )}
+      <ScheduleDetailSheet detail={opened} onClose={() => setOpened(null)} />
       {trackChoice.required && (
         <TrackSheet
           open={choosing}
@@ -236,6 +278,42 @@ export function TimelineCards({
         />
       )}
     </div>
+  );
+}
+
+/**
+ * 눌러 일정 상세를 여는 타임라인 줄. 디자인 시스템 Timeline.Item과 같은 모양(점 + 제목 · 날짜 · 배지)이고 글 덩이가 하나의 단추다
+ * (Timeline.Item은 글만 받는다)
+ */
+function ScheduleLine({
+  row,
+  onOpen,
+}: {
+  row: TimelineRow;
+  onOpen: () => void;
+}) {
+  return (
+    <li className="relative grid grid-cols-[14px_minmax(0,1fr)] items-start gap-3 pb-[18px] after:absolute after:bottom-0 after:left-1.5 after:top-[17px] after:border-l after:border-border last:[&:is(:last-child)]:after:hidden">
+      <span className="ml-[3px] mt-[7px] size-[7px] rounded-full bg-primary" />
+      <button
+        type="button"
+        aria-label={[row.title, row.when, row.dday].filter(Boolean).join(', ')}
+        onClick={onOpen}
+        className="-my-1 min-w-0 rounded-lg py-1 text-left outline-none pressable focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <Text as="b" variant="innerTitle" block>
+          {row.title}
+        </Text>
+        <Text variant="caption" tone="muted">
+          {row.when}
+        </Text>
+        {row.dday && (
+          <Badge size="sm" className="ml-1.5 align-[1px]">
+            {row.dday}
+          </Badge>
+        )}
+      </button>
+    </li>
   );
 }
 

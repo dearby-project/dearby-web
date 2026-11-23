@@ -15,6 +15,12 @@ import {
 import { dateOf as calendarDate } from './date-text';
 import { dateOf, ddayAt, ddayLabel, minuteAt, timeOf } from './moment';
 import { repeatRuleOf } from './repeat';
+import {
+  effectivePlace,
+  placeGroupsOf,
+  placeName,
+  type PlaceUse,
+} from './schedule-place';
 
 /** 일정 카드의 한 줄. id는 목록의 key다(같은 제목이 겹칠 수 있다) */
 export type ScheduleRow = {
@@ -98,12 +104,9 @@ export function spanText(
   return `${start} ~ ${dateOf(to, nowMin)}${to.time ? ` ${to.time}` : ''}`;
 }
 
-/**
- * 일정 한 줄(#118): 반복이면 "매주 월·목 20:00 ~ 22:00 · 다음 11월 16일 (월)"(다음 회차는 서버가 펼친 가까운 회차의 첫째,
- * 없으면 요약만), 아니면 날짜 글. 뒤에 일정의 장소와 온라인을 붙인다(일정에 없으면 줄마다 활동 장소를 되풀이하지 않는다)
- */
-export function whenOf(schedule: Schedule, nowMin: number) {
-  const { from, to, repeat, occurrences, place, onlineUrl } = schedule;
+/** 일정의 날짜 · 시각 글(장소 · 온라인 없이): 반복이면 "매주 월·목 20:00 ~ 22:00 · 다음 11월 16일 (월)", 아니면 날짜 글 */
+export function whenText(schedule: Schedule, nowMin: number) {
+  const { from, to, repeat, occurrences } = schedule;
   const time = from?.time
     ? to?.time
       ? `${from.time} ~ ${to.time}`
@@ -117,7 +120,58 @@ export function whenOf(schedule: Schedule, nowMin: number) {
           next && `다음 ${dateOf(next, nowMin)}`,
         ]
       : [spanText(schedule, nowMin)];
-  return joinParts([...when, placeLine(place), onlineUrl && '온라인']);
+  return joinParts(when);
+}
+
+/**
+ * 일정 줄에 붙이는 장소 글(계약 "일정마다 장소가 달라요"). 일정마다 장소가 다른 활동(`place`를 준 때)에서만 일정의 실제 장소
+ * (일정 장소, 없으면 활동 장소)의 이름이고, 그 밖에는 지금처럼 일정에 적은 장소만(활동 장소를 줄마다 되풀이하지 않는다)
+ */
+export function placeTextOf(
+  schedule: Pick<Schedule, 'place' | 'onlineUrl'>,
+  activityPlace?: { place: Place | null },
+) {
+  if (!activityPlace) return placeLine(schedule.place);
+  return (
+    placeName(
+      effectivePlace(schedule.place, schedule.onlineUrl, activityPlace.place),
+    ) || undefined
+  );
+}
+
+/** 장소 시트의 일정 줄: 장소가 바뀐 회차는 그 회차의 제목과 날짜 · 시각, 일정은 일정의 제목과 날짜 글 */
+export function placeUseLine(use: PlaceUse, nowMin: number) {
+  const { schedule, change } = use;
+  if (!change)
+    return { title: schedule.title, when: whenText(schedule, nowMin) };
+  const from = change.fromTime ?? schedule.from?.time;
+  const to = change.toTime ?? schedule.to?.time;
+  return {
+    title: change.title ?? schedule.title,
+    when: [
+      dateOf({ date: change.date, time: null }, nowMin),
+      from && (to ? `${from} ~ ${to}` : from),
+    ]
+      .filter(Boolean)
+      .join(' '),
+  };
+}
+
+/**
+ * 일정 한 줄(#118): 반복이면 "매주 월·목 20:00 ~ 22:00 · 다음 11월 16일 (월)"(다음 회차는 서버가 펼친 가까운 회차의 첫째,
+ * 없으면 요약만), 아니면 날짜 글. 뒤에 일정의 장소와 온라인을 붙인다(일정에 없으면 줄마다 활동 장소를 되풀이하지 않는다.
+ * 일정마다 장소가 다른 활동은 activityPlace를 받아 일정의 실제 장소를 붙인다)
+ */
+export function whenOf(
+  schedule: Schedule,
+  nowMin: number,
+  activityPlace?: { place: Place | null },
+) {
+  return joinParts([
+    whenText(schedule, nowMin),
+    placeTextOf(schedule, activityPlace),
+    schedule.onlineUrl && '온라인',
+  ]);
 }
 
 /**
@@ -130,6 +184,10 @@ export function scheduleGroupsOf(
   nowMin: number,
 ): { groups: ScheduleGroup[]; note?: string } {
   const { recruitment, schedules } = activity;
+  const perPlace =
+    placeGroupsOf(schedules, activity.place).length > 1
+      ? { place: activity.place }
+      : undefined;
   const row = (schedule: Schedule): ScheduleRow => {
     const replacing = groupsReplacing(activity, schedule.id);
     return {
@@ -137,7 +195,7 @@ export function scheduleGroupsOf(
       title: schedule.title,
       when: replacing.length
         ? chooseText(replacing, '볼 수 있는 일정이에요')
-        : whenOf(schedule, nowMin),
+        : whenOf(schedule, nowMin, perPlace),
     };
   };
   const recruit = recruitText(recruitment, nowMin);
