@@ -13,6 +13,9 @@ import {
 import { ApiError, errorMessage } from '@/shared/api';
 import { columnsOf, trackNamesOf } from '../lib/columns';
 
+/** "대신 담았어요" 토스트를 보이는 시간(되돌리기를 누를 틈) */
+const UNDO_MS = 5000;
+
 export type TimetableTab = 'mine' | 'all';
 export type TimetableLayout = 'grid' | 'list';
 
@@ -24,7 +27,8 @@ export type TimetableFocus = { pageKey: string; minute: number; seq: number };
  * - "전체"(누구나, 격자 · 목록)와 "내 일정"(확정된 참가자만, 한 줄 타임라인). 하나라도 담았으면 내 일정, 아니면 전체를 먼저 보인다
  * - 기본 보기는 호스트가 고른 것(view)이고 바꿔 볼 수 있다. 트랙이 없는 장은 격자가 없어 목록이다
  * - 전체 시간 · 날마다 한 장(pagesOf)이고 여럿이면 위에서 고른다. 태그가 있으면 태그로 걸러 본다
- * - 골라 담는 항목은 더하기 · 체크 단추로 담고 뺀다. 담은 항목이 다른 내 항목과 겹치면 "겹쳐요"로 알린다(막지 않는다)
+ * - 골라 담는 항목은 더하기 · 체크 단추로 담고 뺀다. 같은 시간대에서는 하나만 담아(라디오 단추처럼) 겹치던 담은 항목은 서버가 빼고
+ *   "○○ 대신 담았어요" · "되돌리기"로 알린다. 공통 · 내 트랙 항목과 겹치면 "겹쳐요"로 알린다(막지 않는다)
  * - 내 일정의 "고르기"는 전체의 그 장 · 그 시각으로 보낸다
  */
 export function useTimetableFlow(activity: ActivityRecord) {
@@ -107,13 +111,52 @@ export function useTimetableFlow(activity: ActivityRecord) {
       pick.mutate(
         { itemId: item.id, pick: !item.picked },
         {
-          onSuccess: ({ overlapItemIds }) => {
+          onSuccess: ({ overlapItemIds, replacedItemIds }) => {
             if (item.picked) return toast('내 일정에서 뺐어요');
-            const titles = overlapItemIds.flatMap((id) => titleOf(id) ?? []);
+            const overlaps = overlapItemIds.flatMap((id) => titleOf(id) ?? []);
+            if (replacedItemIds.length === 0)
+              return toast(
+                overlaps.length > 0
+                  ? `담았어요 · ${overlaps.join(', ')}와 겹쳐요`
+                  : '내 일정에 담았어요',
+              );
+            // 같은 시간대에서는 하나만 담는다: 서버가 겹치던 것을 빼고 담았다. 되돌리기는 새로 담은 것을 빼고 빠진 것을 다시 담는다
+            const first = replacedItemIds.flatMap((id) => titleOf(id) ?? [])[0];
+            const name = first ?? '다른 항목';
+            const left =
+              replacedItemIds.length > 1
+                ? `${name} 외 ${replacedItemIds.length - 1}개`
+                : name;
             toast(
-              titles.length > 0
-                ? `담았어요 · ${titles.join(', ')}와 겹쳐요`
-                : '내 일정에 담았어요',
+              `${left} 대신 담았어요${
+                overlapItemIds.length > 0
+                  ? '. 내 다른 일정과도 시간이 겹쳐요'
+                  : ''
+              }`,
+              {
+                duration: UNDO_MS,
+                action: {
+                  label: '되돌리기',
+                  onClick: () =>
+                    pick.mutate(
+                      {
+                        itemId: item.id,
+                        pick: false,
+                        restore: replacedItemIds,
+                      },
+                      {
+                        onSuccess: () => toast('되돌렸어요'),
+                        onError: (error) =>
+                          toast(
+                            errorMessage(
+                              error,
+                              '되돌리지 못했어요. 다시 시도해 주세요',
+                            ),
+                          ),
+                      },
+                    ),
+                },
+              },
             );
           },
           onError: (error) =>

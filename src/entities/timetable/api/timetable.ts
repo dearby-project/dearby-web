@@ -51,22 +51,43 @@ export function useMyActivityTimetable(
 
 /**
  * 골라 담는 항목 담기 · 빼기(PUT · DELETE /v1/timetable-picks/{itemId}). 확정된 참가자만(409 NOT_PARTICIPANT).
- * 담기의 응답에 시간이 겹치는 내 다른 항목(overlapItemIds)이 온다. 끝나면 그 활동의 시간표와 내 시간표를 다시 받는다
+ * 같은 시간대에서는 하나만 담는다(라디오 단추처럼). 담기의 응답에 서버가 대신 뺀 내 골라 담기 항목(replacedItemIds)과
+ * 시간이 겹치는 공통 · 내 트랙 항목(overlapItemIds, 빼지 않는다)이 온다.
+ * 빼기에 restore를 주면 되돌리기다: 그 항목을 빼고 restore의 항목을 같은 트랜잭션에서 다시 담는다.
+ * 끝나면 그 활동의 시간표와 내 시간표를 다시 받는다
  */
 export function usePick(activityId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ itemId, pick }: { itemId: string; pick: boolean }) =>
-      pick
-        ? authorizedFetch<{ overlapItemIds: string[] }>(
-            `/v1/timetable-picks/${encodeURIComponent(itemId)}`,
-            { method: 'PUT' },
-          )
-        : (await authorizedFetch<void>(
-            `/v1/timetable-picks/${encodeURIComponent(itemId)}`,
-            { method: 'DELETE' },
-          ),
-          { overlapItemIds: [] }),
+    mutationFn: async ({
+      itemId,
+      pick,
+      restore = [],
+    }: {
+      itemId: string;
+      pick: boolean;
+      /** 빼면서 다시 담을 항목(되돌리기) */
+      restore?: string[];
+    }): Promise<PickResult> => {
+      const path = `/v1/timetable-picks/${encodeURIComponent(itemId)}` as const;
+      if (pick) {
+        const result = await authorizedFetch<Partial<PickResult>>(path, {
+          method: 'PUT',
+        });
+        return {
+          overlapItemIds: result.overlapItemIds ?? [],
+          replacedItemIds: result.replacedItemIds ?? [],
+        };
+      }
+      const query =
+        restore.length > 0
+          ? `?restore=${restore.map(encodeURIComponent).join(',')}`
+          : '';
+      await authorizedFetch<void>(`${path}${query}` as const, {
+        method: 'DELETE',
+      });
+      return { overlapItemIds: [], replacedItemIds: [] };
+    },
     onSettled: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: ['timetable', activityId] }),
@@ -74,6 +95,8 @@ export function usePick(activityId: string) {
       ]),
   });
 }
+
+type PickResult = { overlapItemIds: string[]; replacedItemIds: string[] };
 
 /** 내 시간표(from ~ to, 서울 yyyy-MM-dd, 31일까지) */
 export function useMyTimetable(from: string, to: string) {
