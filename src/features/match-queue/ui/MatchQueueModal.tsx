@@ -108,7 +108,7 @@ const fire = (kind: QueueSignal, item: QueueItem) =>
  * 카드는 서버의 오늘 묶음(GET /v1/discover/queue)이고 카드 한 장이 시리즈(프로그램) 하나다(대표 활동 하나의 모집 상태를 보인다). 반응은 서버에 남기고(POST /v1/me/recommendation-signals) 화면은 받아 둔 묶음을 바로 고쳐 그린다.
  * 좁은 화면은 한 칸, 넓은 화면(md)은 두 칸 전체를 덮어 왼쪽 = 카드와 행동 줄, 오른쪽 = 지금 카드의 프로그램 화면이다(㉒-F).
  * 카드는 세로 9:16이고 쇼츠처럼 한 장씩 위아래로 넘긴다(계약 "맞춤 대기열 화면"): 카드 자리가 세로 스냅 스크롤이라 터치로 쓸어 넘기기는 브라우저의 스크롤 그대로이고,
- * 마우스 휠 · 화살표 키도 같은 스크롤을 움직인다. 마지막 카드 아래 한 장이 끝 화면이고, 위로 되돌아가 지난 카드를 다시 볼 수 있다.
+ * 화살표 키 · 이전 · 다음 단추도 같은 스크롤을 움직인다. 마지막 카드 아래 한 장이 끝 화면이고, 위로 되돌아가 지난 카드를 다시 볼 수 있다.
  * 관심 없어요(그 시리즈를 다시 보여 주지 않는다) · 자격 안 됨은 카드가 위로 날아가며 묶음에서 빠지고 그 자리에 다음 카드가 온다.
  * 찜 · 분야 덜 보기 · 건너뛰기는 다음 카드로 넘긴다. 시리즈에 기수가 둘 이상이면 자격 안 됨은 그 활동만 빼서 카드는 남고 다음 대표로 바뀐다(다음 카드로 넘기고 묶음을 다시 받는다).
  * 좁은 화면에서 카드나 ⓘ를 누르면 시리즈(프로그램) 화면이 시트로 올라온다.
@@ -228,7 +228,7 @@ export function MatchQueueModal({
   }, [open, stage]);
 
   // 스크롤이 멈추면 보이는 장을 지금 카드로 삼는다. 아래로 넘겼으면 떠난 카드에 SKIP_EARLY(본 지 3초 안) · COMPLETE를 남긴다.
-  // 위로 되돌아갈 때는 남기지 않는다. 터치 스와이프 · 휠 · 화살표 · 건너뛰기가 모두 이 길로 온다.
+  // 위로 되돌아갈 때는 남기지 않는다. 터치 스와이프 · 화살표 · 이전 · 다음 · 건너뛰기가 모두 이 길로 온다.
   // 웹에서 마우스로 카드를 끌어 넘기는 동작은 두지 않는다(2026-11-24). 터치는 브라우저의 스크롤에 그대로 맡긴다(pointer 이벤트로 가로채지 않는다)
   useEffect(() => {
     const scroller = scrollerRef.current;
@@ -242,7 +242,7 @@ export function MatchQueueModal({
         list.length,
       );
     };
-    // 스크롤 중: 가운데에 가장 가까운 장을 바로 보이는 카드로 삼는다(휠 · 트랙패드 · 터치 · 스크롤바 어느 길이든 같다). 신호는 보내지 않는다
+    // 스크롤 중: 가운데에 가장 가까운 장을 바로 보이는 카드로 삼는다(터치 · 스크롤바 · 키 · 단추 어느 길이든 같다). 신호는 보내지 않는다
     const follow = () => {
       frame = 0;
       if (!scroller.clientHeight || stepTarget.current !== null) return;
@@ -328,35 +328,33 @@ export function MatchQueueModal({
       ?.focus({ preventScroll: true });
   }, [open, current]);
 
-  // 마우스 휠 · 트랙패드: 스냅 스크롤에 맡기면 한 눈금(약 100px)은 제자리로 되돌아가고 트랙패드의 관성은 여러 장을 건너뛴다.
-  // 그래서 휠은 직접 받아 한 번 굴릴 때(휠 이벤트가 0.2초 넘게 끊기기 전까지) 한 장만 넘긴다
+  // 마우스 휠 · 트랙패드로는 카드를 넘기지 않는다(2026-11-24 사용자 결정, 웹은 화살표 키 · 이전 · 다음 · 건너뛰기 단추로 넘긴다). 터치 스와이프는 브라우저의 스크롤 그대로다.
+  // 스크롤러가 휠로 스크롤되지 않게 막되, 그 안에 따로 스크롤되는 영역(끝 화면의 찜한 활동 목록 등)에서 굴린 휠은 그 영역이 받게 둔다
   const stepRef = useRef<(delta: number) => void>(undefined);
   useEffect(() => {
     const scroller = scrollerRef.current;
     if (!scrolling || !scroller) return;
-    let lastAt = 0;
-    let locked = false;
-    let sum = 0;
     const onWheel = (event: WheelEvent) => {
       if (event.ctrlKey) return;
-      event.preventDefault();
-      const now = event.timeStamp;
-      if (now - lastAt > 200) {
-        locked = false;
-        sum = 0;
+      for (
+        let el = event.target as Element | null;
+        el && el !== scroller;
+        el = el.parentElement
+      ) {
+        const { overflowY } = getComputedStyle(el);
+        if (
+          (overflowY === 'auto' || overflowY === 'scroll') &&
+          el.scrollHeight > el.clientHeight
+        )
+          return;
       }
-      lastAt = now;
-      if (locked) return;
-      sum += event.deltaY;
-      if (Math.abs(sum) < 30) return;
-      locked = true;
-      stepRef.current?.(Math.sign(sum));
+      event.preventDefault();
     };
     scroller.addEventListener('wheel', onWheel, { passive: false });
     return () => scroller.removeEventListener('wheel', onWheel);
   }, [scrolling]);
 
-  // 한 장 위아래로 넘긴다(건너뛰기 단추 · 화살표 키 · 휠). 신호는 스크롤이 멈출 때 남긴다
+  // 한 장 위아래로 넘긴다(이전 · 다음 · 건너뛰기 단추 · 화살표 키). 신호는 스크롤이 멈출 때 남긴다
   const step = (delta: number) => {
     const scroller = scrollerRef.current;
     if (!scroller || leaving) return;
@@ -549,22 +547,42 @@ export function MatchQueueModal({
                     aria-label="닫기"
                     onClick={closeQueue}
                   />
-                  {/* 보이는 글은 "3 / 7", 읽히는 글은 "7개 중 3번째". 카드를 넘기면 바뀐 순서를 알린다. 오늘 고른 활동이 없으면 비운다 */}
-                  <Text
-                    as="span"
-                    role="status"
-                    variant="control"
-                    weight="bold"
-                    tabular
-                    className={`flex h-9 items-center rounded-full border-[.5px] border-black/8 bg-glass px-3.5 shadow-[0_4px_16px_rgba(0,0,0,.08)] backdrop-blur-[18px] dark:border-white/8 dark:shadow-control ${total === 0 ? 'invisible' : ''}`}
-                  >
-                    <span aria-hidden>
-                      {position} / {total}
-                    </span>
-                    <span className="sr-only">
-                      {total}개 중 {position}번째
-                    </span>
-                  </Text>
+                  {/* 이전 · 다음 카드(웹은 휠 · 끌기로 넘기지 않아 마우스로 넘길 단추를 둔다). 화살표 키와 같은 길(step)이라 건너뛰기와 같은 신호가 남는다 */}
+                  <div className="flex items-center gap-1.5">
+                    <Button
+                      variant="glass"
+                      size="icon"
+                      icon="chevronDown"
+                      className="rotate-180"
+                      aria-label="이전 카드"
+                      disabled={page === 0 || leaving}
+                      onClick={() => step(-1)}
+                    />
+                    {/* 보이는 글은 "3 / 7", 읽히는 글은 "7개 중 3번째". 카드를 넘기면 바뀐 순서를 알린다. 오늘 고른 활동이 없으면 비운다 */}
+                    <Text
+                      as="span"
+                      role="status"
+                      variant="control"
+                      weight="bold"
+                      tabular
+                      className={`flex h-9 items-center rounded-full border-[.5px] border-black/8 bg-glass px-3.5 shadow-[0_4px_16px_rgba(0,0,0,.08)] backdrop-blur-[18px] dark:border-white/8 dark:shadow-control ${total === 0 ? 'invisible' : ''}`}
+                    >
+                      <span aria-hidden>
+                        {position} / {total}
+                      </span>
+                      <span className="sr-only">
+                        {total}개 중 {position}번째
+                      </span>
+                    </Text>
+                    <Button
+                      variant="glass"
+                      size="icon"
+                      icon="chevronDown"
+                      aria-label="다음 카드"
+                      disabled={stage === 'end' || leaving}
+                      onClick={() => step(1)}
+                    />
+                  </div>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button
@@ -614,7 +632,7 @@ export function MatchQueueModal({
                 {/* 카드 자리: 세로 스냅 스크롤. 한 장이 이 자리의 높이이고 그 안에 이유 칩과 9:16 카드를 가운데 둔다.
                     카드 폭은 자리 폭과 (높이 - 이유 칩 줄) × 9/16 가운데 작은 쪽이다(폰에서는 거의 가득). 지금 장이 아닌 장은 초점 · 읽기에서 뺀다.
                     카드를 빼면 다음 카드가 같은 자리로 올라와야 해서 브라우저의 스크롤 고정(overflow-anchor)을 끈다.
-                    터치는 브라우저의 스크롤 그대로이고(touch-action을 막지 않는다) 마우스는 휠 · 키 · 단추로 넘긴다(마우스 끌기는 없다) */}
+                    터치는 브라우저의 스크롤 그대로이고(touch-action을 막지 않는다) 마우스는 키 · 단추로 넘긴다(끌기 · 휠은 없다) */}
                 <div
                   ref={scrollerRef}
                   className="absolute inset-x-0 bottom-[118px] top-[76px] snap-y snap-mandatory overflow-y-auto overscroll-contain [overflow-anchor:none] md:bottom-[100px] md:top-[60px]"
