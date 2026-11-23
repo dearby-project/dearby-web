@@ -63,7 +63,13 @@ export type Schedule = {
   dateLabel: string | null;
   statusOptions: StatusOption[];
   place: Place | null;
+  /**
+   * 접속 링크. 볼 수 있는 사람(확정된 참가자 · 호스트, "모두에게 공개" 활동은 누구나)에게만 실린다(서버 #313).
+   * 링크가 있는데 볼 수 없으면 null이고 online이 true다
+   */
   onlineUrl: string | null;
+  /** 접속 링크가 있는지(볼 수 없어도 true, 서버 #313). 옛 서버에는 없다: isOnline으로 읽는다 */
+  online?: boolean;
   repeat: ScheduleRepeat | null;
   /** 반복 일정의 가까운 회차(오늘부터 92일, 건너뛸 날 · 쉬는 날 · 취소한 회차 빠짐). 반복이 아니면 null */
   occurrences: Occurrence[] | null;
@@ -104,6 +110,8 @@ export type Occurrence = MomentRange & {
   title?: string | null;
   place?: Place | null;
   onlineUrl?: string | null;
+  /** 이 회차만 접속 링크를 바꿨는지(볼 수 없으면 onlineUrl은 null, 서버 #313) */
+  online?: boolean;
 };
 
 /**
@@ -118,7 +126,18 @@ export type OccurrenceChange = {
   toTime: string | null;
   place: Place | null;
   onlineUrl: string | null;
+  /** 접속 링크를 바꿨는지(볼 수 없으면 onlineUrl은 null, 서버 #313) */
+  online?: boolean;
 };
+
+/**
+ * 온라인으로 하는지: 접속 링크가 있는지. 링크를 볼 수 없는 사람에게는 onlineUrl이 null이고 online이 true다(서버 #313).
+ * 화면은 온라인이면 "온라인"을 쓰고 링크는 onlineUrl이 있을 때만 보인다
+ */
+export const isOnline = (value: {
+  online?: boolean;
+  onlineUrl?: string | null;
+}) => Boolean(value.online || value.onlineUrl);
 
 /** 항목 일정: 기본 일정과 같은 칸에 대신하는 기본 일정이 더해진다 */
 export type TrackSchedule = Schedule & {
