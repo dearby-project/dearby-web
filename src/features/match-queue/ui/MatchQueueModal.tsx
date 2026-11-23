@@ -96,11 +96,6 @@ const RETURN_ENTRY = 'dearbyQueueReturn';
 
 /** 진입 화면 더미에 쌓는 카드 수 */
 const INTRO_CARDS = 7;
-/** 마우스 끌기: 이만큼(px) 움직여야 끌기로 본다(그 전에는 누름이다) */
-const DRAG_START = 8;
-/** 마우스 끌기: 놓았을 때 이만큼(px, 카드 자리 높이의 15%와 작은 쪽) 끌었으면 다음 · 이전 장으로 넘긴다 */
-const DRAG_PAGE = 80;
-
 const reducedMotion = () =>
   matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -113,7 +108,7 @@ const fire = (kind: QueueSignal, item: QueueItem) =>
  * 카드는 서버의 오늘 묶음(GET /v1/discover/queue)이고 카드 한 장이 시리즈(프로그램) 하나다(대표 활동 하나의 모집 상태를 보인다). 반응은 서버에 남기고(POST /v1/me/recommendation-signals) 화면은 받아 둔 묶음을 바로 고쳐 그린다.
  * 좁은 화면은 한 칸, 넓은 화면(md)은 두 칸 전체를 덮어 왼쪽 = 카드와 행동 줄, 오른쪽 = 지금 카드의 프로그램 화면이다(㉒-F).
  * 카드는 세로 9:16이고 쇼츠처럼 한 장씩 위아래로 넘긴다(계약 "맞춤 대기열 화면"): 카드 자리가 세로 스냅 스크롤이라 터치로 쓸어 넘기기는 브라우저의 스크롤 그대로이고,
- * 마우스로 카드를 위아래로 끌기(놓으면 가까운 장으로 스냅) · 마우스 휠 · 화살표 키도 같은 스크롤을 움직인다. 마지막 카드 아래 한 장이 끝 화면이고, 위로 되돌아가 지난 카드를 다시 볼 수 있다.
+ * 마우스 휠 · 화살표 키도 같은 스크롤을 움직인다. 마지막 카드 아래 한 장이 끝 화면이고, 위로 되돌아가 지난 카드를 다시 볼 수 있다.
  * 관심 없어요(그 시리즈를 다시 보여 주지 않는다) · 자격 안 됨은 카드가 위로 날아가며 묶음에서 빠지고 그 자리에 다음 카드가 온다.
  * 찜 · 분야 덜 보기 · 건너뛰기는 다음 카드로 넘긴다. 시리즈에 기수가 둘 이상이면 자격 안 됨은 그 활동만 빼서 카드는 남고 다음 대표로 바뀐다(다음 카드로 넘기고 묶음을 다시 받는다).
  * 좁은 화면에서 카드나 ⓘ를 누르면 시리즈(프로그램) 화면이 시트로 올라온다.
@@ -157,8 +152,6 @@ export function MatchQueueModal({
   const scrolling = open && stage !== 'intro';
   // 지금 카드(시리즈 id)에 넘김 신호를 이미 보냈는지(찜 · 분야 덜 보기 · 자격 안 됨으로 넘기면 SKIP_EARLY · COMPLETE를 더 보내지 않는다)
   const acted = useRef<string | null>(null);
-  // 마우스로 끄는 중인지(그동안은 스크롤이 멈춰도 카드를 바꾸지 않는다)
-  const dragging = useRef(false);
   // 스크롤 이벤트가 읽는 지금의 카드 목록
   const itemsRef = useRef(items);
   useEffect(() => {
@@ -235,10 +228,8 @@ export function MatchQueueModal({
   }, [open, stage]);
 
   // 스크롤이 멈추면 보이는 장을 지금 카드로 삼는다. 아래로 넘겼으면 떠난 카드에 SKIP_EARLY(본 지 3초 안) · COMPLETE를 남긴다.
-  // 위로 되돌아갈 때는 남기지 않는다. 터치 스와이프 · 마우스 끌기 · 휠 · 화살표 · 건너뛰기가 모두 이 길로 온다.
-  // 마우스 끌기도 여기서 받는다: 조금(DRAG_START) 움직이면 끌기가 되어 스냅을 잠시 끄고 스크롤을 손을 따라 옮기며(한 번에 한 장까지),
-  // 놓으면 충분히(DRAG_PAGE) 끌었을 때 다음 · 이전 장으로, 아니면 제자리로 부드럽게 붙인 뒤 스냅을 되돌린다. 끈 뒤 따라오는 누름(카드 열기 · 단추)은 한 번 막는다.
-  // 터치는 브라우저의 스크롤에 그대로 맡긴다(pointer 이벤트로 가로채지 않는다)
+  // 위로 되돌아갈 때는 남기지 않는다. 터치 스와이프 · 휠 · 화살표 · 건너뛰기가 모두 이 길로 온다.
+  // 웹에서 마우스로 카드를 끌어 넘기는 동작은 두지 않는다(2026-11-24). 터치는 브라우저의 스크롤에 그대로 맡긴다(pointer 이벤트로 가로채지 않는다)
   useEffect(() => {
     const scroller = scrollerRef.current;
     if (!scrolling || !scroller) return;
@@ -251,7 +242,7 @@ export function MatchQueueModal({
         list.length,
       );
     };
-    // 스크롤 중: 가운데에 가장 가까운 장을 바로 보이는 카드로 삼는다(휠 · 트랙패드 · 터치 · 끌기 · 스크롤바 어느 길이든 같다). 신호는 보내지 않는다
+    // 스크롤 중: 가운데에 가장 가까운 장을 바로 보이는 카드로 삼는다(휠 · 트랙패드 · 터치 · 스크롤바 어느 길이든 같다). 신호는 보내지 않는다
     const follow = () => {
       frame = 0;
       if (!scroller.clientHeight || stepTarget.current !== null) return;
@@ -265,7 +256,7 @@ export function MatchQueueModal({
       cancelAnimationFrame(frame);
       frame = 0;
       const height = scroller.clientHeight;
-      if (!height || dragging.current) return;
+      if (!height) return;
       activeScroll.current = false;
       stepTarget.current = null;
       const state = useMatchQueue.getState();
@@ -298,98 +289,13 @@ export function MatchQueueModal({
       timer = setTimeout(settle, 120);
     };
 
-    let drag: { id: number; y: number; top: number } | null = null;
-    let restoreTimer: ReturnType<typeof setTimeout> | undefined;
-    const restoreSnap = () => {
-      clearTimeout(restoreTimer);
-      scroller.removeEventListener('scrollend', restoreSnap);
-      scroller.style.scrollSnapType = '';
-      delete scroller.dataset.dragging;
-      dragging.current = false;
-      settle();
-    };
-    const onPointerDown = (event: PointerEvent) => {
-      if (event.pointerType !== 'mouse' || event.button !== 0) return;
-      drag = { id: event.pointerId, y: event.clientY, top: scroller.scrollTop };
-    };
-    const onPointerMove = (event: PointerEvent) => {
-      if (!drag || event.pointerId !== drag.id) return;
-      const dy = event.clientY - drag.y;
-      if (!dragging.current) {
-        if (Math.abs(dy) < DRAG_START) return;
-        if (useMatchQueue.getState().leaving) return void (drag = null);
-        dragging.current = true;
-        clearTimeout(restoreTimer);
-        scroller.setPointerCapture(event.pointerId);
-        scroller.style.scrollSnapType = 'none';
-        scroller.dataset.dragging = '';
-      }
-      event.preventDefault();
-      const height = scroller.clientHeight;
-      const base = Math.round(drag.top / height) * height;
-      const max = scroller.scrollHeight - height;
-      scroller.scrollTop = Math.min(
-        Math.max(drag.top - dy, base - height, 0),
-        base + height,
-        max,
-      );
-    };
-    const onPointerUp = (event: PointerEvent) => {
-      if (!drag || event.pointerId !== drag.id) return;
-      const { y, top } = drag;
-      drag = null;
-      if (!dragging.current) return;
-      if (scroller.hasPointerCapture(event.pointerId))
-        scroller.releasePointerCapture(event.pointerId);
-      const block = (click: MouseEvent) => {
-        click.preventDefault();
-        click.stopPropagation();
-      };
-      window.addEventListener('click', block, { capture: true, once: true });
-      setTimeout(() => window.removeEventListener('click', block, true));
-      const height = scroller.clientHeight;
-      const dy = event.type === 'pointercancel' ? 0 : event.clientY - y;
-      const from = Math.round(top / height);
-      const last = Math.round(scroller.scrollHeight / height) - 1;
-      const moved = Math.abs(dy) >= Math.min(DRAG_PAGE, height * 0.15);
-      const to = Math.min(
-        Math.max(from - (moved ? Math.sign(dy) : 0), 0),
-        last,
-      );
-      const target = to * height;
-      if (Math.abs(scroller.scrollTop - target) < 1) return restoreSnap();
-      scroller.addEventListener('scrollend', restoreSnap);
-      // scrollend가 없는 브라우저와 동작 줄이기(바로 옮김)를 위한 대비
-      restoreTimer = setTimeout(restoreSnap, reducedMotion() ? 0 : 600);
-      scroller.scrollTo({
-        top: target,
-        behavior: reducedMotion() ? 'instant' : 'smooth',
-      });
-    };
-    const onDragStart = (event: DragEvent) => event.preventDefault();
-
     scroller.addEventListener('scroll', onScroll, { passive: true });
     scroller.addEventListener('scrollend', settle);
-    scroller.addEventListener('pointerdown', onPointerDown);
-    scroller.addEventListener('pointermove', onPointerMove);
-    scroller.addEventListener('pointerup', onPointerUp);
-    scroller.addEventListener('pointercancel', onPointerUp);
-    scroller.addEventListener('dragstart', onDragStart);
     return () => {
       clearTimeout(timer);
       cancelAnimationFrame(frame);
-      clearTimeout(restoreTimer);
-      dragging.current = false;
-      scroller.style.scrollSnapType = '';
-      delete scroller.dataset.dragging;
       scroller.removeEventListener('scroll', onScroll);
       scroller.removeEventListener('scrollend', settle);
-      scroller.removeEventListener('scrollend', restoreSnap);
-      scroller.removeEventListener('pointerdown', onPointerDown);
-      scroller.removeEventListener('pointermove', onPointerMove);
-      scroller.removeEventListener('pointerup', onPointerUp);
-      scroller.removeEventListener('pointercancel', onPointerUp);
-      scroller.removeEventListener('dragstart', onDragStart);
     };
   }, [scrolling, queryClient]);
 
@@ -397,7 +303,7 @@ export function MatchQueueModal({
   // 카드를 빼면 다음 카드가 같은 장으로 올라와 스크롤은 그대로다
   useEffect(() => {
     const scroller = scrollerRef.current;
-    if (!open || !scroller || dragging.current || activeScroll.current) return;
+    if (!open || !scroller || activeScroll.current) return;
     const top = page * scroller.clientHeight;
     const gap = Math.abs(scroller.scrollTop - top);
     if (gap < 2) return;
@@ -453,7 +359,7 @@ export function MatchQueueModal({
   // 한 장 위아래로 넘긴다(건너뛰기 단추 · 화살표 키 · 휠). 신호는 스크롤이 멈출 때 남긴다
   const step = (delta: number) => {
     const scroller = scrollerRef.current;
-    if (!scroller || leaving || dragging.current) return;
+    if (!scroller || leaving) return;
     const to = Math.min(Math.max(page + delta, 0), items.length);
     if (to === page) return;
     // 보이는 카드는 스크롤이 멈추길 기다리지 않고 바로 옮긴다(신호는 멈춘 뒤 settle이 보낸다)
@@ -579,7 +485,9 @@ export function MatchQueueModal({
     ...items.slice(0, Math.max(index, 0)),
   ].slice(0, INTRO_CARDS);
   // "3 / 7": 본 수 + 1 / 전체(서버 안내). 끝 화면은 전체 / 전체
-  const position = stage === 'end' ? total : Math.min(seen + 1, total);
+  // 쪽 표시는 지금 보이는 카드의 순서다(스크롤 중에도 단추 · 오른쪽 칸과 함께 바뀐다). 본 수(seen)는 따로 센다
+  const position =
+    stage === 'end' ? total : item ? index + 1 : Math.min(seen + 1, total);
   // 끝 화면의 글: 더 받아도 그대로였거나 오늘 고른 활동이 없다
   const nothingMore = exhausted || total === 0;
 
@@ -706,10 +614,10 @@ export function MatchQueueModal({
                 {/* 카드 자리: 세로 스냅 스크롤. 한 장이 이 자리의 높이이고 그 안에 이유 칩과 9:16 카드를 가운데 둔다.
                     카드 폭은 자리 폭과 (높이 - 이유 칩 줄) × 9/16 가운데 작은 쪽이다(폰에서는 거의 가득). 지금 장이 아닌 장은 초점 · 읽기에서 뺀다.
                     카드를 빼면 다음 카드가 같은 자리로 올라와야 해서 브라우저의 스크롤 고정(overflow-anchor)을 끈다.
-                    터치는 브라우저의 스크롤 그대로이고(touch-action을 막지 않는다) 마우스는 끌기로 넘긴다(위 효과) */}
+                    터치는 브라우저의 스크롤 그대로이고(touch-action을 막지 않는다) 마우스는 휠 · 키 · 단추로 넘긴다(마우스 끌기는 없다) */}
                 <div
                   ref={scrollerRef}
-                  className="absolute inset-x-0 bottom-[118px] top-[76px] select-none snap-y snap-mandatory overflow-y-auto overscroll-contain [overflow-anchor:none] data-dragging:cursor-grabbing md:bottom-[100px] md:top-[60px]"
+                  className="absolute inset-x-0 bottom-[118px] top-[76px] snap-y snap-mandatory overflow-y-auto overscroll-contain [overflow-anchor:none] md:bottom-[100px] md:top-[60px]"
                 >
                   {items.map((it, at) => {
                     const here = at === page;
