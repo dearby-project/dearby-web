@@ -63,6 +63,8 @@ export type LivePlan = {
   phase: 'before' | 'live' | 'ended';
   /** 카드로 그릴 칸: 진행 중인 칸, 없으면 가장 먼저 시작하는 칸 */
   card: TodayCard;
+  /** 그 활동의 모든 칸에서 이미 끝난 항목 가운데 가장 늦게 끝난 시각(없으면 null). 칸 사이 빈 시간의 막대가 여기서 시작한다 */
+  passedEnd: number | null;
 };
 
 /** 오늘 카드(GET /v1/timetables/me/today)를 활동마다 하나로 묶는다(카드 순서). 취소한 회차는 뺀다 */
@@ -89,6 +91,11 @@ export function livePlans(cards: TodayCard[], nowMin: number): LivePlan[] {
       spanned.find((item) => item.card.state === 'LIVE') ??
       spanned.find((item) => item.card.state === 'BEFORE') ??
       spanned[spanned.length - 1];
+    const passed = group.flatMap((item) =>
+      item.block.entries
+        .map((entry) => endMinute(entry, item.block))
+        .filter((at): at is number => at !== undefined && at <= nowMin),
+    );
     return [
       {
         activityId,
@@ -97,6 +104,7 @@ export function livePlans(cards: TodayCard[], nowMin: number): LivePlan[] {
         end,
         phase: ended ? 'ended' : live || nowMin >= start ? 'live' : 'before',
         card: card.card,
+        passedEnd: passed.length > 0 ? Math.max(...passed) : null,
       } satisfies LivePlan,
     ];
   });

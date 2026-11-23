@@ -66,7 +66,7 @@ import {
   useMatchQueue,
 } from '../model/store';
 import type { QueueItem } from '../model/types';
-import { ProgramCard } from './ProgramCard';
+import { hasQueueToggle, ProgramCard, QueueToggle } from './ProgramCard';
 import { FLAG_ICON, MORE_ICON, SKIP_ICON } from './icons';
 import { ProgramScreen } from './ProgramScreen';
 import { QueueEnd } from './QueueEnd';
@@ -87,6 +87,9 @@ const INTRO_WAIT =
 // 이력 칸의 표시(계약 "상세의 주소와 공유하기": 대기열에서 연 상세도 주소가 바뀌고, 뒤로 가면 대기열로 돌아온다).
 // 값은 그때 보던 카드(시리즈)의 id다(스토어의 current)
 /** 좁은 화면의 시리즈 화면 시트를 연 칸(주소는 /programs/{id}). 이 칸으로 돌아오면 대기열과 시트를 다시 연다 */
+// 행동 줄에 주된 단추가 있을 때 앞의 셋: 좁으면 아이콘만 52 폭, 넓으면(행 480px부터) 글과 함께 같은 폭
+const SECONDARY = 'w-13 flex-none px-0 @lg:w-auto @lg:flex-1';
+const LABEL = 'sr-only @lg:not-sr-only';
 const SHEET_ENTRY = 'dearbyQueueSheet';
 /** 시리즈 화면의 활동 행으로 활동 상세를 열기 전 대기열이 떠 있던 칸. 이 칸으로 돌아오면 대기열을 다시 연다 */
 const RETURN_ENTRY = 'dearbyQueueReturn';
@@ -140,6 +143,7 @@ export function MatchQueueModal({
   // 지금 카드(없으면 끝 화면)와 그 장. 장은 카드들과 끝 화면 한 장이다
   const index = items.findIndex((it) => it.program.id === current);
   const item = index >= 0 ? items[index] : undefined;
+  const toggle = hasQueueToggle(item);
   const page = item ? index : items.length;
   const scrollerRef = useRef<HTMLDivElement>(null);
   // 카드 자리(스크롤)가 그려져 있는지: 카드와 끝 화면 단계
@@ -745,27 +749,49 @@ export function MatchQueueModal({
                       </Button>
                     </div>
                   ) : (
-                    <div key="cards" className="grid grid-cols-3 gap-2 *:px-0">
+                    <div
+                      key="cards"
+                      className={
+                        toggle
+                          ? '@container flex gap-2'
+                          : 'grid grid-cols-3 gap-2 *:px-0'
+                      }
+                    >
+                      {/* 모집 예정 · 마감 카드는 넷째 칸에 "열리면 알림" · "시리즈 팔로우"가 주된 단추로 오고(iOS와 같은 자리), 찜은 윤곽선이 된다.
+                          좁으면 앞의 셋은 아이콘만(글은 화면 읽기 이름으로 남는다) */}
                       <Button
                         variant="outline"
                         size="lg"
                         icon="close"
+                        className={toggle ? SECONDARY : undefined}
                         onClick={() => leave(QUEUE_SIGNAL.DISMISS)}
                       >
-                        관심 없음
-                      </Button>
-                      <Button variant="outline" size="lg" onClick={skip}>
-                        <Svg src={SKIP_ICON} />
-                        건너뛰기
+                        <span className={toggle ? LABEL : undefined}>
+                          관심 없음
+                        </span>
                       </Button>
                       <Button
+                        variant="outline"
+                        size="lg"
+                        className={toggle ? SECONDARY : undefined}
+                        onClick={skip}
+                      >
+                        <Svg src={SKIP_ICON} />
+                        <span className={toggle ? LABEL : undefined}>
+                          건너뛰기
+                        </span>
+                      </Button>
+                      <Button
+                        variant={toggle ? 'outline' : 'default'}
                         size="lg"
                         icon={item?.bookmarked ? 'bookmarkFill' : 'bookmark'}
                         aria-pressed={item?.bookmarked ?? false}
+                        className={toggle ? SECONDARY : undefined}
                         onClick={bookmark}
                       >
-                        찜
+                        <span className={toggle ? LABEL : undefined}>찜</span>
                       </Button>
+                      {item && toggle && <QueueToggle item={item} />}
                     </div>
                   )}
                 </div>
