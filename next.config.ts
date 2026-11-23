@@ -43,7 +43,9 @@ const nextConfig: NextConfig = {
           { key: 'X-Frame-Options', value: 'DENY' },
           {
             key: 'Permissions-Policy',
-            value: 'camera=(), microphone=(), geolocation=()',
+            // 위치는 이 사이트 자신에게만 연다: 발견의 "내 주변"(지역으로 찾기)이 브라우저 위치를 쓴다.
+            // geolocation=()이면 브라우저가 권한을 묻지도 않고 바로 거절해 "내 주변"이 늘 실패한다
+            value: 'camera=(), microphone=(), geolocation=(self)',
           },
         ],
       },
