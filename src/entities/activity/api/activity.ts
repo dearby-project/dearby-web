@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import {
   useInfiniteQuery,
   useMutation,
@@ -52,11 +53,14 @@ const useUserId = () => useSession((state) => state.user?.id ?? null);
 /**
  * 발견 목록(GET /v1/discover/activities, docs/api/discover.md): 공개 프로그램마다 한 줄이고 줄에는 대표 회차가 실린다
  * (모집 중인 회차 가운데 마감이 가장 가까운 것, 없으면 모집 예정인 회차 가운데 시작이 가장 가까운 것).
- * status를 빼면 모집 중인 줄에 이어 모집 예정인 줄이 온다. fieldId는 분야(태그 id). 쪽은 커서로 넘긴다.
+ * status를 빼면 모집 중인 줄, 모집 예정인 줄, 이어서 지난 시리즈(recruitmentStatus CLOSED, 가장 최근 기수가 대표 회차)가 온다(2026-11-24 계약 "지난 시리즈도 보입니다").
+ * 모집 중 · 예정만 보여야 하는 곳(조직 주변 활동)은 openOnly로 지난 시리즈를 걸러 받는다: 걸러 줄이 모자라면 size를 채울 때까지 다음 쪽을 이어 받는다.
+ * fieldId는 분야(태그 id). 쪽은 커서로 넘긴다.
  * 로그인했으면 토큰을 붙여 줄마다 내가 "열리면 알림"을 걸었는지(recruitmentAlert)를 함께 받는다. 그래서 사용자마다 따로 둔다
  */
 export function useDiscoverList({
   status,
+  openOnly = false,
   fieldId,
   near,
   nearOrganizationId,
@@ -66,7 +70,9 @@ export function useDiscoverList({
   size = PAGE_SIZE,
   enabled = true,
 }: {
-  status?: 'OPEN' | 'UPCOMING';
+  status?: 'OPEN' | 'UPCOMING' | 'CLOSED';
+  /** 지난 시리즈(모집 마감 줄)를 걸러 낸다. status를 OPEN · UPCOMING으로 주면 서버가 거르므로 필요 없다 */
+  openOnly?: boolean;
   fieldId?: string | null;
   /** 내 주변: "위도,경도"(소수 셋째 자리로 줄인 값). 줄 순서는 가까운 순(sort=distance)이고 줄마다 distanceKm이 온다 */
   near?: string | null;
@@ -80,11 +86,12 @@ export function useDiscoverList({
   enabled?: boolean;
 }) {
   const userId = useUserId();
-  return useInfiniteQuery({
+  const query = useInfiniteQuery({
     queryKey: [
       'discover',
       'activities',
       status ?? null,
+      openOnly,
       fieldId ?? null,
       near ?? null,
       nearOrganizationId ?? null,
@@ -124,8 +131,43 @@ export function useDiscoverList({
     },
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.nextCursor,
+    select: (data) =>
+      openOnly
+        ? {
+            ...data,
+            pages: data.pages.map((page) => ({
+              ...page,
+              items: page.items.filter(
+                (item) => item.recruitmentStatus !== 'CLOSED',
+              ),
+            })),
+          }
+        : data,
     enabled,
   });
+  const { data, hasNextPage, isFetching, isFetchNextPageError, fetchNextPage } =
+    query;
+  // 지난 시리즈를 걸러 낸 줄이 쪽 크기에 못 미치면 다음 쪽을 이어 받는다(쪽이 지난 시리즈로만 찰 수 있다)
+  const kept = openOnly ? flattenDiscover(data).length : size;
+  useEffect(() => {
+    if (
+      openOnly &&
+      hasNextPage &&
+      !isFetching &&
+      !isFetchNextPageError &&
+      kept < size
+    )
+      void fetchNextPage();
+  }, [
+    openOnly,
+    hasNextPage,
+    isFetching,
+    isFetchNextPageError,
+    kept,
+    size,
+    fetchNextPage,
+  ]);
+  return query;
 }
 
 /** 쪽을 합친 줄. 쪽을 넘기는 사이 자리가 바뀌어 겹친 줄은 먼저 받은 것만 남긴다 */

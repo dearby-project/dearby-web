@@ -171,12 +171,14 @@ function NearbyActivities({ id }: { id: string }) {
     nearOrganizationId: id,
     radiusKm: DEFAULT_RADIUS,
     size: NEARBY_PREVIEW,
+    // 모집 중 · 모집 예정만(지난 시리즈는 거른다)
+    openOnly: true,
   });
   const nowMin = nowMinute(useNow(60_000));
   const lines = flattenDiscover(list.data);
   if (lines.length === 0) return null;
-  const more =
-    list.hasNextPage || (list.data?.pages[0]?.totalCount ?? 0) > lines.length;
+  // totalCount는 지난 시리즈까지 세므로 쓰지 않는다(거른 줄이 쪽 크기를 채웠는데 다음 쪽이 있으면 더 있다)
+  const more = list.hasNextPage;
   return (
     <ListCard title="주변 활동">
       <Text as="p" variant="caption" tone="muted" className="-mt-1 mb-2">

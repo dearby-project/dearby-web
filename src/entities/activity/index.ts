@@ -67,6 +67,8 @@ export {
 export {
   bundlesOf,
   discoverRow,
+  discoverLineRow,
+  PAST_LABEL,
   feedRow,
   groupByDay,
   type FeedActivity,

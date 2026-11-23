@@ -82,6 +82,8 @@ export function DiscoverRegionPage() {
     region:
       condition.kind === 'region' ? (condition.city ?? condition.region) : null,
     online: condition.kind === 'online',
+    // 조직 주변 활동은 모집 중 · 모집 예정만(계약 "조직 페이지"). 나머지 조건은 지난 시리즈까지 보인다
+    openOnly: condition.kind === 'org',
     enabled:
       condition.kind !== 'none' &&
       (condition.kind !== 'near' || ready !== null),
@@ -265,7 +267,7 @@ export function DiscoverRegionPage() {
                 sub={
                   condition.kind === 'near' || condition.kind === 'org'
                     ? `반경 ${condition.radius}km, 가까운 순`
-                    : '모집 중, 모집 예정 순'
+                    : '모집 중, 모집 예정, 지난 시리즈 순'
                 }
               >
                 {list.isPending ? (
