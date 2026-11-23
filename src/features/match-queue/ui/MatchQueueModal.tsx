@@ -224,6 +224,35 @@ export function MatchQueueModal({
       )?.focus();
   }, [open, stage]);
 
+  // 지금 카드를 그 시리즈 id로 옮긴다(끝 화면은 null). 떠난 카드에 SKIP_EARLY · COMPLETE를 남기고(찜 · 분야 덜 보기 · 자격 안 됨은 이미 남겼다) 본 것으로 센다.
+  // 넘기는 단추 · 키 · 휠은 스크롤이 멈추길 기다리지 않고 바로 부른다: 기다리는 동안 행동 줄 · 오른쪽 칸이 떠난 카드의 것(방금 누른 찜 · 팔로잉)으로 남아 보이던 문제.
+  // 스크롤이 멈춘 뒤(손가락 · 끌기)에도 같은 길로 온다
+  const moveRef = useRef<(next: string | null) => void>(undefined);
+  useEffect(() => {
+    moveRef.current = (next: string | null) => {
+      const state = useMatchQueue.getState();
+      if (next === state.current || state.leaving) return;
+      const list = itemsRef.current;
+      const from = list.findIndex((it) => it.program.id === state.current);
+      const at =
+        next === null
+          ? list.length
+          : list.findIndex((it) => it.program.id === next);
+      const left = list[from];
+      if (left && at > from && acted.current !== left.program.id) {
+        fire(
+          Date.now() - shownAt.current < SKIP_EARLY_WITHIN
+            ? QUEUE_SIGNAL.SKIP_EARLY
+            : QUEUE_SIGNAL.COMPLETE,
+          left,
+        );
+        markReacted(queryClient, left);
+      }
+      acted.current = null;
+      goToCard(next);
+    };
+  });
+
   // 스크롤이 멈추면 보이는 장을 지금 카드로 삼는다. 아래로 넘겼으면 떠난 카드에 SKIP_EARLY(본 지 3초 안) · COMPLETE를 남긴다.
   // 위로 되돌아갈 때는 남기지 않는다. 터치 스와이프 · 마우스 끌기 · 휠 · 화살표 · 건너뛰기가 모두 이 길로 온다.
   // 마우스 끌기도 여기서 받는다: 조금(DRAG_START) 움직이면 끌기가 되어 스냅을 잠시 끄고 스크롤을 손을 따라 옮기며(한 번에 한 장까지),
@@ -244,21 +273,7 @@ export function MatchQueueModal({
         Math.max(Math.round(scroller.scrollTop / height), 0),
         list.length,
       );
-      const next = list[at]?.program.id ?? null;
-      if (next === state.current) return;
-      const from = list.findIndex((it) => it.program.id === state.current);
-      const left = list[from];
-      if (left && at > from && acted.current !== left.program.id) {
-        fire(
-          Date.now() - shownAt.current < SKIP_EARLY_WITHIN
-            ? QUEUE_SIGNAL.SKIP_EARLY
-            : QUEUE_SIGNAL.COMPLETE,
-          left,
-        );
-        markReacted(queryClient, left);
-      }
-      acted.current = null;
-      goToCard(next);
+      moveRef.current?.(list[at]?.program.id ?? null);
     };
     // scrollend가 없는 브라우저(iOS Safari 등)는 스크롤이 0.12초 멈추면 멈춘 것으로 본다
     const onScroll = () => {
@@ -422,6 +437,7 @@ export function MatchQueueModal({
     const scroller = scrollerRef.current;
     if (!scroller || leaving || dragging.current) return;
     const to = Math.min(Math.max(page + delta, 0), items.length);
+    moveRef.current?.(items[to]?.program.id ?? null);
     scroller.scrollTo({
       top: to * scroller.clientHeight,
       behavior: reducedMotion() ? 'instant' : 'smooth',
