@@ -18,6 +18,7 @@ import {
 import {
   bundlesOf,
   dayKeyAt,
+  discoverLineRow,
   discoverRow,
   FeedRow,
   flattenDiscover,
@@ -52,6 +53,7 @@ import {
   DEFAULT_RADIUS,
   REGION_PATH,
 } from '@/features/region-filter';
+import { SeriesFollowButton } from '@/features/follow';
 import { RecruitmentAlertButton } from '@/features/recruitment-alert';
 import { useRegions } from '@/entities/region';
 import { startNavigation, useDebounced, useNow } from '@/shared/lib';
@@ -173,7 +175,7 @@ function SearchBar({
 /**
  * 둘러보기: 분야로 찾기 → 곧 모집해요 → 조직.
  * 분야 칩은 모집 중이거나 모집 예정인 활동이 있는 분야다(GET /v1/fields?recruiting=true). 고르면 "곧 모집해요" 자리에
- * 그 분야의 줄(모집 중 먼저, 이어서 모집 예정: GET /v1/discover/activities?fieldId=)을 보여 주고 조직도 그 분야 것만 남긴다
+ * 그 분야의 줄(모집 중, 모집 예정, 이어서 지난 시리즈: GET /v1/discover/activities?fieldId=)을 보여 주고 조직도 그 분야 것만 남긴다
  */
 function Browse({
   fieldId,
@@ -235,16 +237,14 @@ function Browse({
           key={field?.id ?? 'upcoming'}
           id="discover-lines"
           title={field ? `${field.name} 활동` : '곧 모집해요'}
-          sub={field ? '모집 중, 모집 예정 순' : '시작이 가까운 순'}
+          sub={
+            field ? '모집 중, 모집 예정, 지난 시리즈 순' : '시작이 가까운 순'
+          }
           lines={lines}
           loading={list.isPending}
           error={list.isError && !list.data}
           // 분야를 골랐는데 줄이 없으면 묶음을 지우지 않고 한 줄로 알린다(칩을 누른 결과가 보이게)
-          empty={
-            field
-              ? '이 분야에는 모집 중이거나 모집 예정인 활동이 없어요'
-              : undefined
-          }
+          empty={field ? '이 분야에는 보여 드릴 활동이 아직 없어요' : undefined}
           more={
             list.hasNextPage
               ? {
@@ -419,7 +419,7 @@ function Preview<T>({
 
 /**
  * 활동 줄 묶음(곧 모집해요 · 고른 분야의 활동). 받는 동안은 행 스켈레톤, 못 받으면 다시 시도.
- * 줄이 없으면 그리지 않는다(empty를 주면 그 한 줄을 대신 둔다). 모집 예정인 줄에는 "열리면 알림"이 붙는다
+ * 줄이 없으면 그리지 않는다(empty를 주면 그 한 줄을 대신 둔다). 모집 예정인 줄에는 "열리면 알림", 지난 시리즈의 줄에는 "시리즈 팔로우"가 붙는다
  */
 function LineSection({
   id,
@@ -482,18 +482,23 @@ function LineSection({
             {items.map((line) => (
               <FeedRow
                 key={line.id}
-                row={discoverRow(line, nowMin)}
+                row={discoverLineRow(line, nowMin)}
                 bundles={bundlesOf(line)}
                 onSelect={onSelect}
                 action={
-                  line.recruitmentStatus === 'UPCOMING' && (
+                  line.recruitmentStatus === 'UPCOMING' ? (
                     <RecruitmentAlertButton
                       activityId={line.id}
                       name={line.name}
                       alerted={line.recruitmentAlert}
                       onSignIn={() => openLogin()}
                     />
-                  )
+                  ) : line.recruitmentStatus === 'CLOSED' ? (
+                    <SeriesFollowButton
+                      programId={line.program.id}
+                      name={line.program.name}
+                    />
+                  ) : null
                 }
               />
             ))}

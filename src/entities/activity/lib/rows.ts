@@ -8,8 +8,11 @@ import {
 } from '@/shared/core';
 import type { ActivitySummary } from '../model/activity';
 import type { RowBundle } from '../ui/FeedRow';
-import { placeLine } from './detail';
-import { ddayPhrase, isFarDday } from './moment';
+import { periodText, placeLine } from './detail';
+import { dateOf, ddayPhrase, isFarDday } from './moment';
+
+/** 지난 시리즈 줄의 표시(계약 "지난 기수", 맞춤 대기열의 "지난 기수 · 다음 기수는 팔로우로 알림"과 같은 말) */
+export const PAST_LABEL = '지난 기수';
 
 /** 모집 목록 셋: 지금 모집 중(마감순) · 모집 예정(시작순) · 지난 활동(기준일 최근 순). 홈은 앞의 둘, 프로그램 화면은 셋 */
 export type FeedStatus = 'OPEN' | 'UPCOMING' | 'CLOSED';
@@ -140,6 +143,30 @@ export const discoverRow = (
     ),
     activity.distanceKm,
   );
+
+/**
+ * 발견 목록의 줄(분야 · 지역 목록): 지난 시리즈(recruitmentStatus CLOSED, 대표 회차는 가장 최근 기수)면 마감일(D-n) 대신 "지난 기수"와 그 기수의 때(활동 기간, 없으면 모집 마감일)를 보인다.
+ * 이름(title)이 가장 최근 기수의 이름이다. 모집 중 · 예정인 줄은 discoverRow 그대로
+ */
+export const discoverLineRow = (
+  activity: ActivitySummary & { distanceKm?: number },
+  nowMin: number,
+): FeedActivity => {
+  const row = discoverRow(activity, nowMin);
+  if (activity.recruitmentStatus !== 'CLOSED') return row;
+  const when =
+    periodText(activity.period, nowMin) ??
+    (activity.recruitment.to
+      ? `${dateOf(activity.recruitment.to, nowMin)} 모집 마감`
+      : undefined);
+  return {
+    ...row,
+    metas: [
+      { label: PAST_LABEL, ...(when ? { value: when } : {}) },
+      ...row.metas.filter((meta) => meta.spoken === undefined && meta.icon),
+    ],
+  };
+};
 
 /** 구분 줄: 묶음마다 이름과 항목 이름들(값은 줄이지 않는다) */
 export const bundlesOf = (activity: ActivitySummary): RowBundle[] =>
