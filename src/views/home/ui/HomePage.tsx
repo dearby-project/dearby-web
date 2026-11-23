@@ -8,6 +8,7 @@ import {
   nowMinute,
   prefetchActivity,
   selectActivity,
+  useActivity,
   useActivitySelection,
   type ActivitySelection,
 } from '@/entities/activity';
@@ -20,11 +21,15 @@ import {
   QueueEntry,
 } from '@/features/match-queue';
 import {
+  inPlaceValue,
+  pushInPlace,
+  replaceInPlace,
   startNavigation,
   useMediaQuery,
   useNow,
   WIDE_QUERY,
 } from '@/shared/lib';
+import { ShareButton } from '@/shared/ui';
 import { AppShell } from '@/widgets/app-shell';
 import { DetailClose, DetailPane } from './DetailPane';
 import { MyActivityRows } from './MyActivityRows';
@@ -37,6 +42,12 @@ const OPEN_PREVIEW = 5;
 // 개설 시작 화면(시안 ㉙-b, #122)
 const OPEN_HREF = '/open';
 
+// 넓은 화면의 두 칸 상세를 연 이력 칸의 표시. 값은 누른 행이 있던 목록(mine · feed)이라 앞으로 가기로 돌아와도 같은 칸에 뜬다
+const DETAIL_ENTRY = 'dearbyHomeDetail';
+const detailPath = (id: string) => `/activities/${id}`;
+const detailIdOf = (path: string) =>
+  /^\/activities\/([^/]+)$/.exec(path)?.[1] ?? null;
+
 /**
  * 홈(#83, 흐름은 docs/flows/home.md). 좁은 화면은 시안 틀 ①의 한 열:
  * 맞춤 대기열 카드 → 내 활동(GET /v1/my-activities) → 지원할 수 있는 활동(처음 몇 개와 모두 보기). 두 묶음은 늘 있고 비면 묶음마다 한 줄(#192). 모집 예정인 활동은 발견의 "곧 모집해요"와 겹쳐 홈에서 뺐다(2026-11-16).
@@ -45,6 +56,8 @@ const OPEN_HREF = '/open';
  * 칸은 이등분 · 열 사이 48 · 구분선 없이 따로 스크롤한다. 같은 DOM을 CSS로만 나눠, 서버가 그린 것과 브라우저가 그린 것이 폭에 따라 달라지지 않는다.
  * 행을 누르면 넓은 화면은 반대쪽 칸에 상세(DetailPane), 좁은 화면은 상세 화면(/activities/{id})으로 간다.
  * 넓은 화면의 상세는 머리 줄의 닫기 버튼이나 골랐던 행을 다시 눌러 닫는다(#92).
+ * 넓은 화면의 상세도 주소창은 상세 주소(/activities/{id})다(계약 "상세의 주소와 공유하기"): 화면은 홈 그대로 두고 주소만 바꿔(history.pushState)
+ * 뒤로 가기가 상세를 닫고, 앞으로 가기가 다시 열며, 그 주소를 새로 열면 활동 상세 화면이 열린다. 머리 오른쪽은 그 상세의 공유하기다.
  * 로그인하지 않으면 틀 ②(대기열 카드는 로그인 안내)이고 넓은 화면에서는 왼쪽 칸에 온다.
  * 모집 목록은 서버의 발견 목록(GET /v1/discover/activities)이라 로그인하지 않아도 받고, 대기열 카드는 서버의 오늘 묶음(GET /v1/discover/queue, 로그인했을 때만)이다
  */
@@ -83,12 +96,27 @@ export function HomePage() {
     if (wasWide.current && !wide && selection) {
       // 대기열이 열려 있었으면 먼저 닫는다(돌아왔을 때 열린 채 남지 않게)
       closeQueue();
-      const href = `/activities/${selection.id}`;
+      const href = detailPath(selection.id);
       startNavigation(href);
-      router.push(href);
+      // 주소창이 이미 그 상세(그 자리에서 연 칸)면 그 칸을 진짜 상세 화면으로 바꾼다. 뒤로 가면 홈이다
+      if (inPlaceValue(DETAIL_ENTRY)) router.replace(href);
+      else router.push(href);
     }
     wasWide.current = wide;
   }, [wide, selection, router]);
+
+  // 넓은 화면: 고른 활동 → 주소. 열면 상세 주소를 이력에 더하고, 다른 행으로 바꾸면 그 칸을 바꾸고, 닫으면 그 칸에서 뒤로 간다
+  useEffect(() => {
+    if (!wide) return;
+    const path = location.pathname;
+    if (selection) {
+      const target = detailPath(selection.id);
+      if (path === target) return;
+      if (path === '/') pushInPlace(target, DETAIL_ENTRY, selection.from);
+      else if (inPlaceValue(DETAIL_ENTRY))
+        replaceInPlace(target, DETAIL_ENTRY, selection.from);
+    } else if (inPlaceValue(DETAIL_ENTRY)) window.history.back();
+  }, [wide, selection]);
 
   // 닫으면 그 칸이 원래 목록으로 돌아오고 초점은 고른 행으로 간다
   const closed = () => {
@@ -104,6 +132,33 @@ export function HomePage() {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) closed();
     else setClosing(true);
   };
+  // 주소 → 고른 활동(뒤로 · 앞으로 가기로 이 화면의 다른 칸에 왔을 때). 처음 그릴 때는 위 효과가 주소를 맞춘다
+  const closeRef = useRef(close);
+  useEffect(() => {
+    closeRef.current = close;
+  });
+  useEffect(() => {
+    const onPop = () => {
+      const path = location.pathname;
+      const current = useActivitySelection.getState().selection;
+      const from = inPlaceValue(DETAIL_ENTRY);
+      const id = detailIdOf(path);
+      if (!matchMedia(WIDE_QUERY).matches) {
+        // 좁은 화면에서 그 자리에서 연 상세 칸으로 왔으면 진짜 상세 화면을 그린다
+        if (id && from) router.replace(path);
+        return;
+      }
+      if (path === '/' && current) {
+        // 상세 칸에서 뒤로 왔다: 닫기 버튼처럼 닫는다(초점은 고른 행으로)
+        closeRef.current();
+      } else if (id && (from === 'mine' || from === 'feed')) {
+        setClosing(false);
+        if (current?.id !== id) selectActivity({ id, from });
+      }
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [router]);
   // 넓은 화면에서 상세가 떠 있는 그 행(같은 목록의 같은 활동)을 다시 누르면 닫기 버튼처럼 닫는다(#92). 닫히는 중에 누르면 다시 연다
   const select = (from: ActivitySelection['from'], id: string) => {
     const wideNow = matchMedia(WIDE_QUERY).matches;
@@ -130,6 +185,10 @@ export function HomePage() {
       ? 'right'
       : 'left'
     : null;
+  // 머리 오른쪽의 공유하기: 넓은 화면에서 상세 칸이 떠 있는 동안 그 활동(주소창이 그 상세 주소다)
+  const { data: detailActivity } = useActivity(selection?.id ?? '', {
+    enabled: wide && !!selection,
+  });
   const detail = (side: 'left' | 'right') =>
     selection && detailSide === side ? (
       <DetailPane
@@ -151,6 +210,13 @@ export function HomePage() {
         >
           <Wordmark />
         </span>
+      }
+      actions={
+        wide &&
+        detailSide &&
+        !closing &&
+        detailActivity?.id === selection?.id &&
+        detailActivity && <ShareButton title={detailActivity.name} />
       }
       header={
         detailSide && (

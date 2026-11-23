@@ -30,7 +30,14 @@ import {
   putBookmark,
   refreshBookmarks,
 } from '@/entities/bookmark';
-import { startNavigation, useNow, WIDE_QUERY } from '@/shared/lib';
+import {
+  inPlaceValue,
+  markEntry,
+  pushInPlace,
+  startNavigation,
+  useNow,
+  WIDE_QUERY,
+} from '@/shared/lib';
 import { SPARKLE_ICON, useOpenerFocus } from '@/shared/ui';
 import {
   postQueueSignal,
@@ -50,6 +57,7 @@ import {
   firstUnreacted,
   goToCard,
   markBookmarked,
+  openQueue,
   markReacted,
   removeCard,
   setQueueLeaving,
@@ -76,6 +84,13 @@ const INTRO_SURFACE =
 const INTRO_WAIT =
   'bg-[linear-gradient(180deg,rgba(255,255,255,.96),rgba(227,243,242,.96))] dark:bg-[linear-gradient(180deg,var(--glass),rgba(227,243,242,.96))]';
 
+// 이력 칸의 표시(계약 "상세의 주소와 공유하기": 대기열에서 연 상세도 주소가 바뀌고, 뒤로 가면 대기열로 돌아온다).
+// 값은 그때 보던 카드의 활동 id다
+/** 좁은 화면의 프로그램 화면 시트를 연 칸(주소는 /programs/{id}). 이 칸으로 돌아오면 대기열과 시트를 다시 연다 */
+const SHEET_ENTRY = 'dearbyQueueSheet';
+/** "모집 중" 행으로 활동 상세를 열기 전 대기열이 떠 있던 칸. 이 칸으로 돌아오면 대기열을 다시 연다 */
+const RETURN_ENTRY = 'dearbyQueueReturn';
+
 /** 진입 화면 더미에 쌓는 카드 수 */
 const INTRO_CARDS = 7;
 /** 마우스 끌기: 이만큼(px) 움직여야 끌기로 본다(그 전에는 누름이다) */
@@ -98,7 +113,9 @@ const fire = (kind: QueueSignal, item: QueueItem) =>
  * 마우스로 카드를 위아래로 끌기(놓으면 가까운 장으로 스냅) · 마우스 휠 · 화살표 키도 같은 스크롤을 움직인다. 마지막 카드 아래 한 장이 끝 화면이고, 위로 되돌아가 지난 카드를 다시 볼 수 있다.
  * 관심 없어요 · 자격 안 됨 · 시리즈 숨기기는 카드가 위로 날아가며 묶음에서 빠지고 그 자리에 다음 카드가 온다. 찜 · 분야 덜 보기 · 건너뛰기는 다음 카드로 넘긴다.
  * 좁은 화면에서 카드나 ⓘ를 누르면 프로그램 화면이 시트로 올라온다.
- * 프로그램 화면의 "모집 중" 행을 누르면 대기열을 닫고 그 활동의 상세로 간다: inlineDetail(홈)의 넓은 화면은 이동 없이 홈의 두 칸 상세가 바로 뜨고, 그 밖에는 /activities/{id}.
+ * 프로그램 화면의 "모집 중" 행을 누르면 대기열을 닫고 그 활동의 상세로 간다: inlineDetail(홈)의 넓은 화면은 이동 없이 홈의 두 칸 상세가 바로 뜨고(주소는 /activities/{id}), 그 밖에는 /activities/{id}.
+ * 주소(계약 "상세의 주소와 공유하기"): 좁은 화면의 프로그램 화면 시트는 주소가 /programs/{id}로 바뀌고 뒤로 가면 시트가 닫힌다.
+ * 상세로 간 뒤 뒤로 오면 대기열(시트에서 갔으면 시트까지)이 그 카드로 다시 열린다.
  * 키보드: Esc는 닫기. 아래 · 오른쪽 화살표와 PageDown은 다음 카드, 위 · 왼쪽 화살표와 PageUp은 이전 카드다(넓은 화면 오른쪽 칸에서는 스크롤, ⋯ 버튼과 메뉴에서는 메뉴의 키, 시트가 열려 있거나 누르고 있는 되풀이는 무시).
  * 진입 화면을 열면 처음 초점은 "첫 카드 보기"다. 초점은 모달 안에 머물고, 닫으면 연 곳(대기열 카드)으로, 시트를 닫으면 ⓘ나 카드로 돌아간다(useOpenerFocus)
  */
@@ -137,6 +154,50 @@ export function MatchQueueModal({
   useEffect(() => {
     itemsRef.current = items;
   });
+
+  // 좁은 화면의 프로그램 화면 시트 ↔ 주소. 열면 /programs/{id}를 이력에 더하고, 화면에서 닫으면(닫기 · 바깥 · 대기열 닫기) 그 칸에서 뒤로 간다
+  const sheetEntry = useRef(false);
+  const sheetProgram = sheet ? item?.program.id : undefined;
+  useEffect(() => {
+    if (sheetProgram && !sheetEntry.current) {
+      sheetEntry.current = true;
+      if (!inPlaceValue(SHEET_ENTRY))
+        pushInPlace(
+          `/programs/${sheetProgram}`,
+          SHEET_ENTRY,
+          useMatchQueue.getState().current,
+        );
+    } else if (!sheetProgram && sheetEntry.current) {
+      sheetEntry.current = false;
+      if (inPlaceValue(SHEET_ENTRY)) window.history.back();
+    }
+  }, [sheetProgram]);
+
+  // 뒤로 · 앞으로 가기로 이 칸에 왔을 때: 시트 칸을 떠났으면 시트를 닫고, 대기열이 떠 있던 칸이면 그 카드로 다시 연다
+  useEffect(() => {
+    if (!bundle) return;
+    const restore = () => {
+      const state = useMatchQueue.getState();
+      const sheetCard = inPlaceValue(SHEET_ENTRY);
+      const returnCard = inPlaceValue(RETURN_ENTRY);
+      if (state.sheet && !sheetCard) {
+        sheetEntry.current = false;
+        setQueueSheet(false);
+      }
+      const card = sheetCard ?? returnCard;
+      if (typeof card !== 'string' || (state.open && !returnCard)) return;
+      if (returnCard) markEntry(RETURN_ENTRY, undefined);
+      openQueue(bundle);
+      if (bundle.items.some((it) => it.activity.id === card)) goToCard(card);
+      if (sheetCard) {
+        sheetEntry.current = true;
+        setQueueSheet(true);
+      }
+    };
+    restore();
+    window.addEventListener('popstate', restore);
+    return () => window.removeEventListener('popstate', restore);
+  }, [bundle]);
 
   // 카드를 보기 시작한 때(건너뛰기가 이른지 가르는 기준)
   useEffect(() => {
@@ -411,8 +472,11 @@ export function MatchQueueModal({
     if (!matchMedia(WIDE_QUERY).matches) setQueueSheet(true);
   };
   // 프로그램 화면의 "모집 중" 행: 대기열을 닫고 그 활동의 상세로. 홈의 넓은 화면은 홈에서 고른 것으로만 바꿔 바로 두 칸 상세가 뜨고
-  // (한 열 화면을 스치지 않고 이력도 남지 않는다), 그 밖에는 상세 화면으로 간다
+  // (한 열 화면을 스치지 않는다. 주소는 홈이 /activities/{id}로 바꾼다), 그 밖에는 상세 화면으로 간다
   const openActivity = (row: Activity) => {
+    // 시트에서 갔으면 시트 칸(/programs/{id})을 이력에 남겨 두고, 아니면 지금 칸에 대기열이 떠 있었다고 남긴다. 뒤로 오면 다시 연다
+    if (sheetEntry.current) sheetEntry.current = false;
+    else markEntry(RETURN_ENTRY, current);
     closeQueue();
     prefetchActivity(queryClient, row.id);
     if (inlineDetail) {

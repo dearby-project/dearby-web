@@ -32,6 +32,12 @@ export { useDebounced } from './use-debounced';
 export { useDelayed } from './use-delayed';
 export { watchScrollbars } from './scrollbar-activity';
 export { shareLink } from './share';
+export {
+  inPlaceValue,
+  markEntry,
+  pushInPlace,
+  replaceInPlace,
+} from './in-place-url';
 export { isUuid } from './uuid';
 export { brandLogoUrl } from './brand-logo';
 export {

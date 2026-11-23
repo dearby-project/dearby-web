@@ -56,7 +56,7 @@ export function ActivityHostMenu({
       </Tooltip>
       <DropdownMenuContent align="end">
         <DropdownMenuItem onSelect={() => shareCurrent(title)}>
-          공유
+          공유하기
         </DropdownMenuItem>
         {host.canEdit && (
           <DropdownMenuItem onSelect={onEdit}>활동 고치기</DropdownMenuItem>
