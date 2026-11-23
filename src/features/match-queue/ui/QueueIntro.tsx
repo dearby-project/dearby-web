@@ -63,7 +63,7 @@ export function QueueIntro({
         <Text as="p" variant="caption" tone="muted">
           {personalized
             ? '프로필과 활동 기록을 바탕으로'
-            : '마감이 가까운 순으로'}
+            : '모집 중인 활동부터'}
         </Text>
       </div>
       <div className="absolute inset-x-0 bottom-0 px-6 pb-9 md:px-4 md:pb-5">

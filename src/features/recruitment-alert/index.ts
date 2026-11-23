@@ -1,2 +1,5 @@
 export { ActivityAlert } from './ui/ActivityAlert';
-export { RecruitmentAlertButton } from './ui/RecruitmentAlertButton';
+export {
+  ALERT_LABEL,
+  RecruitmentAlertButton,
+} from './ui/RecruitmentAlertButton';

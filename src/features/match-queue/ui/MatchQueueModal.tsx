@@ -608,7 +608,7 @@ export function MatchQueueModal({
                                 >
                                   <Svg
                                     src={
-                                      reason.endsWith('마감')
+                                      isStatusReason(reason)
                                         ? FLAG_ICON
                                         : SPARKLE_ICON
                                     }
@@ -734,6 +734,15 @@ export function MatchQueueModal({
     </Dialog>
   );
 }
+
+/**
+ * 모집 상태의 날짜 이유(서버 docs/api/recommendation.md "이유"의 마지막 칸)인지: "11월 7일 마감", "12월 1일 모집 시작",
+ * "지난 기수 · 다음 기수는 팔로우로 알림". 깃발 아이콘으로 그린다(나머지는 관심 이유라 반짝이)
+ */
+const isStatusReason = (reason: string) =>
+  reason.endsWith('마감') ||
+  reason.endsWith('모집 시작') ||
+  reason.startsWith('지난 기수 ·');
 
 /** 분야 덜 보기를 남긴다. 그 카드의 fields에서 고른 분야 id를 함께 보낸다 */
 function fireLessField(item: QueueItem, tagId: string) {

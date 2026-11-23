@@ -137,6 +137,34 @@ export function markBookmarked(
   );
 }
 
+/** 받아 둔 묶음에서 그 활동 카드의 "열리면 알림"을 바꾼다(누르는 즉시 그리고, 못 하면 되돌린다) */
+export function markRecruitmentAlert(
+  client: QueryClient,
+  id: string,
+  recruitmentAlert: boolean,
+) {
+  patchQueue(client, (bundle) => ({
+    ...bundle,
+    items: bundle.items.map((it) =>
+      it.activity.id === id ? { ...it, recruitmentAlert } : it,
+    ),
+  }));
+}
+
+/** 받아 둔 묶음에서 그 시리즈 카드 모두의 시리즈 팔로우를 바꾼다(같은 시리즈의 카드가 둘까지 있다) */
+export function markProgramFollowed(
+  client: QueryClient,
+  programId: string,
+  programFollowed: boolean,
+) {
+  patchQueue(client, (bundle) => ({
+    ...bundle,
+    items: bundle.items.map((it) =>
+      it.program.id === programId ? { ...it, programFollowed } : it,
+    ),
+  }));
+}
+
 /**
  * 지금 카드를 묶음에서 뺀다(날아가기가 끝난 뒤). 시리즈 숨기기면 같은 시리즈의 다른 카드도 함께 빠진다.
  * 뺀 카드는 본 수와 전체에서 빠지고(서버가 다음에 읽을 때 거르는 것과 같다), 빈자리에 다음 카드가 올라온다. 남은 카드가 없으면 끝 화면
