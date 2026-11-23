@@ -13,6 +13,7 @@ import {
   Text,
 } from '@dearby/design-system';
 import { joinsInApp, type JoinMode } from '@/entities/activity';
+import { PlacePicker } from '@/entities/place';
 import { NativeSelect } from '@/shared/ui';
 import {
   PHASE_NAMES,
@@ -120,18 +121,11 @@ export function ActivityForm({
           />
         </ItemGroup>
 
-        <FieldGroup>
-          <Field>
-            <FieldLabel htmlFor={`${id}-place`}>장소(선택)</FieldLabel>
-            <Input
-              id={`${id}-place`}
-              value={values.place}
-              onChange={(event) => set('place', event.target.value)}
-              maxLength={30}
-              autoComplete="off"
-            />
-          </Field>
-        </FieldGroup>
+        <PlacePicker
+          id={`${id}-place`}
+          value={values.place}
+          onChange={(place) => set('place', place)}
+        />
 
         <FieldSet className="min-w-0">
           <FieldLegend>참여</FieldLegend>

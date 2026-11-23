@@ -16,6 +16,7 @@ import {
 } from '@dearby/design-system';
 import { AdaptiveSheetContent, NativeSelect } from '@/shared/ui';
 import { calendarDateOf as dateOf } from '@/entities/activity';
+import { PlacePicker } from '@/entities/place';
 import {
   PHASE_NAMES,
   scheduleProblem,
@@ -247,17 +248,12 @@ function ScheduleForm({
         />
       )}
 
+      <PlacePicker
+        id="schedule-place"
+        value={value.place}
+        onChange={(place) => set({ place })}
+      />
       <FieldGroup>
-        <Field>
-          <FieldLabel htmlFor="schedule-place">장소(선택)</FieldLabel>
-          <Input
-            id="schedule-place"
-            value={value.place}
-            onChange={(event) => set({ place: event.target.value })}
-            maxLength={30}
-            autoComplete="off"
-          />
-        </Field>
         <Field>
           <FieldLabel htmlFor="schedule-online">온라인 링크(선택)</FieldLabel>
           <Input

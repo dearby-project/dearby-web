@@ -18,6 +18,7 @@ import {
   Text,
   Timeline,
 } from '@dearby/design-system';
+import { PlaceMapCard } from '@/entities/place';
 import { hostOf, KindText, OpenedBadge, ProgramLink } from '@/entities/program';
 import { startNavigation, useNow } from '@/shared/lib';
 import { chooseText, groupsChanging } from '../lib/choices';
@@ -238,6 +239,7 @@ export function ActivityDetailView({
                     {placeDetail.address}
                   </Text>
                 )}
+                <PlaceMapCard place={placeDetail} />
               </>
             )
           )}

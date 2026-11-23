@@ -46,6 +46,7 @@ npm run dev                   # http://localhost:3000
 | `NEXT_PUBLIC_GITHUB_APP_CLIENT_ID` | 없음 | Dearby GitHub App의 Client ID(공개 값, 위 OAuth 앱과 다른 앱). 프로젝트 폼의 "비공개 · 조직 저장소 더 가져오기"에 쓴다 |
 | `NEXT_PUBLIC_GITHUB_APP_NAME` | 없음 | 그 GitHub App의 이름(설치 주소 `github.com/apps/<이름>`에 쓴다). 위 Client ID와 둘 다 있어야 "비공개 · 조직 저장소 더 가져오기"를 보인다 |
 | `NEXT_PUBLIC_BRANDFETCH_CLIENT_ID` | 없음 | Brandfetch Logo API client id(공개 값). 조직 로고 · 서버 자동 아이콘이 없으면 회사(`kind`가 `COMPANY`)만 홈페이지 도메인의 회사 로고를 img로 바로 불러온다(학교 · 정부기관은 교육청 · 기관 공용 주소라 상위 로고가 나와 부르지 않는다. 모르는 도메인은 404를 받아 첫 글자로). 대체 글자가 있는 Avatar 자리(조직 줄 · 머리 로고 · 상위 조직 드롭다운)만 쓰고, 64 썸네일은 디자인 시스템 Thumbnail에 대체 글자가 생기면 붙인다. 비우면 건너뛴다 |
+| `NEXT_PUBLIC_VWORLD_KEY` | 없음 | 브이월드(VWorld, 국토교통부) 배경지도 인증키(공개 값). 장소 고르기 · 장소 지도의 타일에만 쓴다. 비우거나 타일이 오류면 OpenStreetMap 타일로 바꾼다. 키는 발급받을 때 등록한 도메인에서만 동작하므로 웹 도메인(운영 · 로컬 개발)을 서비스 URL로 함께 등록한다 |
 | `NEXT_PUBLIC_FIREBASE_API_KEY` · `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` · `NEXT_PUBLIC_FIREBASE_PROJECT_ID` · `NEXT_PUBLIC_FIREBASE_APP_ID` | 없음 | Firebase 웹 앱 설정(공개 값). 이메일 · 휴대폰 인증에 Firebase 인증만 쓴다(#159 · #160). Analytics는 쓰지 않는다 |
 
 - 브라우저는 같은 주소의 `/v1/*`를 부르고 Next가 `API_ORIGIN`으로 넘깁니다(`next.config.ts`의 rewrites). 브라우저가 보기에는 같은 출처라 CORS가 필요 없습니다.
@@ -233,7 +234,7 @@ src/
 - Firebase는 `firebase/app` · `firebase/auth`만 씁니다(Analytics 없음). SDK는 인증을 시작할 때 동적으로 불러오고(`shared/lib/firebase.ts`), 로그인 상태는 브라우저에 남기지 않으며(`inMemoryPersistence`), 서버가 200을 준 뒤 Firebase 사용자를 지우고 로그아웃합니다(`currentUser.delete()`, 실패해도 화면은 성공). 공개 설정 네 값(`NEXT_PUBLIC_FIREBASE_*`)이 하나라도 없으면 인증은 시작하지 않고 "지금은 이메일을 바꿀 수 없어요"로 막습니다.
 - 서버가 400 `EMAIL_CHANGE_REQUIRES_VERIFICATION` · `PHONE_CHANGE_REQUIRES_VERIFICATION`을 주면(다른 기기에서 인증해 바뀐 뒤 낡은 값을 보냄) 내 프로필을 다시 불러오고 안내합니다.
 - 화면 구조: ui는 그리기와 입력 전달만 하고, 단계 상태 · 서버 · Firebase 호출 · 변환 · 오류 문장은 `model/` 훅과 `lib/` 순수 함수에 있습니다. `/verify-email`은 서버 컴포넌트이고 Firebase를 쓰는 부분만 잎 클라이언트 컴포넌트(`VerifyEmailFlow`)입니다.
-- CSP는 지금 걸지 않았습니다(저장소에 없음). 걸게 되면 인증 화면에 필요한 출처는 `connect-src`에 `https://identitytoolkit.googleapis.com` · `https://securetoken.googleapis.com`, `script-src`와 `frame-src`에 `https://www.google.com/recaptcha/` · `https://www.gstatic.com/recaptcha/`(문자 인증의 reCAPTCHA)입니다. `popupRedirectResolver`를 쓰지 않아 `apis.google.com`과 authDomain의 iframe은 필요 없습니다. 가능하면 `/verify-email`과 프로필 수정 경로에만 열고, 구글 로그인(One Tap)의 출처는 위 "구글 One Tap"에 있습니다.
+- CSP는 지금 걸지 않았습니다(저장소에 없음). 걸게 되면 인증 화면에 필요한 출처는 `connect-src`에 `https://identitytoolkit.googleapis.com` · `https://securetoken.googleapis.com`, `script-src`와 `frame-src`에 `https://www.google.com/recaptcha/` · `https://www.gstatic.com/recaptcha/`(문자 인증의 reCAPTCHA)입니다. `popupRedirectResolver`를 쓰지 않아 `apis.google.com`과 authDomain의 iframe은 필요 없습니다. 가능하면 `/verify-email`과 프로필 수정 경로에만 열고, 구글 로그인(One Tap)의 출처는 위 "구글 One Tap"에 있습니다. 장소 지도(Leaflet)를 쓰는 화면은 `img-src`에 `https://api.vworld.kr`(브이월드 타일, 키가 있을 때)와 `https://tile.openstreetmap.org`(OSM 타일)가 필요합니다.
 
 ### 프로필 사진
 

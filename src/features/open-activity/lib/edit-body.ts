@@ -10,12 +10,12 @@ import {
   type ScheduleRepeat,
   type TrackGroup,
 } from '@/entities/activity';
+import { placeBodyOf, placeValueOf } from '@/entities/place';
 import { withScheme } from '@/shared/lib';
 import { problemOf, type ActivityValues } from './activity-body';
 import {
   newKey,
   onlineUrlOf,
-  placeTextOf,
   scheduleValueOf,
   sortedSchedules,
   type ScheduleValue,
@@ -96,7 +96,7 @@ export function editValuesOf(activity: ActivityRecord): EditValues {
     name: activity.name,
     recruitFrom: momentValue(activity.recruitment.from),
     recruitTo: momentValue(activity.recruitment.to),
-    place: placeTextOf(activity.place),
+    place: placeValueOf(activity.place),
     joinMode: activity.joinMode,
     capacity: inApp ? String(activity.capacity ?? '') : '',
     minParticipants: inApp ? String(activity.minParticipants ?? '') : '',
@@ -154,13 +154,6 @@ const placeInput = (place: Partial<Place> | null): Partial<Place> | null =>
     lng: place.lng ?? null,
   };
 
-/** 장소 칸의 글이 받은 그대로면 받은 장소(주소 · 좌표 포함), 바뀌었으면 그 글을 이름 · 짧은 꼴로, 비면 없음 */
-const placeFrom = (text: string, origin: Partial<Place> | null | undefined) => {
-  const trimmed = text.trim();
-  if (origin && trimmed === placeTextOf(origin)) return placeInput(origin);
-  return trimmed ? { name: trimmed, short: trimmed } : null;
-};
-
 /** 받은 반복 규칙을 요청 꼴로: 응답의 매월 · 매년 날은 세 칸이 다 오고(쓰지 않는 칸 null) 요청은 한쪽만 받는다 */
 export function repeatInput(repeat: ScheduleRepeat): ScheduleRepeat {
   const { monthly } = repeat;
@@ -217,7 +210,7 @@ function scheduleInput(
     dateLabel: dated ? null : (origin?.dateLabel ?? null),
     // 상태 선택지는 선발 과정 일정에만(활동 일정에 보내면 400). 고른 사람이 있는 선택지를 빼면 서버가 409로 막는다
     statusOptions: selection ? (origin?.statusOptions ?? []) : [],
-    place: placeFrom(value.place, origin?.place),
+    place: placeBodyOf(value.place),
     onlineUrl: onlineUrlOf(value) || null,
     // 반복은 날짜가 있는 활동 일정에만
     repeat: !selection && dated ? repeatOf(value) : null,
@@ -307,7 +300,7 @@ export function editBodyOf(
     },
     // 사용자가 연 프로그램의 활동은 서버가 활동 일정으로 다시 정하고, 조직 프로그램의 활동은 받은 기간을 그대로 둔다
     period: activity.period,
-    place: placeFrom(values.place, activity.place),
+    place: placeBodyOf(values.place),
     // 앱 참여로 바꿔도 받은 신청 링크는 지우지 않는다(폼에서 보이지 않을 뿐이다)
     applyUrl: inApp
       ? activity.applyUrl

@@ -14,6 +14,7 @@ import {
   rangeText,
   type Speaker,
 } from '@/entities/timetable';
+import { PlaceMapCard } from '@/entities/place';
 import { AdaptiveSheetContent } from '@/shared/ui';
 import { itemTrackText } from '../lib/columns';
 import type { TimetableFlow } from '../model/timetable-flow';
@@ -85,6 +86,7 @@ export function ItemSheet({ flow }: { flow: TimetableFlow }) {
                   {place}
                 </Text>
               )}
+              <PlaceMapCard place={item.place} />
               {item.online &&
                 (item.onlineUrl ? (
                   <a
