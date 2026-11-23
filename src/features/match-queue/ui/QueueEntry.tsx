@@ -56,7 +56,7 @@ export function QueueEntry({
         sub={
           bundle.totalCount === 0
             ? '오늘 고른 활동이 없어요'
-            : `활동 ${bundle.totalCount}개 중 ${bundle.seen}개 봤어요`
+            : `시리즈 ${bundle.totalCount}개 중 ${bundle.seen}개 봤어요`
         }
         onClick={() => openQueue(bundle)}
       />
