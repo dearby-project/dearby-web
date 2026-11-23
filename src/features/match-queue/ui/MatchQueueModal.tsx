@@ -30,7 +30,6 @@ import {
   putBookmark,
   refreshBookmarks,
 } from '@/entities/bookmark';
-import { useSession } from '@/entities/session';
 import { startNavigation, useNow, WIDE_QUERY } from '@/shared/lib';
 import { SPARKLE_ICON, useOpenerFocus } from '@/shared/ui';
 import {
@@ -111,7 +110,6 @@ export function MatchQueueModal({
 }) {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const userId = useSession((state) => state.user?.id ?? null);
   const queue = useQueue();
   const refill = useRefillQueue();
   const bundle = queue.data;
@@ -148,8 +146,8 @@ export function MatchQueueModal({
   // 지금 카드가 묶음에서 사라졌으면(다시 받은 묶음에서 걸러짐) 반응하지 않은 첫 카드로, 없으면 끝 화면으로 옮긴다
   useEffect(() => {
     if (!open || stage !== 'cards' || leaving || item || !bundle) return;
-    goToCard(firstUnreacted(bundle, userId)?.activity.id ?? null);
-  }, [open, stage, leaving, item, bundle, userId]);
+    goToCard(firstUnreacted(bundle)?.activity.id ?? null);
+  }, [open, stage, leaving, item, bundle]);
 
   // 누른 버튼이 단계가 바뀌며 사라지면(첫 카드 보기, 마지막 장의 행동 줄) 초점을 닫기로 옮겨 모달 안에 둔다
   const contentRef = useRef<HTMLDivElement>(null);
@@ -427,10 +425,7 @@ export function MatchQueueModal({
   };
   const more = () => {
     if (!bundle || refill.isPending) return;
-    const before = bundle.totalCount;
-    refill.mutate(undefined, {
-      onSuccess: (next) => afterRefill(before, next, userId),
-    });
+    refill.mutate(undefined, { onSuccess: afterRefill });
   };
   // 화살표로 넘기기: 모달 어디에 초점이 있어도(카드가 새로 그려져 초점이 모달 상자로 떨어졌을 때 포함) 듣는다.
   // 다만 넓은 화면 오른쪽 칸(화살표는 스크롤), ⋯ 버튼과 그 메뉴(메뉴의 키), 시트가 열려 있을 때, 누르고 있어 되풀이되는 키는 넘기지 않는다

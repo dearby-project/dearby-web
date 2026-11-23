@@ -37,8 +37,8 @@ export function useQueue() {
 }
 
 /**
- * 더 받기(POST /v1/discover/queue/refill): 오늘 받은 활동을 빼고 남은 후보를 오늘 묶음 뒤에 붙인 묶음 전체를 받아 캐시를 바꾼다.
- * 남은 후보가 없으면 서버는 그대로 돌려준다(totalCount가 늘지 않음)
+ * 더 받기(POST /v1/discover/queue/refill, 몇 번이든): 새 후보를 먼저, 모자라면 이미 받은 활동을 다시 넣어 오늘 묶음 뒤에 붙인 묶음 전체를 받아
+ * 캐시를 바꾼다. 다시 넣은 카드는 seen이 false로 목록 뒤에 오고 totalCount는 늘지 않을 수 있다. 붙인 것이 없으면 seen == totalCount다
  */
 export function useRefillQueue() {
   const userId = useUserId();
