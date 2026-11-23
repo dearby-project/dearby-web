@@ -58,11 +58,24 @@ const useUserId = () => useSession((state) => state.user?.id ?? null);
 export function useDiscoverList({
   status,
   fieldId,
+  near,
+  nearOrganizationId,
+  radiusKm,
+  region,
+  online,
   size = PAGE_SIZE,
   enabled = true,
 }: {
   status?: 'OPEN' | 'UPCOMING';
   fieldId?: string | null;
+  /** 내 주변: "위도,경도"(소수 셋째 자리로 줄인 값). 줄 순서는 가까운 순(sort=distance)이고 줄마다 distanceKm이 온다 */
+  near?: string | null;
+  /** 그 조직 주변(조직의 좌표 기준). 좌표를 모르는 조직이면 400 ORGANIZATION_LOCATION_UNKNOWN이라 빈 목록으로 본다 */
+  nearOrganizationId?: string | null;
+  radiusKm?: number;
+  /** 시 · 도("서울") 또는 시 · 도 + 시 · 군 · 구("서울 관악구") */
+  region?: string | null;
+  online?: boolean;
   size?: number;
   enabled?: boolean;
 }) {
@@ -73,6 +86,11 @@ export function useDiscoverList({
       'activities',
       status ?? null,
       fieldId ?? null,
+      near ?? null,
+      nearOrganizationId ?? null,
+      radiusKm ?? null,
+      region ?? null,
+      online ?? null,
       size,
       userId,
     ],
@@ -80,6 +98,14 @@ export function useDiscoverList({
       const query = new URLSearchParams({ size: String(size) });
       if (status) query.set('recruitmentStatus', status);
       if (fieldId) query.set('fieldId', fieldId);
+      if (near) query.set('near', near);
+      if (nearOrganizationId)
+        query.set('nearOrganizationId', nearOrganizationId);
+      if ((near || nearOrganizationId) && radiusKm)
+        query.set('radiusKm', String(radiusKm));
+      if (near || nearOrganizationId) query.set('sort', 'distance');
+      if (region) query.set('region', region);
+      if (online) query.set('online', 'true');
       if (pageParam) query.set('cursor', pageParam);
       const path = `/v1/discover/activities?${query}` as const;
       try {
@@ -87,7 +113,11 @@ export function useDiscoverList({
           ? authorizedFetch<DiscoverPage>(path)
           : apiFetch<DiscoverPage>(path));
       } catch (error) {
-        if (isNotDeployed(error))
+        if (
+          isNotDeployed(error) ||
+          (error instanceof ApiError &&
+            error.code === 'ORGANIZATION_LOCATION_UNKNOWN')
+        )
           return { items: [], nextCursor: null, totalCount: 0 };
         throw error;
       }

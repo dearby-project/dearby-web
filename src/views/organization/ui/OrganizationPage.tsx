@@ -1,17 +1,25 @@
 'use client';
 
 import { useEffect, type ReactNode } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   ActivityRowSkeleton,
   Card,
+  Button,
   CardTitle,
   RowList,
   Text,
   TextSkeleton,
 } from '@dearby/design-system';
 import { useRegisteredPrograms } from '@/entities/affiliation';
-import { dayKeyAt, nowMinute, selectActivity } from '@/entities/activity';
+import {
+  dayKeyAt,
+  flattenDiscover,
+  nowMinute,
+  selectActivity,
+  useDiscoverList,
+} from '@/entities/activity';
 import {
   OrganizationPath,
   OrganizationRow,
@@ -25,6 +33,11 @@ import {
   type Program,
 } from '@/entities/program';
 import { FollowButton, FollowerCount } from '@/features/follow';
+import {
+  conditionHref,
+  DEFAULT_RADIUS,
+  RegionLines,
+} from '@/features/region-filter';
 import { cameFromApp, startNavigation, useNow } from '@/shared/lib';
 import {
   CountsLine,
@@ -145,6 +158,52 @@ function RegisteredPrograms({ id, today }: { id: string; today: string }) {
   );
 }
 
+/** "주변 활동"에 처음 보이는 줄 수. 더 있으면 "모두"로 전체 목록(반경 고르기)을 연다 */
+const NEARBY_PREVIEW = 5;
+
+/**
+ * "주변 활동"(계약 02 "지역으로 찾기"의 조직 페이지): 이 조직 위치에서 반경 10km 안의 활동(모집 중, 모집 예정)을 가까운 순으로 처음 몇 개.
+ * 이 조직이 여는 활동도 함께 나온다. 서버는 조직 좌표를 모르면 400 ORGANIZATION_LOCATION_UNKNOWN이라 묶음을 그리지 않고(받는 동안 · 불러오지 못했을 때 · 맞는 활동이 없을 때도 그리지 않는다),
+ * "모두"는 /discover/region?org=…(반경 3 · 10 · 30km 고르기)이다
+ */
+function NearbyActivities({ id }: { id: string }) {
+  const list = useDiscoverList({
+    nearOrganizationId: id,
+    radiusKm: DEFAULT_RADIUS,
+    size: NEARBY_PREVIEW,
+  });
+  const nowMin = nowMinute(useNow(60_000));
+  const lines = flattenDiscover(list.data);
+  if (lines.length === 0) return null;
+  const more =
+    list.hasNextPage || (list.data?.pages[0]?.totalCount ?? 0) > lines.length;
+  return (
+    <ListCard title="주변 활동">
+      <Text as="p" variant="caption" tone="muted" className="-mt-1 mb-2">
+        이 조직에서 {DEFAULT_RADIUS}km 안, 가까운 순
+      </Text>
+      <RegionLines lines={lines} nowMin={nowMin} />
+      {more && (
+        <div className="flex flex-col items-center text-center">
+          <Button asChild variant="mint" size="sm" className="mt-3">
+            <Link
+              href={conditionHref({
+                kind: 'org',
+                id,
+                radius: DEFAULT_RADIUS,
+              })}
+              prefetch={false}
+              aria-label="주변 활동 모두 보기"
+            >
+              모두
+            </Link>
+          </Button>
+        </div>
+      )}
+    </ListCard>
+  );
+}
+
 function Children({ id }: { id: string }) {
   const list = useOrganizationChildren(id);
   const children = dedupe(list.data?.pages);
@@ -258,6 +317,7 @@ export function OrganizationPage({
         <div className="mt-7 flex flex-col gap-7">
           <Programs list={programs} today={today} />
           <RegisteredPrograms id={organization.id} today={today} />
+          <NearbyActivities id={organization.id} />
           <Children id={organization.id} />
         </div>
       </article>
