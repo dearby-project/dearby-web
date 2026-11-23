@@ -1,5 +1,6 @@
 import {
   isOnline,
+  type ActivityRecord,
   type OccurrenceChange,
   type Place,
   type Schedule,
@@ -18,9 +19,33 @@ export const placeName = (place: Place | null | undefined) =>
 export const hasPlace = (place: Place | null | undefined): place is Place =>
   placeName(place) !== '';
 
-/** 같은 장소를 묶는 열쇠: 이름 + 주소(둘 다 공백을 다듬어) */
-export const placeKey = (place: Place) =>
-  `${clean(place.name)}\n${clean(place.address)}`;
+/**
+ * 같은 장소를 묶는 열쇠: 이름 + 주소(둘 다 공백을 다듬어). 이름 · 주소가 없고 짧은 꼴만 있는 장소는 짧은 꼴이 다르면
+ * 다른 장소다(일정 줄에도 그 짧은 꼴이 장소 이름으로 보이므로 "서울"과 "부산"을 한 묶음으로 합치지 않는다. Android · iOS와 같다)
+ */
+export const placeKey = (place: Place) => {
+  const name = clean(place.name);
+  const address = clean(place.address);
+  return name || address ? `${name}\n${address}` : `\n\n${clean(place.short)}`;
+};
+
+/**
+ * 고른 구분(트랙)으로 해석한 활동 장소: 장소를 덮어쓴 마지막 항목의 장소를 통째로, 없으면 활동의 장소.
+ * 일정이 장소를 적지 않았을 때 물려받는 것이 이것이다. 고르기 전(trackIds가 비었다)에는 활동의 기본 장소 그대로다.
+ * trackIds는 타임라인이 계산한 항목(묶음 순서)이고, 한 묶음에서 둘 이상이면 항목 순서로 처음 것만, 모르는 id는 버린다
+ * (Android `ActivityChoices.resolve` · iOS `Activity.resolved`와 같다)
+ */
+export function resolvedPlace(
+  activity: Pick<ActivityRecord, 'place' | 'trackGroups'>,
+  trackIds: readonly string[],
+): Place | null {
+  let place = activity.place;
+  for (const group of activity.trackGroups) {
+    const picked = group.tracks.find((track) => trackIds.includes(track.id));
+    if (picked?.overrides.place) place = picked.overrides.place;
+  }
+  return place;
+}
 
 /**
  * 회차(일정)의 실제 장소. 온라인만인 것은 null. online은 접속 링크가 있는지(isOnline: 링크를 볼 수 없어 onlineUrl이 null이어도
