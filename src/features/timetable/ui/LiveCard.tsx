@@ -75,10 +75,16 @@ export function LiveCard({
   onToggle: () => void;
 }) {
   const { card } = plan;
-  const { block, current, next } = card;
+  const { block, current } = card;
   const href = timetableHref(block.activityId);
   if (card.state === 'ENDED') return null;
-  const before = card.state === 'BEFORE';
+  // 한 활동의 칸이 둘로 나뉜 날, 첫 칸이 끝나고 다음 칸이 시작되기 전 사이 시간: 그날은 이미 시작했으니(plan.phase 'live') "시작 전"이 아니라
+  // 항목 사이 빈 시간과 같은 이동 모드로 그린다(iOS는 한 활동의 항목을 합쳐 같게 그린다)
+  const upcoming = card.next ?? block.entries[0] ?? null;
+  const between =
+    card.state === 'BEFORE' && plan.phase === 'live' && upcoming !== null;
+  const before = card.state === 'BEFORE' && !between;
+  const next = between ? upcoming : card.next;
   const span = spanOf(card);
   const moving = !before && !current && next;
   const bare = !before && !current && !next;
@@ -92,7 +98,7 @@ export function LiveCard({
   let range: [number, number] | null = null;
   let suffix = '후 시작';
   // 시작 전: 첫 항목(서버가 준 다음, 없으면 맨 앞 항목)과 그 시작
-  const first = before ? (next ?? block.entries[0] ?? null) : null;
+  const first = before ? upcoming : null;
   if (before) {
     const start = first ? startMinute(first, block) : span?.[0];
     left = leftText(start, nowMin);
@@ -111,8 +117,9 @@ export function LiveCard({
     const previous = block.entries
       .map((entry) => endMinute(entry, block))
       .filter((end): end is number => end !== undefined && end <= nowMin);
+    const from = Math.max(plan.passedEnd ?? -Infinity, ...previous);
     if (start !== undefined)
-      range = [previous.length > 0 ? Math.max(...previous) : nowMin - 1, start];
+      range = [Number.isFinite(from) ? from : nowMin - 1, start];
   } else {
     // 시간표가 없는 칸: 전체 시간만 보인다
     left = leftText(span?.[1], nowMin);
