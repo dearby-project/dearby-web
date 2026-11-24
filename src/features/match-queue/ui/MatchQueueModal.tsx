@@ -1,6 +1,13 @@
 'use client';
 
-import { useEffect, useRef, type KeyboardEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from 'react';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -147,9 +154,15 @@ export function MatchQueueModal({
   const item = index >= 0 ? items[index] : undefined;
   const toggle = hasQueueToggle(item);
   const page = item ? index : items.length;
-  const scrollerRef = useRef<HTMLDivElement>(null);
-  // 카드 자리(스크롤)가 그려져 있는지: 카드와 끝 화면 단계
-  const scrolling = open && stage !== 'intro';
+  const scrollerRef = useRef<HTMLDivElement | null>(null);
+  // 카드 자리(스크롤러) 요소. 대화상자의 내용은 열린 뒤 한 번 더 그린 다음에야 붙어서(Portal), 열자마자 카드 단계(이어 보기)면 scrolling이 참이어도
+  // 그 순간에는 스크롤러가 아직 없다. 그래서 스크롤 · 키 · 위치 맞춤 효과는 scrolling이 아니라 요소가 생겼을 때 건다(안 그러면 이어 보기로 열었을 때
+  // 스크롤 길(터치)이 아예 연결되지 않고 처음 위치도 맞춰지지 않는다)
+  const [scrollerEl, setScrollerEl] = useState<HTMLDivElement | null>(null);
+  const setScroller = useCallback((el: HTMLDivElement | null) => {
+    scrollerRef.current = el;
+    setScrollerEl(el);
+  }, []);
   // 지금 카드(시리즈 id)에 넘김 신호를 이미 보냈는지(찜 · 분야 덜 보기 · 자격 안 됨으로 넘기면 SKIP_EARLY · COMPLETE를 더 보내지 않는다)
   const acted = useRef<string | null>(null);
   // 스크롤 이벤트가 읽는 지금의 카드 목록
@@ -231,8 +244,8 @@ export function MatchQueueModal({
   // 위로 되돌아갈 때는 남기지 않는다. 터치 스와이프 · 화살표 · 이전 · 다음 · 건너뛰기가 모두 이 길로 온다.
   // 웹에서 마우스로 카드를 끌어 넘기는 동작은 두지 않는다(2026-11-24). 터치는 브라우저의 스크롤에 그대로 맡긴다(pointer 이벤트로 가로채지 않는다)
   useEffect(() => {
-    const scroller = scrollerRef.current;
-    if (!scrolling || !scroller) return;
+    const scroller = scrollerEl;
+    if (!scroller) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let frame = 0;
     const pageAt = () => {
@@ -297,10 +310,43 @@ export function MatchQueueModal({
       scroller.removeEventListener('scroll', onScroll);
       scroller.removeEventListener('scrollend', settle);
     };
-  }, [scrolling, queryClient]);
+  }, [scrollerEl, queryClient]);
 
   // 스크롤 밖에서 카드가 바뀌면(다시 열기, 더 받기) 그 장으로 바로 옮긴다. 한 장 차이(키 · 단추)만 부드럽게 넘긴다.
   // 카드를 빼면 다음 카드가 같은 장으로 올라와 스크롤은 그대로다
+  // 처음 그릴 때(스크롤러가 새로 생긴 때: 열기 · 진입 화면에서 카드로)는 그리기 전에 이어 볼 카드의 장으로 곧바로 맞춘다.
+  // 그렇지 않으면 쪽 표시 · 단추(current)는 이어 볼 카드인데 화면은 첫 장으로 떴다가 건너뛰기나 키를 눌러야 옮겨 갔다.
+  // 이전에 스크롤하다 닫아 남은 스크롤 중 표시(activeScroll · stepTarget)도 새로 열 때 지운다
+  // 모달이 열리는 동안에는 스크롤러의 높이가 아직 0일 수 있어(그러면 장 위치도 0) 높이가 처음 잡힐 때까지 기다렸다가 맞춘다
+  const positioned = useRef<HTMLElement | null>(null);
+  const pageRef = useRef(page);
+  const currentRef = useRef(current);
+  useEffect(() => {
+    pageRef.current = page;
+    currentRef.current = current;
+  });
+  useLayoutEffect(() => {
+    const scroller = scrollerEl;
+    if (!scroller) {
+      positioned.current = null;
+      return;
+    }
+    if (positioned.current === scroller) return;
+    const place = () => {
+      const node = scrollerRef.current;
+      if (!node || !node.clientHeight || positioned.current === node) return;
+      positioned.current = node;
+      activeScroll.current = false;
+      stepTarget.current = null;
+      node.scrollTop = pageRef.current * node.clientHeight;
+      settled.current = currentRef.current;
+    };
+    place();
+    if (positioned.current === scroller) return;
+    const observer = new ResizeObserver(place);
+    observer.observe(scroller);
+    return () => observer.disconnect();
+  }, [scrollerEl]);
   useEffect(() => {
     const scroller = scrollerRef.current;
     if (!open || !scroller || activeScroll.current) return;
@@ -332,8 +378,8 @@ export function MatchQueueModal({
   // 스크롤러가 휠로 스크롤되지 않게 막되, 그 안에 따로 스크롤되는 영역(끝 화면의 찜한 활동 목록 등)에서 굴린 휠은 그 영역이 받게 둔다
   const stepRef = useRef<(delta: number) => void>(undefined);
   useEffect(() => {
-    const scroller = scrollerRef.current;
-    if (!scrolling || !scroller) return;
+    const scroller = scrollerEl;
+    if (!scroller) return;
     const onWheel = (event: WheelEvent) => {
       if (event.ctrlKey) return;
       for (
@@ -352,7 +398,7 @@ export function MatchQueueModal({
     };
     scroller.addEventListener('wheel', onWheel, { passive: false });
     return () => scroller.removeEventListener('wheel', onWheel);
-  }, [scrolling]);
+  }, [scrollerEl]);
 
   // 한 장 위아래로 넘긴다(이전 · 다음 · 건너뛰기 단추 · 화살표 키). 신호는 스크롤이 멈출 때 남긴다
   const step = (delta: number) => {
@@ -634,7 +680,7 @@ export function MatchQueueModal({
                     카드를 빼면 다음 카드가 같은 자리로 올라와야 해서 브라우저의 스크롤 고정(overflow-anchor)을 끈다.
                     터치는 브라우저의 스크롤 그대로이고(touch-action을 막지 않는다) 마우스는 키 · 단추로 넘긴다(끌기 · 휠은 없다) */}
                 <div
-                  ref={scrollerRef}
+                  ref={setScroller}
                   className="absolute inset-x-0 bottom-[118px] top-[76px] snap-y snap-mandatory overflow-y-auto overscroll-contain [overflow-anchor:none] md:bottom-[100px] md:top-[60px]"
                 >
                   {items.map((it, at) => {
